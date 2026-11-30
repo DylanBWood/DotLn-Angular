@@ -21,7 +21,8 @@ function applyOne(run: SceneRun, step: CompositionStep): SceneRun {
   return { ...run, simulation: state, refusal: refusal ?? run.refusal };
 }
 
-function applyDue(run: SceneRun): SceneRun {
+/** Resolve recorded steps due now in replay order, without advancing the clock. */
+export function applyDueSteps(run: SceneRun): SceneRun {
   const { tick } = run.simulation;
   const due = run.scheduled.filter((step) => step.at === tick);
   if (due.length === 0) return run;
@@ -36,13 +37,13 @@ function applyDue(run: SceneRun): SceneRun {
  * first, in the order a replay would apply them, so the live run and its replay stay the same.
  */
 export const applyToRun = (run: SceneRun, step: CompositionStep): SceneRun =>
-  applyOne(applyDue({ ...run, refusal: null }), step);
+  applyOne(applyDueSteps({ ...run, refusal: null }), step);
 
 /** Applies what falls due at each frame, then steps the scene, `ticks` times over. */
 export function advanceRun(run: SceneRun, ticks: number): SceneRun {
   let current = run;
   for (let tick = 0; tick < ticks; tick += 1) {
-    const applied = applyDue(current);
+    const applied = applyDueSteps(current);
     current = { ...applied, simulation: advance(applied.simulation) };
   }
   return current;

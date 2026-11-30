@@ -13,6 +13,8 @@ export interface Unit {
   readonly unitClass: string;
   readonly position: Vec2;
   readonly velocity: Vec2;
+  /** The starting health of this piece, 100 when omitted. */
+  readonly maxHealth?: number;
   /** The direction the unit faces at rest, as a unit vector. */
   readonly heading: Vec2;
   readonly maxSpeed: number;
@@ -53,6 +55,8 @@ export interface SceneGeometry {
 
 /** One step of a composition: a catalog transform applied to units at a frame. */
 export interface CompositionStep {
+  /** On the last step of one grouped Apply, the number of adjacent steps it recorded. */
+  readonly applyGroup?: { readonly schema: 'scene-apply-group-v1'; readonly size: number };
   readonly at: number;
   readonly toolId: string;
   readonly kind: string;
@@ -172,6 +176,11 @@ export interface UnitState {
   readonly behaviour: UnitBehaviour;
   readonly wanderAngle: number;
   readonly wanderSeed: number;
+  readonly critSeed: number;
+  readonly maxHealth: number;
+  readonly health: number;
+  /** The piece whose shot retired this one, including a knockout by hit count. */
+  readonly downedBy: UnitId | null;
   /** Consecutive frames spent still while a goal remains unreached. */
   readonly stallFrames: number;
   readonly route: UnitRoute | null;
@@ -185,8 +194,13 @@ export interface UnitState {
 
 /** A selected board piece fires at the objective (zero) or at a one-based roster entry. */
 export interface LauncherSettings {
+  /** A recorded fire edit can preserve an unmarked piece and its settings. */
+  readonly fireConfigured?: boolean;
   readonly target: number | null;
   readonly aim: 'plain' | 'cue' | 'repeat';
+  readonly damage: number;
+  readonly critChance: number;
+  readonly critMultiplier: number;
   readonly iterations: number;
   readonly speed: number;
   readonly range: number;
@@ -204,17 +218,34 @@ export interface BulletState {
   readonly radius: number;
   readonly drag: number;
   readonly knockoutHits: number;
+  readonly damage: number;
+  readonly critical: boolean;
   /** A choreographed streak ends with its clip. An unassisted one runs to its range. */
   readonly framesLeft: number | null;
 }
 
 export interface Impact {
+  /** The field shape that stopped a streak. Unit contacts carry their unit id instead. */
+  readonly shape?: number;
   readonly at: number;
   readonly owner: UnitId;
   /** A unit id for a spark, or null for a mark on the field geometry. */
   readonly unitId: UnitId | null;
   readonly position: Vec2;
 }
+
+interface ContactEvent {
+  readonly tick: number;
+  readonly unitId: UnitId;
+  readonly position: Vec2;
+}
+
+export type HitEvent = ContactEvent & {
+  readonly kind: 'hit';
+  readonly amount: number;
+  readonly critical: boolean;
+};
+export type SceneEvent = HitEvent | (ContactEvent & { readonly kind: 'down' });
 
 export type FormationPattern = 'wedge' | 'line' | 'column';
 
@@ -262,6 +293,7 @@ export interface SimulationState {
   readonly objective: ObjectiveState | null;
   readonly formations: readonly SceneFormation[];
   readonly geometry: SceneGeometry;
+  readonly events: readonly SceneEvent[];
   readonly bullets: readonly BulletState[];
   readonly impacts: readonly Impact[];
 }
@@ -277,6 +309,8 @@ export interface UnitFrame {
   readonly radius: number;
   readonly activity: UnitActivity;
   readonly hits: number;
+  readonly health: number;
+  readonly maxHealth: number;
 }
 
 /** A unit's route as a painter and the text layer read it. */
@@ -311,6 +345,7 @@ export interface SceneFrame {
   readonly geometry: SceneGeometry;
   readonly routes: readonly RouteFrame[];
   readonly rays: readonly RayFrame[];
+  readonly events: readonly SceneEvent[];
   readonly bullets: readonly BulletState[];
   readonly impacts: readonly Impact[];
 }

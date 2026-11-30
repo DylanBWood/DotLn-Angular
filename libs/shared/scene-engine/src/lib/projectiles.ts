@@ -1,18 +1,25 @@
 import { animationCue, boardPoses } from './aiming';
+import { contactEvents } from './events';
 import { reformAfterKnockout } from './formation';
 import { castRay, rayToCircle } from './geometry';
 import type {
   BulletState,
   Impact,
   LauncherSettings,
+  SceneEvent,
   ShotPreview,
   SimulationState,
   UnitState,
   Vec2,
 } from './types';
 import { add, distance, length, normalize, scale, subtract, zero } from './vectors';
+import { drawDamage, healthAfterHit } from './vitals';
+
+/** Recorded target for an unmarked piece in a mixed-group edit. Zero marks the objective. */
+export const unmarkedTarget = -1;
 
 export const launcherDefaults: LauncherSettings = {
+  fireConfigured: false,
   target: null,
   aim: 'plain',
   iterations: 4,
@@ -22,6 +29,9 @@ export const launcherDefaults: LauncherSettings = {
   radius: 0.4,
   drag: 0,
   knockoutHits: 0,
+  damage: 0,
+  critChance: 0,
+  critMultiplier: 1,
 };
 
 export const impactFrames = 14;
@@ -90,6 +100,7 @@ export function previewShot(
 }
 
 interface Contact {
+  readonly shape?: number;
   readonly position: Vec2;
   readonly distance: number;
   readonly unit: number | null;
@@ -104,6 +115,7 @@ function firstContact(
   const direction = normalize(bullet.velocity);
   const wall = castRay(state.geometry, bullet.position, direction, travel, bullet.radius);
   let nearest: Contact | null = wall && {
+    shape: wall.shape,
     position: wall.point,
     distance: wall.distance,
     unit: null,
@@ -124,18 +136,21 @@ function firstContact(
 function scoreHit(units: UnitState[], index: number, bullet: BulletState) {
   const struck = units[index];
   const hits = struck.hits + 1;
-  const down = bullet.knockoutHits > 0 && hits >= bullet.knockoutHits;
+  const health = healthAfterHit(struck.health, bullet.damage);
+  const down = health === 0 || (bullet.knockoutHits > 0 && hits >= bullet.knockoutHits);
   units[index] = down
     ? {
         ...struck,
         hits,
+        health,
         down,
+        downedBy: bullet.owner,
         velocity: zero,
         route: null,
         stallFrames: 0,
         behaviour: { ...struck.behaviour, path: null },
       }
-    : { ...struck, hits };
+    : { ...struck, hits, health };
   const owner = units.findIndex(({ id }) => id === bullet.owner);
   if (owner >= 0) units[owner] = { ...units[owner], scored: units[owner].scored + 1 };
   return down;
@@ -144,6 +159,7 @@ function scoreHit(units: UnitState[], index: number, bullet: BulletState) {
 /** Resolve the current frame's contacts before admitting the next volley. */
 function advanceFlight(state: SimulationState, units: UnitState[], seconds: number) {
   const bullets: BulletState[] = [];
+  const events: SceneEvent[] = [];
   const impacts: Impact[] = state.impacts.filter((mark) => state.tick + 1 - mark.at < impactFrames);
   const down = new Set<string>();
   for (const bullet of state.bullets) {
@@ -152,9 +168,19 @@ function advanceFlight(state: SimulationState, units: UnitState[], seconds: numb
     const contact = firstContact(bullet, state, units, travel);
     if (contact) {
       const unitId = contact.unit === null ? null : units[contact.unit].id;
-      impacts.push({ at: state.tick + 1, owner: bullet.owner, unitId, position: contact.position });
-      if (contact.unit !== null && scoreHit(units, contact.unit, bullet))
-        down.add(units[contact.unit].id);
+      impacts.push({
+        at: state.tick + 1,
+        owner: bullet.owner,
+        unitId,
+        position: contact.position,
+        ...(contact.shape === undefined ? {} : { shape: contact.shape }),
+      });
+      if (contact.unit !== null) {
+        if (scoreHit(units, contact.unit, bullet)) down.add(units[contact.unit].id);
+        events.push(
+          ...contactEvents(state.tick + 1, units[contact.unit], contact.position, bullet),
+        );
+      }
     } else if (travel < bullet.rangeLeft && bullet.framesLeft !== 1) {
       const velocity =
         bullet.framesLeft === null
@@ -171,7 +197,7 @@ function advanceFlight(state: SimulationState, units: UnitState[], seconds: numb
         });
     }
   }
-  return { bullets, impacts, down };
+  return { bullets, impacts, down, events };
 }
 
 /** Move existing streaks before a board piece moves or starts another shot. */
@@ -187,12 +213,13 @@ export function advanceProjectiles(
   )
     return state;
   const units = [...state.units];
-  const { bullets, impacts, down } = advanceFlight(state, units, seconds);
+  const { bullets, impacts, down, events } = advanceFlight(state, units, seconds);
   const next = {
     ...state,
     units,
     bullets,
     impacts,
+    events: events.length ? [...state.events, ...events] : state.events,
     formations: down.size ? reformAfterKnockout(state.formations, units, down) : state.formations,
   };
   const poseAt = boardPoses(next, move);
@@ -210,8 +237,11 @@ export function advanceProjectiles(
     const velocity = cue
       ? scale(delta, 1 / (cue.endFrame * seconds))
       : scale(normalize(delta), speed);
+    const roll = drawDamage(unit.launcher, unit.critSeed);
     launched.push({
       owner: unit.id,
+      damage: roll.damage,
+      critical: roll.critical,
       position: unit.position,
       velocity,
       rangeLeft: range,
@@ -224,6 +254,7 @@ export function advanceProjectiles(
     shooters[index] = {
       ...unit,
       shots: unit.shots + 1,
+      critSeed: roll.seed,
       nextShot: beat + Math.max(1, 1 / (seconds * rate)),
     };
   }

@@ -6,6 +6,8 @@ export {
   patternSlots,
   slotPosition,
 } from './lib/formation';
+export { eventWindow, recentEvents } from './lib/events';
+export { defaultHealth, drawDamage, healthAfterHit } from './lib/vitals';
 export { emptyGeometry } from './lib/geometry';
 export { gridGraph, type PlainGrid, type TileGraph, tileGraph } from './lib/graph';
 export { firstDivergence, hashFrame } from './lib/hash';
@@ -25,7 +27,7 @@ export {
   refusalOf,
 } from './lib/interpreter';
 export { measure, metricNames } from './lib/metrics';
-export { impactFrames } from './lib/projectiles';
+export { impactFrames, unmarkedTarget } from './lib/projectiles';
 export { routesOf } from './lib/path-following';
 export {
   findPath,
@@ -36,7 +38,7 @@ export {
   travelWeightParams,
 } from './lib/pathfinding';
 export { assignmentOf, squadOf, unitsFollowingNothing } from './lib/queries';
-export { advanceRun, applyToRun, type SceneRun, startRun } from './lib/run';
+export { advanceRun, applyDueSteps, applyToRun, type SceneRun, startRun } from './lib/run';
 export {
   advance,
   createSimulation,
@@ -69,7 +71,10 @@ export type {
   FormationPattern,
   FormationState,
   Heuristic,
+  HitEvent,
   Impact,
+  LauncherSettings,
+  SceneEvent,
   MetricName,
   NoRouteReason,
   Obstacle,

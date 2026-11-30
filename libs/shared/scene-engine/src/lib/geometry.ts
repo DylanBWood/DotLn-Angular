@@ -10,6 +10,7 @@ export const emptyGeometry: SceneGeometry = { walls: [], obstacles: [], cellSize
  * of shape keeps every test below to one piece of arithmetic.
  */
 interface Core {
+  readonly id: number;
   readonly from: Vec2;
   readonly to: Vec2;
   readonly reach: number;
@@ -21,8 +22,9 @@ interface Core {
 
 const cores = new WeakMap<SceneGeometry, readonly Core[]>();
 
-function core(from: Vec2, to: Vec2, reach: number): Core {
+function core(id: number, from: Vec2, to: Vec2, reach: number): Core {
   return {
+    id,
     from,
     to,
     reach,
@@ -37,9 +39,9 @@ function coresOf(geometry: SceneGeometry): readonly Core[] {
   const known = cores.get(geometry);
   if (known) return known;
   const made = [
-    ...geometry.walls.map((wall) => core(wall.from, wall.to, wall.thickness / 2)),
+    ...geometry.walls.map((wall) => core(wall.shape, wall.from, wall.to, wall.thickness / 2)),
     ...geometry.obstacles.map((obstacle) =>
-      core(obstacle.centre, obstacle.centre, obstacle.radius),
+      core(obstacle.shape, obstacle.centre, obstacle.centre, obstacle.radius),
     ),
   ];
   cores.set(geometry, made);
@@ -124,6 +126,7 @@ function blocks(shape: Core, from: Vec2, to: Vec2, radius: number) {
 
 /** Where a ray first meets a shape, the surface's outward normal there, and how far along it was. */
 export interface RayHit {
+  readonly shape: number;
   readonly distance: number;
   /** Where the body's centre would stand when it first touches the shape. */
   readonly point: Vec2;
@@ -156,7 +159,12 @@ function rayToSide(origin: Vec2, direction: Vec2, from: Vec2, to: Vec2, side: Ve
   return at < 0 || fraction < 0 || fraction > 1 ? null : at;
 }
 
-function rayToShape(origin: Vec2, direction: Vec2, shape: Core, size: number): RayHit | null {
+function rayToShape(
+  origin: Vec2,
+  direction: Vec2,
+  shape: Core,
+  size: number,
+): Omit<RayHit, 'shape'> | null {
   const nearest = nearestOnSegment(origin, shape.from, shape.to);
   if (distance(origin, nearest) < size) {
     const outward = normalize(subtract(origin, nearest));
@@ -211,7 +219,7 @@ export function castRay(
       hit.distance <= reach &&
       (nearest === null || hit.distance < nearest.distance)
     )
-      nearest = hit;
+      nearest = { ...hit, shape: shape.id };
   }
   return nearest;
 }

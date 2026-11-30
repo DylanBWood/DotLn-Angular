@@ -1,4 +1,5 @@
 import { blend, type WeightedSteering } from './blending';
+import { recentEvents } from './events';
 import { advanceFormation, type FormationPlace, placeOf, slotPosition } from './formation';
 import { emptyGeometry, hasShapes, stopAtGeometry } from './geometry';
 import {
@@ -56,6 +57,7 @@ import {
   wrapAngle,
   zero,
 } from './vectors';
+import { defaultHealth } from './vitals';
 
 /** Seconds of simulated time one tick advances. */
 export const frameSeconds = 1 / 60;
@@ -121,6 +123,7 @@ export function createSimulation(definition: SceneDefinition): SimulationState {
     geometry: emptyGeometry,
     bullets: [],
     impacts: [],
+    events: [],
     units: definition.units.map((unit, index) => ({
       id: unit.id,
       unitClass: unit.unitClass,
@@ -133,6 +136,10 @@ export function createSimulation(definition: SceneDefinition): SimulationState {
       behaviour: idleBehaviour,
       wanderAngle: 0,
       wanderSeed: (definition.seed + Math.imul(index + 1, 0x9e3779b1)) | 0,
+      critSeed: (definition.seed ^ Math.imul(index + 1, 0x85ebca6b)) | 0,
+      maxHealth: unit.maxHealth ?? defaultHealth,
+      health: unit.maxHealth ?? defaultHealth,
+      downedBy: null,
       stallFrames: 0,
       route: null,
       launcher: launcherDefaults,
@@ -584,7 +591,9 @@ function settleObjective(state: SimulationState): ObjectiveState | null {
 
 /** Moves the scene one fixed step. A unit reads the frame before, so unit order cannot matter. */
 export function advance(previous: SimulationState): SimulationState {
-  return advanceMovement(advanceProjectiles(previous, frameSeconds, advanceMovement));
+  const next = advanceMovement(advanceProjectiles(previous, frameSeconds, advanceMovement));
+  const events = recentEvents(next.events, next.tick);
+  return events === next.events ? next : { ...next, events };
 }
 
 /** One frame of board choreography, also used to record the poses for a shot animation. */
@@ -678,6 +687,8 @@ export function frameOf(state: SimulationState): SceneFrame {
       radius: unit.radius,
       activity: activityOf(unit, state),
       hits: unit.hits,
+      health: unit.health,
+      maxHealth: unit.maxHealth,
     })),
     anchors: formations
       .filter((formation) => formation.kind === 'two-level')
@@ -692,5 +703,6 @@ export function frameOf(state: SimulationState): SceneFrame {
     rays: state.units.flatMap((unit) => rayFrames(unit, state)),
     bullets: state.bullets,
     impacts: state.impacts,
+    events: state.events,
   };
 }

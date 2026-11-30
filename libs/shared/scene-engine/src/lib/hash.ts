@@ -17,6 +17,9 @@ export function hashFrame(frame: SceneFrame): string {
     velocity.x,
     velocity.y,
   ]);
+  for (const [index, unit] of frame.units.entries()) {
+    if (unit.health < unit.maxHealth) values.push(index + 1, unit.health);
+  }
   const hashes = offsets.map((offset) =>
     values.reduce((hash, value) => mix(hash, Math.round(value * precision) | 0), offset),
   );

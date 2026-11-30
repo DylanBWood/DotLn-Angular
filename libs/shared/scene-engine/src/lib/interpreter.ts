@@ -1,7 +1,7 @@
 import { formationPatterns, recentred, rosterSlots, slotRoles } from './formation';
 import { defaultPathSettings, planUnit, replanAll, routesOf } from './path-following';
 import { heuristics, layerWeightParams, travelWeightParams } from './pathfinding';
-import { previewShot } from './projectiles';
+import { previewShot, unmarkedTarget } from './projectiles';
 import { accelerationsOf, advanceMovement, frameSeconds, objectiveDrivers } from './simulation';
 import { slotCostKey, type SlotCosts } from './slot-assignment';
 import type {
@@ -104,6 +104,9 @@ const fireParams = [
   'rate',
   'hit-radius',
   'knockout-hits',
+  'damage',
+  'crit-chance',
+  'crit-multiplier',
   'drag',
   'iterations',
 ];
@@ -145,7 +148,10 @@ const leastValues: Readonly<Record<string, number>> = {
   drag: 0,
   'hit-radius': 0,
   'knockout-hits': 0,
-  target: 0,
+  damage: 0,
+  'crit-chance': 0,
+  'crit-multiplier': 1,
+  target: unmarkedTarget,
   iterations: 0,
 };
 
@@ -155,6 +161,8 @@ export const leastValueOf = (name: string): number | null => leastValues[name] ?
 /** Whether a step from outside keeps a run finite and inside what a comparison can reach. */
 export const isSafeStep = ({ at, params }: Pick<CompositionStep, 'at' | 'params'>) =>
   at <= lastFrame &&
+  ((params['target'] ?? 0) >= 0 || params['target'] === unmarkedTarget) &&
+  (params['crit-chance'] ?? 0) <= 100 &&
   Object.entries(params).every(
     ([name, value]) =>
       Math.abs(value) <= largestNumber && value >= (leastValues[name] ?? -largestNumber),
@@ -421,12 +429,17 @@ function applyLauncher(state: SimulationState, step: CompositionStep): Simulatio
           ? { ...previous, speed, drag: params['drag'] ?? previous.drag }
           : {
               ...previous,
+              fireConfigured: true,
               speed,
-              target: Math.round(params['target'] ?? 0),
+              target:
+                params['target'] === unmarkedTarget ? null : Math.round(params['target'] ?? 0),
               rate: params['rate'] ?? previous.rate,
               range: params['range'] ?? previous.range,
               radius: params['hit-radius'] ?? previous.radius,
               knockoutHits: Math.round(params['knockout-hits'] ?? previous.knockoutHits),
+              damage: params['damage'] ?? 0,
+              critChance: params['crit-chance'] ?? 0,
+              critMultiplier: params['crit-multiplier'] ?? 1,
             };
       return { ...unit, launcher };
     }),
