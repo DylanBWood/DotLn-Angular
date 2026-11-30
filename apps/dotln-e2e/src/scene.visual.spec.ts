@@ -35,6 +35,21 @@ for (const width of [360, 1440]) {
   });
 }
 
+for (const [demo, tick] of [
+  ['numbers', 83],
+  ['gauntlet', 116],
+] as const) {
+  test(`the ${demo} demo at 1440px`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/scene?scene=${demo}`);
+    await expect(page.locator('[data-transport="step"] button')).toBeEnabled();
+    await stepFrames(page, tick);
+    await expect(page.locator('scene-instrument-strip .frame')).toHaveText(`Frame ${tick}`);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page).toHaveScreenshot(`scene-${demo}-1440.png`);
+  });
+}
+
 test('the retired unit’s activity and hit count are legible together at 360px', async ({
   page,
 }) => {

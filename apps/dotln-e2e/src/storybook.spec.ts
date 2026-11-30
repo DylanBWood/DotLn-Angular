@@ -30,6 +30,7 @@ const examples = [
   ['shell-sub-app-menu--default', 'dotln-sub-app-menu'],
   ['shell-sub-app-menu--with-tools', 'dotln-sub-app-menu'],
   ['scene-page--twenty', 'scene-page'],
+  ['scene-page--numbers', 'scene-page'],
   ['scene-page--reduced-motion', 'scene-page'],
   ['scene-page--chrome-column', 'scene-page'],
   ['machinery-arriving-page--default', 'machinery-arriving-page'],
@@ -53,6 +54,12 @@ const examples = [
   ['board-page--unavailable', 'board-page'],
   ['board-page--unsupported-version', 'dotln-unavailable'],
 ];
+
+test('the Numbers story opens the eight-piece demo', async ({ page }) => {
+  await page.goto(story('scene-page--numbers'));
+  await expect(page.locator('scene-demo-shelf summary')).toContainText('Numbers');
+  await expect(page.locator('scene-unit-list [data-unit-id]')).toHaveCount(8);
+});
 
 test('the search story opens with usable results after its catalog loads', async ({ page }) => {
   await page.goto(story('tools-catalog-page--search'));

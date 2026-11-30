@@ -557,6 +557,16 @@ test('a crossing piece shows the four aim outcomes and the two delayed aims dive
   await expect(page.locator('scene-tool-log')).toContainText('Trials kept: 1');
 });
 
+test('a deep link to a missing demo returns to The Twenty with an explanation', async ({
+  page,
+}) => {
+  await page.goto('/scene?scene=missing');
+  await expect(page.locator('scene-demo-shelf summary')).toContainText('The Twenty');
+  await expect(page.getByRole('status').filter({ hasText: 'missing' })).toContainText(
+    'The Twenty is open',
+  );
+});
+
 test('a drawn wall catches the volley and three hits retire a piece on each replay', async ({
   page,
 }) => {
