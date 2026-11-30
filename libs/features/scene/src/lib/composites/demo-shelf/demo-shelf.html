@@ -1,0 +1,27 @@
+<details #shelf>
+  <summary>
+    {{ 'scene.shelf.title' | t }}
+    @for (entry of entries(); track entry.id) {
+      @if (entry.id === current()) {
+        <strong translate="no">{{ entry.title() }}</strong>
+      }
+    }
+  </summary>
+  <ul>
+    @for (entry of entries(); track entry.id) {
+      <li>
+        <button
+          type="button"
+          [attr.data-scene-id]="entry.id"
+          translate="no"
+          [attr.aria-pressed]="entry.id === current()"
+          (click)="open(entry.id, shelf)"
+        >
+          {{ entry.title() }}
+        </button>
+        <p translate="no">{{ entry.watch() }}</p>
+        <p translate="no">{{ entry.try() }}</p>
+      </li>
+    }
+  </ul>
+</details>

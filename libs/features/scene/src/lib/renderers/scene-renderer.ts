@@ -6,6 +6,9 @@ import type {
   UnitId,
 } from '@dotln-angular/scene-engine';
 
+import type { LabelOptions } from '../mappers/floating-labels/floating-labels';
+import type { SceneLayerId } from '../models/scene-view-model';
+
 /** What is drawn faintly over a frame: a preview's arrows and a compared branch's units and streaks. */
 export interface SceneGhost {
   readonly arrows: readonly PreviewArrow[];
@@ -28,6 +31,8 @@ export interface SceneRendererOptions {
   readonly motion: () => boolean;
   /** The search shaded on the field, or none. */
   readonly search?: () => SearchRecord | null;
+  readonly layers?: () => ReadonlySet<SceneLayerId>;
+  readonly labels?: () => LabelOptions;
 }
 
 /**

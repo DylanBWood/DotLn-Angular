@@ -1,0 +1,64 @@
+{
+  "schema": "scene-composition-v0",
+  "composition": {
+    "id": "numbers-demo",
+    "title": "Numbers",
+    "sceneId": "numbers",
+    "seed": 861,
+    "steps": [
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-01"],
+        "params": {
+          "target": 4,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 10,
+          "crit-chance": 30,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-02"],
+        "params": {
+          "target": 5,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 8,
+          "crit-chance": 30,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-03"],
+        "params": {
+          "target": 6,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 6,
+          "crit-chance": 30,
+          "crit-multiplier": 2
+        }
+      }
+    ],
+    "note": "",
+    "trials": []
+  }
+}

@@ -25,6 +25,7 @@ export type PositionBucket =
   | 'south-west'
   | 'south'
   | 'south-east';
+export type SceneLayerId = 'numbers' | 'health';
 export type SpeedBucket = 'still' | 'walking' | 'running';
 export type LabelSet = 'lifecycle' | 'uifa';
 export type InstrumentId =
@@ -51,8 +52,17 @@ export type RouteState = 'on-path' | 'replanning' | 'no-route';
 export type CoachStep =
   'select' | 'tool' | 'apply' | 'send' | 'form' | 'tune' | 'wall' | 'obstacle';
 
+interface UnitVitalsView {
+  readonly health?: { readonly current: number; readonly maximum: number };
+  readonly contacts?: readonly {
+    readonly tick: number;
+    readonly amount: number;
+    readonly critical: boolean;
+  }[];
+}
+
 /** One row of the text layer before its words are chosen. */
-export interface UnitRow {
+export interface UnitRow extends UnitVitalsView {
   readonly id: UnitId;
   readonly hits: number;
   readonly position: PositionBucket;
@@ -62,7 +72,7 @@ export interface UnitRow {
   readonly selected: boolean;
 }
 
-export interface UnitRowView {
+export interface UnitRowView extends UnitVitalsView {
   readonly id: UnitId;
   readonly hits: number;
   readonly label: string;
@@ -189,6 +199,7 @@ export interface InspectorIssue {
 }
 
 export type SceneNotice =
+  | { readonly code: 'unknown-scene'; readonly id: string }
   | { readonly code: 'unknown-tool'; readonly id: string }
   | { readonly code: 'untyped-tool'; readonly title: string }
   | { readonly code: 'refused-tool'; readonly title: string; readonly kind: string }
@@ -223,7 +234,8 @@ export interface InspectorCost {
 
 export interface InspectorView {
   readonly targets?: {
-    readonly selected: number;
+    readonly selected: number | null;
+    readonly knockoutCount?: number;
     readonly options: readonly {
       readonly value: number;
       readonly id: string;

@@ -12,6 +12,9 @@ import type { SceneNotice } from '../../models/scene-view-model';
     @let current = notice();
     <p role="status">
       @switch (current.code) {
+        @case ('unknown-scene') {
+          {{ 'scene.notice.unknownScene' | t: { id: current.id } }}
+        }
         @case ('unknown-tool') {
           {{ 'scene.notice.unknownTool' | t: { id: current.id } }}
         }

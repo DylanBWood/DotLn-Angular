@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { TPipe } from '@dotln-angular/i18n';
-import type { StepRefusal } from '@dotln-angular/scene-engine';
+import { type StepRefusal, unmarkedTarget } from '@dotln-angular/scene-engine';
 import { DotlnButton } from '@dotln-angular/ui';
 
 import type { FormationReading, InspectorView, NoRouteNotice } from '../../models/scene-view-model';
@@ -23,6 +23,7 @@ export interface ParamChange {
   imports: [DotlnButton, TPipe],
 })
 export class UnitInspector {
+  protected readonly unmarked = unmarkedTarget;
   readonly tool = input.required<InspectorView | null>();
   readonly refusal = input<StepRefusal | null>(null);
   readonly formation = input<FormationReading | null>(null);

@@ -35,3 +35,12 @@ export const ReducedMotion: StoryObj<ScenePage> = {
   ],
 };
 export const ChromeColumn: StoryObj<ScenePage> = {};
+export const Numbers: StoryObj<ScenePage> = {
+  play: async ({ canvasElement }) => {
+    const shelf = canvasElement.querySelector('scene-demo-shelf');
+    shelf?.querySelector('summary')?.click();
+    const button = shelf?.querySelector<HTMLButtonElement>('[data-scene-id="numbers"]');
+    if (!button) throw new Error('The Numbers shelf entry is missing.');
+    button.click();
+  },
+};

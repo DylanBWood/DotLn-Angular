@@ -5,9 +5,11 @@ import { BasePaths, buildRoute, ChildPaths } from '@dotln-angular/core';
 import { TPipe } from '@dotln-angular/i18n';
 import { DotlnVisuallyHidden } from '@dotln-angular/ui';
 
+import { DemoShelf } from '../../composites/demo-shelf/demo-shelf';
 import { FieldTools } from '../../composites/field-tools/field-tools';
 import { GeometryList } from '../../composites/geometry-list/geometry-list';
 import { InstrumentStrip } from '../../composites/instrument-strip/instrument-strip';
+import { LayerSwitches } from '../../composites/layer-switches/layer-switches';
 import { ToolLog } from '../../composites/tool-log/tool-log';
 import { ToolboxRail } from '../../composites/toolbox-rail/toolbox-rail';
 import { TrialCompare } from '../../composites/trial-compare/trial-compare';
@@ -55,10 +57,12 @@ const tileGraphId = 'aifg-a:247';
   },
   imports: [
     CoachMapper,
+    DemoShelf,
     DotlnVisuallyHidden,
     FieldTools,
     GeometryList,
     InstrumentStrip,
+    LayerSwitches,
     NoticeMapper,
     RouterLink,
     SceneCanvas,

@@ -72,6 +72,22 @@ function setUp(stored?: string) {
 }
 
 describe('SceneStore persistence', () => {
+  it('saves both scenes and lists only the requested scene after a reload', () => {
+    const { kit, store, dispatcher } = setUp();
+    dispatcher.dispatch(scenePageEvents.compositionSaved(composition));
+    const demo = { ...composition, id: 'composition-2', sceneId: 'numbers' };
+    dispatcher.dispatch(scenePageEvents.compositionSaved(demo));
+    TestBed.tick();
+    const encoded = kit.values.get(key);
+    assert.isDefined(encoded);
+    const saved = JSON.parse(encoded);
+    expect(saved.compositions).toEqual([composition, demo]);
+    store.readFromStorage();
+    expect(store.compositionsFor('the-twenty')).toEqual([composition]);
+    expect(store.compositionsFor('numbers')).toEqual([demo]);
+    expect(parseExport(encodeExport(demo), 'the-twenty')).toBeNull();
+  });
+
   it('writes nothing until the operator saves', () => {
     const { kit, dispatcher } = setUp();
     dispatcher.dispatch(scenePageEvents.stepApplied(step));
@@ -227,6 +243,46 @@ describe('SceneStore state', () => {
 describe('composition validation', () => {
   it('accepts a composition carrying a kept trial', () => {
     expect(isComposition({ ...composition, trials: [trial] })).toBe(true);
+  });
+
+  it('reads an explicit single step in an older saved replay and its kept trial', () => {
+    const single = { ...step, applyGroupSize: 1 };
+    const saved = {
+      ...composition,
+      steps: [single],
+      trials: [{ ...trial, branchB: { ...trial.branchB, steps: [single] } }],
+    };
+    const restored = restoreStoredScene({ version: 1, compositions: [saved] });
+    expect(restored?.complete).toBe(true);
+    expect(restored?.compositions[0]?.steps).toEqual([single]);
+    const imported = parseExport(encodeExport(saved), composition.sceneId);
+    expect(imported?.trials[0].branchB.steps).toEqual([single]);
+  });
+
+  it('restores a grouped Apply and refuses spans across another tick or an independent action', () => {
+    const first = { ...step, kind: 'combat.fire', selection: ['unit-01'] };
+    const last = {
+      ...first,
+      selection: ['unit-02'],
+      applyGroup: { schema: 'scene-apply-group-v1' as const, size: 2 },
+    };
+    const read = (steps: Composition['steps']) =>
+      parseExport(encodeExport({ ...composition, steps }), composition.sceneId);
+    expect(read([first, last])?.steps).toEqual([first, last]);
+    expect(read([last])).toBeNull();
+    expect(read([{ ...first, at: first.at + 1 }, last])).toBeNull();
+    expect(read([first, { ...last, selection: first.selection }])).toBeNull();
+    expect(
+      read([
+        first,
+        last,
+        {
+          ...last,
+          selection: ['unit-03'],
+          applyGroup: { schema: 'scene-apply-group-v1', size: 3 },
+        },
+      ]),
+    ).toBeNull();
   });
 
   it('refuses a step with no tool, and a trial missing a metric', () => {

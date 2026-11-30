@@ -13,6 +13,8 @@
     [motion]="!model.reducedMotion"
     [fieldTool]="model.field.tool"
     [search]="model.search"
+    [layers]="facade.display.enabled()"
+    [labels]="facade.display.options()"
     [label]="
       'scene.field.label'
         | t
@@ -76,6 +78,19 @@
     (feelToggled)="facade.toggleFeel()"
     (labelSetChanged)="facade.setLabelSet($event)"
   >
+    <scene-demo-shelf
+      [entries]="facade.shelf"
+      transport-tools
+      [current]="facade.sceneId()"
+      (opened)="facade.openScene($event)"
+    />
+    <scene-layer-switches
+      transport-tools
+      [enabled]="facade.display.enabled()"
+      [options]="facade.display.options()"
+      (toggled)="facade.display.setLayer($event.layer, $event.shown)"
+      (edited)="facade.display.changeOptions($event)"
+    />
     <scene-field-tools
       transport-tools
       [field]="model.field"

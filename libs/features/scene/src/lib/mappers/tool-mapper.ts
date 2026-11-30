@@ -81,7 +81,16 @@ export function patternsOf(tool: SceneTool) {
 }
 
 // Ranks, costs and counts of waypoints move in whole steps; everything else in hundredths.
-const wholeUnits = ['rank', 'cost', 'waypoints', 'hits', 'shots per second'];
+const wholeUnits = [
+  'rank',
+  'cost',
+  'waypoints',
+  'hits',
+  'shots per second',
+  'health',
+  'percent',
+  'times',
+];
 
 export const stepSize = (param: ParamSpec) =>
   wholeUnits.includes(param.unit) ? 1 : (param.max - param.min) / 100;

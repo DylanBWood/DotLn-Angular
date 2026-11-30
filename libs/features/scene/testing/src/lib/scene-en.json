@@ -39,6 +39,31 @@
       "accuracy": "accuracy",
       "range": "range"
     },
+    "shelf": {
+      "title": "Scenes",
+      "twenty": "The Twenty",
+      "twentyWatch": "Twenty pieces hold their places until you give them a task.",
+      "twentyTry": "Select a group and send it to a point on the field.",
+      "numbers": "Numbers",
+      "numbersWatch": "Three streams meet a tight cluster. Gold numbers mark critical hits.",
+      "numbersTry": "Switch from Mixed to Push to spread a crowded volley.",
+      "gauntlet": "Gauntlet",
+      "gauntletWatch": "Streaks end on walls while a squad finds the gap.",
+      "gauntletTry": "Select a moving piece and show its route through the walls."
+    },
+    "layers": {
+      "title": "Layers",
+      "draw": "Show on the field",
+      "numbers": "Damage numbers",
+      "health": "Health bars",
+      "placement": "Number placement",
+      "mixed": "Mixed",
+      "push": "Push",
+      "overlap": "Overlap",
+      "size": "Number size",
+      "sizeHint": "Small fields enlarge numbers in proportion to this setting.",
+      "stay": "Stay (frames)"
+    },
     "inspector": {
       "faces": "Give it to {{count}}; {{transform}} in {{scenes}}; watch {{observable}}; measure {{metrics}}.",
       "blend": "it blends steering",
@@ -99,6 +124,7 @@
       "target": "Fire at",
       "targetUnit": "{{role}} {{id}}",
       "pointTarget": "Objective point",
+      "unmarked": "Unmarked",
       "targetHint": "Choose a unit here or click its glyph on the field.",
       "shotSpeed": "Shot speed",
       "tempo": "Cue tempo",
@@ -106,11 +132,20 @@
       "speedAndTempo": "Shot speed / cue tempo",
       "speedAndTempoUnit": "straight units/s · assisted tempo",
       "mixedSpeed": "Mixed speeds",
+      "mixed": "Mixed",
+      "knockoutCount": "Earlier hits count toward a knockout. Pieces at or past this threshold: {{count}}. Choose Apply to use a changed threshold.",
+      "knockoutHint": "When a hit-count knockout is enabled, hits already taken count toward it.",
+      "healthPoints": "HP",
+      "percent": "%",
+      "times": "×",
       "tempoBands": "Below 24 plays four beats, 24 to below 60 plays three, and 60 or more plays two.",
       "shotRange": "Range",
       "shotRate": "Shots per second",
       "hitRadius": "Hit radius",
       "knockoutHits": "Hits to knock out",
+      "damage": "Damage",
+      "critChance": "Critical chance (%)",
+      "critMultiplier": "Critical multiplier",
       "drag": "Drag",
       "fireDefinition": "Mark a glyph or the objective. The selected pieces send streaks across the board in their role colours.",
       "streakDefinition": "Set the speed of a streak. Drag slows an unassisted shot and stretches the animation of an assisted one.",
@@ -176,6 +211,9 @@
       "uifa": "Label units by UIFA role"
     },
     "units": {
+      "health": "Health {{current}} of {{maximum}}",
+      "ordinaryHit": "Frame {{tick}} · {{amount}} damage",
+      "criticalHit": "Frame {{tick}} · Critical hit · {{amount}} damage",
       "title": "Units ({{count}})",
       "northWest": "north-west",
       "north": "north",
@@ -257,6 +295,7 @@
       "summary": "{{before}} → {{after}}"
     },
     "notice": {
+      "unknownScene": "Scene {{id}} could not be found. The Twenty is open.",
       "unknownTool": "No tool in the catalog has the id {{id}}, so no tool is chosen.",
       "untypedTool": "{{title}} has no typed transform yet, so the scene cannot run it and no tool is chosen.",
       "refusedTool": "{{title}} is {{kind}}, which the scene engine does not run, so no tool is chosen.",

@@ -68,6 +68,27 @@ const reading: InstrumentView = {
 const log: LogView = { steps: [], compositions: [], kept: 0, exported: null, canSave: false };
 
 describe('the unit list', () => {
+  it('reads two same-tick amounts, the critical word and remaining health', () => {
+    const contacts = [
+      { tick: 6, amount: 10, critical: false },
+      { tick: 6, amount: 20, critical: true },
+    ];
+    const { element } = render(UnitList, {
+      rows: [{ ...row, contacts, health: { current: 70, maximum: 100 } }],
+    });
+    expect([...element.querySelectorAll('[data-hit]')].map((el) => el.textContent.trim())).toEqual([
+      'Frame 6 · 10 damage',
+      'Frame 6 · Critical hit · 20 damage',
+    ]);
+    expect(element.querySelector('[data-unit-health]')?.textContent).toContain('Health 70 of 100');
+  });
+  it('names a critical contact with zero damage in the text row', () => {
+    const { element } = render(UnitList, {
+      rows: [{ ...row, contacts: [{ tick: 9, amount: 0, critical: true }] }],
+    });
+    expect(element.querySelector('[data-hit]')?.textContent).toContain('Critical hit · 0 damage');
+  });
+
   it('reads a unit by role, state and id, and reports a toggle', () => {
     const { element, instance } = render(UnitList, { rows: [row] });
     const toggled: string[] = [];

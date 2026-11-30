@@ -34,6 +34,7 @@ export interface InspectorInput {
   readonly tool: SceneTool;
   readonly definition?: string;
   readonly mixedSpeed?: boolean;
+  readonly mixed?: ReadonlySet<string>;
   readonly cueTempo?: boolean;
   readonly params: Readonly<Record<string, number>>;
   readonly selectionCount: number;
@@ -157,7 +158,8 @@ function mapParam(spec: ParamSpec, input: InspectorInput): InspectorParam {
   const value = input.params[spec.name] ?? spec.default;
   return {
     name: spec.name,
-    mixed: spec.name === 'bullet-speed' && input.mixedSpeed === true,
+    mixed:
+      input.mixed?.has(spec.name) ?? (spec.name === 'bullet-speed' && input.mixedSpeed === true),
     label: input.paramWords?.(spec.name) ?? readable(spec.name),
     value,
     min: spec.min,
@@ -181,7 +183,11 @@ export function mapInspector(input: InspectorInput): InspectorView {
     targets:
       tool.faces.transform.kind === 'combat.fire'
         ? {
-            selected: input.params['target'] ?? 0,
+            selected: input.mixed?.has('target') ? null : (input.params['target'] ?? 0),
+            knockoutCount:
+              !input.mixed?.has('knockout-hits') && input.params['knockout-hits'] > 0
+                ? input.units.filter((unit) => unit.hits >= input.params['knockout-hits']).length
+                : undefined,
             options: input.units.map((unit, index) => ({
               value: index + 1,
               id: unit.id,

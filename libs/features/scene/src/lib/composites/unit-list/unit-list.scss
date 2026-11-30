@@ -39,6 +39,19 @@ input:focus-visible {
   grid-column: 2 / -1;
   grid-row: 2;
 }
+.contacts {
+  list-style: none;
+  padding-inline-start: var(--dotln-space-4);
+  margin: 0 0 var(--dotln-space-1);
+  font-variant-numeric: tabular-nums;
+}
+.contacts [data-critical='true'] {
+  color: var(--dotln-field-critical);
+}
+[data-unit-health] {
+  margin-inline: var(--dotln-space-1);
+  color: var(--dotln-field-health);
+}
 .hit-count {
   display: inline-block;
 }

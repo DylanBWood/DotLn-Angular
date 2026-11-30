@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import {
+  checkBundledSceneExports,
   checkSceneFixtures,
   sceneFindings,
   sceneFixtureDirectory,
@@ -21,6 +22,18 @@ test('the schema refuses a scene that is not twenty units', () => {
   const short = scene();
   short.units.pop();
   assert.equal(sceneValidator()(short), false);
+});
+
+test('a scene-v1 roster admits one to twenty pieces and refuses a twenty-first', () => {
+  const demo = JSON.parse(
+    readFileSync(resolve(sceneFixtureDirectory, 'scene-numbers.json'), 'utf8'),
+  );
+  const validate = sceneValidator('scene-v1');
+  for (const count of [0, 1, 20, 21]) {
+    const units = Array.from({ length: count }, () => demo.units[0]);
+    assert.equal(validate({ ...demo, units }), count === 1 || count === 20);
+  }
+  assert.equal(validate({ ...demo, id: 'the-twenty' }), false);
 });
 
 test('the schema refuses an unknown field and a role outside the label sets', () => {
@@ -60,4 +73,34 @@ test('a known outcome carrying field steps validates, and one with a malformed s
   const worded = structuredClone(walls);
   worded.branchA[0].params.thickness = 'thin';
   assert.equal(validate(worded), false);
+});
+
+test('bundles pass the import reader with kept trials and fail with unsafe replay settings', async () => {
+  const read = (name) => JSON.parse(readFileSync(resolve(sceneFixtureDirectory, name), 'utf8'));
+  const value = read('scene-numbers.composition.json');
+  const pin = read('trial-known-outcome.json');
+  value.composition.steps[1].applyGroup = { schema: 'scene-apply-group-v1', size: 2 };
+  value.composition.trials.push({
+    id: 'kept',
+    sceneId: 'numbers',
+    seed: value.composition.seed,
+    from: 0,
+    frames: pin.frames,
+    sampleEvery: pin.sampleEvery,
+    focus: pin.focus,
+    metrics: pin.metrics,
+    branchA: { label: 'before', steps: [] },
+    branchB: { label: 'after', steps: value.composition.steps },
+    firstDivergenceFrame: pin.firstDivergenceFrame,
+  });
+  const check = () => checkBundledSceneExports([{ name: 'numbers', sceneId: 'numbers', value }]);
+  assert.equal(sceneValidator('scene-v1')(value), true);
+  await check();
+  const fire = value.composition.steps[0];
+  const chance = fire.params['crit-chance'];
+  fire.params['crit-chance'] = 101;
+  await assert.rejects(check, /scene export reader refused/);
+  fire.params['crit-chance'] = chance;
+  fire.at = Number.MAX_SAFE_INTEGER;
+  await assert.rejects(check, /scene export reader refused/);
 });

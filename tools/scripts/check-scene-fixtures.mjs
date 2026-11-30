@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { createServer } from 'vite';
 import { isMain, workspaceRoot } from './source-files.mjs';
 
 export const sceneFixtureDirectory = resolve(
@@ -10,6 +11,12 @@ export const sceneFixtureDirectory = resolve(
 
 const fixtureNames = [
   'range-known-outcome.json',
+  'scene-numbers.json',
+  'scene-gauntlet.json',
+  'scene-numbers.composition.json',
+  'scene-gauntlet.composition.json',
+  'numbers-known-outcome.json',
+  'gauntlet-known-outcome.json',
   'scene-twenty.json',
   'cost-table.json',
   'trial-known-outcome.json',
@@ -27,9 +34,16 @@ const lifecycleCounts = {
   'release-close': 1,
 };
 
-export function sceneValidator() {
-  const schema = readFileSync(resolve(sceneFixtureDirectory, 'scene-v0.schema.json'));
-  return new Ajv2020({ allErrors: true, allowUnionTypes: true }).compile(JSON.parse(schema));
+const readFixture = (name) =>
+  JSON.parse(readFileSync(resolve(sceneFixtureDirectory, name), 'utf8'));
+
+export function sceneValidator(version = 'scene-v0') {
+  const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true });
+  const original = readFixture('scene-v0.schema.json');
+  if (version === 'scene-v0') return ajv.compile(original);
+  if (version !== 'scene-v1') throw new Error('Unknown scene schema');
+  ajv.addSchema(original, 'urn:dotln:scene-v0');
+  return ajv.compile(readFixture('scene-v1.schema.json'));
 }
 
 /** The rules a schema cannot state: unique ids, the role counts and a clear starting field. */
@@ -41,7 +55,7 @@ export function sceneFindings(scene) {
   const counts = {};
   for (const { labels } of scene.units)
     counts[labels.lifecycle] = (counts[labels.lifecycle] ?? 0) + 1;
-  for (const [role, count] of Object.entries(lifecycleCounts)) {
+  for (const [role, count] of Object.entries(scene.id === 'the-twenty' ? lifecycleCounts : {})) {
     if (counts[role] !== count) findings.push(`expected ${count} ${role} units`);
   }
 
@@ -59,24 +73,76 @@ export function sceneFindings(scene) {
 }
 
 export function checkSceneFixtures() {
-  const validate = sceneValidator();
+  const legacy = sceneValidator();
+  const demo = sceneValidator('scene-v1');
   for (const name of fixtureNames) {
-    const fixture = JSON.parse(readFileSync(resolve(sceneFixtureDirectory, name), 'utf8'));
+    const fixture = readFixture(name);
+    const id = ['numbers', 'gauntlet'].find((candidate) => name.includes(candidate));
+    const validate = id ? demo : legacy;
+    if (
+      name === 'scene-twenty.json' &&
+      (fixture.id !== 'the-twenty' || fixture.schema !== 'scene-v0')
+    )
+      throw new Error('The Twenty must declare its original roster and schema.');
+    if (id) {
+      const expected = name.endsWith('.composition.json')
+        ? 'scene-composition-v0'
+        : name.endsWith('-known-outcome.json')
+          ? 'scene-demo-outcome-v1'
+          : 'scene-v1';
+      if (
+        fixture.schema !== expected ||
+        (fixture.id ?? fixture.sceneId ?? fixture.composition?.sceneId) !== id
+      )
+        throw new Error(`${name}: bundled scene id or schema differs from the definition`);
+    }
     if (!validate(fixture)) {
       const locations = validate.errors.map(
         ({ instancePath, keyword }) => `${instancePath}: ${keyword}`,
       );
       throw new Error(`${name}: schema validation failed: ${locations.join('; ')}`);
     }
-    const findings = fixture.schema === 'scene-v0' ? sceneFindings(fixture) : [];
+    const findings = ['scene-v0', 'scene-v1'].includes(fixture.schema)
+      ? sceneFindings(fixture)
+      : [];
     if (findings.length) throw new Error(`${name}: ${findings.join('; ')}`);
-    console.log(`PASS ${name}: scene-v0 schema`);
+    console.log(`PASS ${name}: ${fixture.schema}`);
+  }
+}
+
+/** Load the same TypeScript reader the shelf and the import control use, with workspace aliases. */
+export async function checkBundledSceneExports(
+  bundles = fixtureNames
+    .filter((name) => name.endsWith('.composition.json'))
+    .map((name) => {
+      const definition = readFixture(name.replace('.composition.json', '.json'));
+      return { name, sceneId: definition.id, value: readFixture(name) };
+    }),
+) {
+  const server = await createServer({
+    root: workspaceRoot,
+    configFile: false,
+    logLevel: 'silent',
+    resolve: { tsconfigPaths: true },
+    server: { middlewareMode: true, watch: null, hmr: false },
+  });
+  try {
+    const { readSceneExport } = await server.ssrLoadModule(
+      '/libs/features/scene-data-access/src/lib/stored-scene.ts',
+    );
+    for (const { name, sceneId, value } of bundles) {
+      if (readSceneExport(value, sceneId) === null)
+        throw new Error(name + ': scene export reader refused the bundled composition');
+    }
+  } finally {
+    await server.close();
   }
 }
 
 if (isMain(import.meta.url)) {
   try {
     checkSceneFixtures();
+    await checkBundledSceneExports();
   } catch (error) {
     console.error(`FAIL scene fixture validation: ${error.message}`);
     process.exitCode = 1;
