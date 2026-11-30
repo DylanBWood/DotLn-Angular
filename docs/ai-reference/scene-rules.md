@@ -59,10 +59,14 @@
   Arrive at a slow radius of 3 or less is still a few frames late, and boarded.
 - Read a catalog tool through its parameter names, in `interpreter.ts`. A new tool
   should need no new code; a new parameter name goes in `readsParam`'s tables.
-- Nothing leaves the browser. The only write is `dotln-angular.scene`, through
+- Health is inert until a recorded fire step supplies damage. Full health contributes no additional hash bytes. Draw critical outcomes from each shooter's seeded stream and carry the draw on the streak.
+- The engine emits the recent event feed. Behaviour and metrics read simulation state. Each label maps one of the frame's hit events, and each text row preserves every contact, including hits on the same tick. Use the same geometry for the placement pass and the painter.
+- Pin a demo from the definition and composition files the shelf opens, using the composition seed. Include the starting steps’ digest and the required contacts in the sampled window. Identify a wall mark from the shape the streak struck. The Twenty stays twenty under its original schema. Bundled and imported compositions share the reader and the current scene selects which saved entries are listed.
+- Nothing leaves the browser. Saved compositions write to `dotln-angular.scene`, through
   `withPersistedState`, and only when the operator saves. A stored value that cannot
   be read is ignored, reported and left in place, and a failed write is reported too.
-- Everything read from storage or an import passes `stored-scene.ts`, and a new
+- The numbers and health switches and the label settings live under `dotln-angular.scene.layers`. The renderer reads them at draw time and the composition stays independent of display preferences.
+- Everything read as a composition from storage or an import passes `stored-scene.ts`, and a new
   parameter the engine divides by goes in `isSafeStep`. Do not hand the engine a
   composition any other way.
 - A metric added later reads as a series of `null` in a kept trial saved before it
@@ -79,8 +83,8 @@
 - Regenerate the known outcomes only when a change to the simulation is intended:
   `WRITE_SCENE_FIXTURES=1 npx nx test scene-engine --skip-nx-cache`, then format what it
   wrote with
-  `npx prettier --write libs/features/scene/src/testing/fixtures/trial-known-outcome.json libs/features/scene/src/testing/fixtures/walls-known-outcome.json libs/features/scene/src/testing/fixtures/range-known-outcome.json`
-  and say why in the pull request. An unchanged simulation leaves all three files
+  `npx prettier --write 'libs/features/scene/src/testing/fixtures/*-known-outcome.json'`
+  and say why in the pull request. An unchanged simulation leaves all five outcome files
   byte-identical after regeneration and formatting. Read the result before committing it.
 - `<canvas>`, `getContext(` and `OffscreenCanvas` belong to `wrappers/scene-canvas/`
   and nowhere else in the feature.

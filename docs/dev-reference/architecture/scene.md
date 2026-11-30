@@ -7,6 +7,12 @@ the way a real-time strategy game does, gives them a tool, and watches. Everythi
 built for trying things: a tool's parameters act on the units as they change, and any two
 moments can be compared.
 
+## Scenes and saved compositions
+
+The shelf opens The Twenty, Numbers and Gauntlet. The URL can name a scene and a rail tool together. An unknown scene opens The Twenty with a notice. The Twenty retains the twenty-piece `scene-v0` definition. The two demos use `scene-v1`, which accepts one to twenty pieces, and each starts with its bundled composition. Numbers puts three streams into a cluster. Gauntlet opens with twenty pieces firing across a field split by walls. The shelf gives each scene a description and something to try.
+
+The fixture checker and the shelf pass each bundled composition through the import reader, including its kept trials and replay bounds. Opening it uses its seed and steps. Saving retains compositions for every scene and the log lists the open scene's saves. Restoring a saved composition from that list applies its own seed and steps. A transfer into a different scene is refused. A new navigation reports its own scene result, and a later import or save reports its own outcome. The pins include a digest of every recorded starting step. Gauntlet is sampled through tick 800, capturing its first down at 779 as well as the earlier detour and contact with an identified wall.
+
 ## The engine
 
 `libs/shared/scene-engine` is pure TypeScript, tagged `type:util`, so every later scene
@@ -232,6 +238,18 @@ a wall, with a branch in which the gap is sealed. `range-known-outcome.json` pin
 C++ library rounds them differently by architecture, and a committed hash must
 reproduce on every machine. `feel` reseeds every run and says so in the transport.
 
+Numbers and Gauntlet each have a pin built from the definition and composition the shelf loads. The Numbers pin uses the composition's seed and records a critical contact and a retirement. The Gauntlet pin records a planned route and a streak ending at a wall. To rewrite the five outcomes, run `WRITE_SCENE_FIXTURES=1 npx nx test scene-engine --skip-nx-cache`, then `npx prettier --write 'libs/features/scene/src/testing/fixtures/*-known-outcome.json'`.
+
+## Health, damage and the event feed
+
+A unit begins at its definition's maximum health, defaulting to 100. A damaging launcher draws from its owner's seeded critical stream when it emits a streak. Each streak carries its amount and critical flag to contact. Health stops at zero. Reaching zero or the existing hit-count threshold takes the recipient down and credits the owner. The Down units instrument counts retirements credited to the selected shooters. Only depleted health contributes new bytes to the frame hash. Legacy steps with no damage keep the original hit counts, hashes and live pause.
+
+The frame exposes a feed of hits and retirements for the most recent 180 ticks. Each hit carries the recipient, contact position, tick, amount and critical flag. The engine resolves contacts from simulation state. The canvas and the unit rows independently read the same events, including simultaneous hits on one piece.
+
+The floating-label mapper takes a frame and the size, stay and placement controls. It orders hits by tick and recipient roster position, then places them in field coordinates. Overlap leaves them where they rise. Push lifts a new box above earlier intersecting boxes. When the stack reaches the top edge, later boxes use the room below the contact, then the nearest available column. If the field fills, the mapper reduces each box inside its existing bounds and continues the same ordered pass. Horizontal centres and baselines stay in place as the boxes and their clearances shrink together. Mixed makes room for every critical label and allows ordinary labels to overlap. Critical amounts are gold, larger and longer-lived. The painter uses the mapper's boxes, with a proportional minimum for small fields. Positive amounts float and keep the live clock running through the last visible label’s stay. A zero-amount critical hit is named in the text layer. Enabling it after automatic rest can resume the clock for a retained label. An explicit pause and reduced motion keep the field still. Health bars and remaining hit points read the same health.
+
+The fire inspector reads the selected standing shooters' settings and marks. Fields with different values show Mixed. The inspector resolves recorded steps due on the current tick before reading a mark. Apply records one step per group of identical settings. A rate edit on a mixed group preserves each mark, including an idle piece beside a piece aiming at the objective. A recorded unmarked piece also keeps its settings when selected alone. The final step of a grouped Apply records its size in a `scene-apply-group-v1` annotation. Compare uses that annotation to reproduce the split and focus after transfer. Older exports can carry extra step properties that have no effect on playback or Compare. Separate edits on the same tick keep their own boundaries. Changing the knockout threshold leaves it staged so the operator can read how many pieces have already taken that many hits before choosing Apply.
+
 ## The page around the engine
 
 `libs/features/scene` is the sub-app. `containers/scene-page/scene-page.ts` reads one `vm`
@@ -358,6 +376,8 @@ One rule covers a kept trial saved before a metric existed: it must hold a valid
 for each of the eight metrics the export carried first (`cohesionRadius` to
 `assignmentCost`), any later series it holds is checked, and a later one it lacks reads as
 a series of nothing as long as the trial's own, which is unknown wherever it is shown.
+
+Display choices have a separate version-one record under `dotln-angular.scene.layers`. The numbers and health switches, placement, size and stay persist across reloads. Changing these preferences has no effect on composition steps or replay hashes.
 
 ## The field skin
 
