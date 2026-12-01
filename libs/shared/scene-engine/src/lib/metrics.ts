@@ -88,7 +88,11 @@ export function measure(state: SimulationState, focus: readonly UnitId[] = []): 
     shots,
     hits,
     accuracy: shots > 0 ? hits / shots : null,
-    downUnits: units.filter((unit) => unit.down).length,
+    downUnits: state.units.filter(
+      (unit) =>
+        unit.down &&
+        (units.includes(unit) || (unit.downedBy !== null && focusSet.has(unit.downedBy))),
+    ).length,
   };
 }
 

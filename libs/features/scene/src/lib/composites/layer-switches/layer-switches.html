@@ -1,0 +1,82 @@
+<details class="chooser">
+  <summary>{{ 'scene.layers.title' | t }}</summary>
+  <fieldset>
+    <legend>{{ 'scene.layers.draw' | t }}</legend>
+    <label
+      ><input
+        #numbers
+        type="checkbox"
+        [checked]="enabled().has('numbers')"
+        (change)="toggled.emit({ layer: 'numbers', shown: numbers.checked })"
+      />
+      {{ 'scene.layers.numbers' | t }}</label
+    >
+    <label
+      ><input
+        #health
+        type="checkbox"
+        [checked]="enabled().has('health')"
+        (change)="toggled.emit({ layer: 'health', shown: health.checked })"
+      />
+      {{ 'scene.layers.health' | t }}</label
+    >
+  </fieldset>
+  <fieldset>
+    <legend>{{ 'scene.layers.placement' | t }}</legend>
+    <label
+      ><input
+        type="radio"
+        name="placement"
+        [checked]="options().placement === 'mixed'"
+        (change)="edited.emit({ placement: 'mixed' })"
+      />
+      {{ 'scene.layers.mixed' | t }}</label
+    >
+    <label
+      ><input
+        type="radio"
+        name="placement"
+        [checked]="options().placement === 'push'"
+        (change)="edited.emit({ placement: 'push' })"
+      />
+      {{ 'scene.layers.push' | t }}</label
+    >
+    <label
+      ><input
+        type="radio"
+        name="placement"
+        [checked]="options().placement === 'overlap'"
+        (change)="edited.emit({ placement: 'overlap' })"
+      />
+      {{ 'scene.layers.overlap' | t }}</label
+    >
+  </fieldset>
+  <label class="range"
+    >{{ 'scene.layers.size' | t }}
+    <input
+      #size
+      [attr.aria-description]="'scene.layers.sizeHint' | t"
+      [title]="'scene.layers.sizeHint' | t"
+      type="range"
+      [min]="bounds.minSize"
+      [max]="bounds.maxSize"
+      step="0.25"
+      [value]="options().size"
+      (input)="edited.emit({ size: size.valueAsNumber })"
+    />
+    <output translate="no">{{ options().size }}</output>
+  </label>
+  <label class="range"
+    >{{ 'scene.layers.stay' | t }}
+    <input
+      #stay
+      type="range"
+      [min]="bounds.minStay"
+      [max]="bounds.maxStay"
+      step="1"
+      [value]="options().stay"
+      (input)="edited.emit({ stay: stay.valueAsNumber })"
+    />
+    <output translate="no">{{ options().stay }}</output>
+  </label>
+</details>

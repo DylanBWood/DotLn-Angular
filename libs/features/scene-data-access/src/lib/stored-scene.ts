@@ -70,7 +70,35 @@ function isStep(value: unknown): value is CompositionStep {
   );
 }
 
-const isSteps = (value: unknown) => Array.isArray(value) && value.every(isStep);
+function isSteps(value: unknown): value is CompositionStep[] {
+  if (!Array.isArray(value) || !value.every(isStep)) return false;
+  return value.every((step, index) => {
+    // Older exports can carry arbitrary extra step fields. Only a tagged Apply groups steps.
+    if (step.applyGroup?.schema !== 'scene-apply-group-v1') return true;
+    const count = step.applyGroup.size;
+    if (
+      step.kind !== 'combat.fire' ||
+      !Number.isInteger(count) ||
+      count < 2 ||
+      count > 20 ||
+      count > index + 1
+    )
+      return false;
+    const group = value.slice(index + 1 - count, index + 1);
+    const ids = group.flatMap((member) => member.selection);
+    return (
+      new Set(ids).size === ids.length &&
+      group.every(
+        (member, offset) =>
+          member.selection.length > 0 &&
+          member.kind === step.kind &&
+          member.toolId === step.toolId &&
+          member.at === step.at &&
+          (offset === count - 1 || member.applyGroup?.schema !== 'scene-apply-group-v1'),
+      )
+    );
+  });
+}
 
 const isBranch = (value: unknown) =>
   isObject(value) && typeof value['label'] === 'string' && isSteps(value['steps']);
@@ -151,6 +179,11 @@ export function parseExport(text: string, sceneId: string): Composition | null {
   } catch {
     return null;
   }
+  return readSceneExport(value, sceneId);
+}
+
+/** Read an already decoded export, including a demo bundled with its scene. */
+export function readSceneExport(value: unknown, sceneId: string): Composition | null {
   if (!isObject(value) || value['schema'] !== exportSchema) return null;
   const composition = readComposition(value['composition']);
   return composition !== null && composition.sceneId === sceneId ? composition : null;

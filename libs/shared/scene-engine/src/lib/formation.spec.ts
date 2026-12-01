@@ -39,6 +39,8 @@ function knockOut(state: SimulationState, id: string) {
         radius: 0.2,
         drag: 0,
         knockoutHits: 1,
+        damage: 0,
+        critical: false,
         framesLeft: null,
       },
     ],

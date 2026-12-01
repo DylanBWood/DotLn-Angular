@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Scene demos, their starting compositions and replay samples",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/scene"
+    },
+    {
+      "$ref": "#/$defs/composition"
+    },
+    {
+      "$ref": "#/$defs/outcome"
+    }
+  ],
+  "$defs": {
+    "unit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "labels",
+        "unitClass",
+        "position",
+        "velocity",
+        "heading",
+        "maxSpeed",
+        "maxAcceleration",
+        "radius"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/id"
+        },
+        "labels": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/labels"
+        },
+        "unitClass": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/unitClass"
+        },
+        "position": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/position"
+        },
+        "velocity": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/velocity"
+        },
+        "heading": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/heading"
+        },
+        "maxSpeed": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/maxSpeed"
+        },
+        "maxAcceleration": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/maxAcceleration"
+        },
+        "radius": {
+          "$ref": "urn:dotln:scene-v0#/$defs/unit/properties/radius"
+        },
+        "maxHealth": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "id", "sceneType", "field", "seed", "units"],
+      "properties": {
+        "schema": {
+          "const": "scene-v1"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "const": "the-twenty"
+          }
+        },
+        "sceneType": {
+          "const": "units-on-terrain"
+        },
+        "field": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["width", "height"],
+          "properties": {
+            "width": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "height": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "units": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/$defs/unit"
+          }
+        }
+      }
+    },
+    "composition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "composition"],
+      "properties": {
+        "schema": {
+          "const": "scene-composition-v0"
+        },
+        "composition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "sceneId", "seed", "note", "title", "trials", "steps"],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "sceneId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "note": {
+              "type": "string"
+            },
+            "seed": {
+              "type": "integer"
+            },
+            "trials": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/step"
+              }
+            }
+          }
+        }
+      }
+    },
+    "outcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "sceneId",
+        "seed",
+        "frames",
+        "sampleEvery",
+        "hashes",
+        "criticalHits",
+        "downs",
+        "firstRoute",
+        "firstWallMark",
+        "stepsSha256"
+      ],
+      "properties": {
+        "schema": {
+          "const": "scene-demo-outcome-v1"
+        },
+        "sceneId": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "frames": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sampleEvery": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hashes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{16}$"
+          }
+        },
+        "criticalHits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contact"
+          }
+        },
+        "downs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contact"
+          }
+        },
+        "firstRoute": {
+          "type": ["integer", "null"]
+        },
+        "firstWallMark": {
+          "type": ["integer", "null"]
+        },
+        "stepsSha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tick", "unitId"],
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unitId": {
+          "type": "string"
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["at", "toolId", "kind", "selection", "params"],
+      "properties": {
+        "at": {
+          "$ref": "urn:dotln:scene-v0#/$defs/step/properties/at"
+        },
+        "toolId": {
+          "$ref": "urn:dotln:scene-v0#/$defs/step/properties/toolId"
+        },
+        "kind": {
+          "$ref": "urn:dotln:scene-v0#/$defs/step/properties/kind"
+        },
+        "selection": {
+          "$ref": "urn:dotln:scene-v0#/$defs/step/properties/selection"
+        },
+        "params": {
+          "$ref": "urn:dotln:scene-v0#/$defs/step/properties/params"
+        },
+        "applyGroup": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["schema", "size"],
+          "properties": {
+            "schema": { "const": "scene-apply-group-v1" },
+            "size": { "type": "integer", "minimum": 2, "maximum": 20 }
+          }
+        }
+      }
+    }
+  }
+}

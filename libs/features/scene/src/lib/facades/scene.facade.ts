@@ -14,6 +14,7 @@ import {
 } from 'rxjs';
 
 import { CatalogToken, sceneTools } from '@dotln-angular/catalog';
+import { BasePaths } from '@dotln-angular/core';
 import { scenePageEvents } from '@dotln-angular/events';
 import type { Tool, ToolId, TransformKind } from '@dotln-angular/models';
 import { encodeExport, parseExport, SceneStore } from '@dotln-angular/scene-data-access';
@@ -25,7 +26,6 @@ import type {
   SceneFrame,
   SceneMetrics,
   SceneRun,
-  SimulationState,
   SlotAssignment,
   StepPreview,
   UnitId,
@@ -33,6 +33,7 @@ import type {
 } from '@dotln-angular/scene-engine';
 import {
   advanceRun,
+  applyDueSteps,
   applyToRun,
   assignmentOf,
   fieldDefaults,
@@ -55,6 +56,8 @@ import {
 import { SceneClock } from '../clock/scene-clock';
 import { coachStep } from '../mappers/coach-step';
 import { mapField, mapNoRoute, shapeParams } from '../mappers/field-mapper';
+import { readFireSettings } from '../mappers/fire-settings';
+import { visibleHit } from '../mappers/floating-labels/floating-labels';
 import { fieldRegions, mapRowViews, positionBucket } from '../mappers/frame-mapper';
 import { mapInspector, readRoute } from '../mappers/inspector-mapper';
 import { mapLog } from '../mappers/log-mapper';
@@ -77,6 +80,7 @@ import {
 } from '../mappers/tool-mapper';
 import {
   SceneDefinitionToken,
+  SceneDemosToken,
   SceneReducedMotionToken,
   SceneSeedSourceToken,
 } from '../models/scene-tokens';
@@ -93,13 +97,15 @@ import type { SceneUnitStyle } from '../renderers/scene-renderer';
 import { TextSceneRenderer } from '../renderers/text-scene-renderer';
 import { MetricHistory } from './metric-history';
 import { sceneLabels } from './scene-labels';
+import { SceneLayers } from './scene-layers';
+import { sceneShelf } from './scene-shelf';
 
 /** One change to the run, folded in turn with the clock's ticks. */
 type RunCommand = (run: SceneRun) => SceneRun;
 
 /** What the page shows of one moment, published in a single signal write. */
 interface SceneSample {
-  readonly simulation: SimulationState;
+  readonly run: SceneRun;
   readonly frame: SceneFrame;
   readonly metrics: SceneMetrics;
   readonly rows: readonly UnitRow[];
@@ -136,24 +142,31 @@ const sameUnits = (a: readonly UnitId[], b: readonly UnitId[]) =>
 
 @Injectable()
 export class SceneFacade {
+  readonly display = inject(SceneLayers);
   readonly #store = inject(SceneStore);
   readonly #dispatcher = inject(Dispatcher);
   readonly #catalog = inject(CatalogToken);
   readonly #router = inject(Router);
   readonly #clock = inject(SceneClock);
-  readonly #baseDefinition = inject(SceneDefinitionToken);
+  readonly #home = inject(SceneDefinitionToken);
+  readonly #demos = inject(SceneDemosToken);
+  readonly #baseDefinition = signal(this.#home);
+  readonly sceneId = computed(() => this.#baseDefinition().id);
+  readonly #sceneNotice = signal<SceneNotice | null>(null);
   readonly #reducedMotion = inject(SceneReducedMotionToken);
   readonly #nextSeed = inject(SceneSeedSourceToken);
   readonly #labels = sceneLabels();
+  readonly shelf = sceneShelf(this.#home, this.#demos);
 
   readonly #commands = new Subject<RunCommand>();
   readonly #history = new MetricHistory();
   readonly #text = new TextSceneRenderer();
-  readonly #run = new BehaviorSubject<SceneRun>(startRun(this.#baseDefinition));
+  readonly #run = new BehaviorSubject<SceneRun>(startRun(this.#home));
   #emissions = 0;
+  #pausedAtRest = false;
 
-  readonly #seed = signal(this.#baseDefinition.seed);
-  readonly #definition = computed(() => ({ ...this.#baseDefinition, seed: this.#seed() }));
+  readonly #seed = signal(this.#home.seed);
+  readonly #definition = computed(() => ({ ...this.#baseDefinition(), seed: this.#seed() }));
   readonly #feel = signal(false);
   readonly #selection = signal<readonly UnitId[]>([]);
   readonly #catalogStatus = signal<'loading' | 'ready' | 'failed'>('loading');
@@ -163,6 +176,7 @@ export class SceneFacade {
   readonly #pathEdited = signal(false);
   readonly #lastApplied = signal<LiveTool | null>(null);
   readonly #requestNotice = signal<SceneNotice | null>(null);
+  readonly #saveSinceNavigation = signal(false);
   readonly #importFailed = signal(false);
   readonly #playing = signal(false);
   readonly #labelSet = signal<LabelSet>('lifecycle');
@@ -199,7 +213,7 @@ export class SceneFacade {
     const kind = this.#chosenTool()?.faces.transform.kind;
     if (kind !== 'combat.fire' && kind !== 'combat.projectile') return null;
     const selected = new Set(this.#selection());
-    const pieces = this.#sample().simulation.units.filter(
+    const pieces = this.#sample().run.simulation.units.filter(
       (unit) => !unit.down && selected.has(unit.id),
     );
     const speeds = new Set(pieces.map(({ launcher }) => launcher.speed));
@@ -211,7 +225,16 @@ export class SceneFacade {
     } as const;
   });
 
+  readonly #fireSettings = computed(() => {
+    const tool = this.#chosenTool();
+    if (tool?.faces.transform.kind !== 'combat.fire') return null;
+    const state = applyDueSteps(this.#sample().run).simulation;
+    return readFireSettings(tool, state.units, this.#selection(), this.#params(), state.tick);
+  });
+
   readonly #currentParams = computed(() => {
+    const fire = this.#fireSettings();
+    if (fire) return fire.params;
     const params = this.#params();
     const common = this.#shotSpeed()?.common;
     return common !== undefined && params['bullet-speed'] === undefined
@@ -230,7 +253,7 @@ export class SceneFacade {
 
   readonly #unitStyles = computed<readonly SceneUnitStyle[]>(() => {
     const set = this.#labelSet();
-    return this.#baseDefinition.units.map((unit) => ({
+    return this.#baseDefinition().units.map((unit) => ({
       id: unit.id,
       label: unit.labels[set] ?? unit.id,
       role: unit.labels[set] ?? 'executor',
@@ -247,7 +270,7 @@ export class SceneFacade {
 
   readonly #preview = computed<StepPreview | null>(() => {
     const step = this.#pendingStep();
-    return step === null ? null : previewStep(this.#sample().simulation, step);
+    return step === null ? null : previewStep(this.#sample().run.simulation, step);
   });
 
   // A preview's arrows and figures would trail behind units on the move.
@@ -255,7 +278,7 @@ export class SceneFacade {
 
   readonly #slots = computed(() =>
     this.#live()
-      ? assignmentOf(this.#sample().simulation, this.#selection())
+      ? assignmentOf(this.#sample().run.simulation, this.#selection())
       : this.#chosenTool()?.faces.transform.kind.startsWith('formation.')
         ? (this.#preview()?.assignment ?? noSlots)
         : noSlots,
@@ -279,7 +302,7 @@ export class SceneFacade {
     const tool = this.#chosenTool();
     if (tool === null || !isPathTool(tool)) return null;
 
-    const current = routesOf(this.#sample().simulation, this.#selection());
+    const current = routesOf(this.#sample().run.simulation, this.#selection());
     if (this.#playing() || (current.length > 0 && !this.#pathEdited()))
       return { live: current.length > 0, readings: current };
 
@@ -308,11 +331,12 @@ export class SceneFacade {
       definition,
       params: this.#currentParams(),
       mixedSpeed: speed?.mixed,
+      mixed: this.#fireSettings()?.mixed,
       cueTempo: speed !== null && speed.mode !== 'plain',
       selectionCount: this.#selection().length,
       objectiveSet: this.#objectiveSet(),
       preview: this.#shownPreview(),
-      refusal: pending ? refusalOf(this.#sample().simulation, pending) : null,
+      refusal: pending ? refusalOf(this.#sample().run.simulation, pending) : null,
       slots: this.#slots(),
       slotsLive: this.#live(),
       units: this.#sample().frame.units,
@@ -343,7 +367,7 @@ export class SceneFacade {
   readonly #log = computed(() =>
     mapLog({
       steps: this.#store.steps(),
-      compositions: this.#store.compositions(),
+      compositions: this.#store.compositionsFor(this.sceneId()),
       forkIndex: this.#store.forkIndex(),
       kept: this.#store.keptTrials().length,
       exported: this.#exported(),
@@ -454,6 +478,21 @@ export class SceneFacade {
       .subscribe((run) => this.#receive(run));
     destroyRef.onDestroy(() => this.#clock.pause());
 
+    effect(() => {
+      const requested = this.#query().get('scene');
+      untracked(() => {
+        const path = this.#router.url.split('?')[0];
+        if (path !== '/' && path !== `/${BasePaths.Scene}` && path !== '') return;
+        const id = requested ?? this.#home.id;
+        const known = id === this.#home.id || this.#demos.some((demo) => demo.definition.id === id);
+        const resolved = known ? id : this.#home.id;
+        this.#importFailed.set(false);
+        this.#saveSinceNavigation.set(false);
+        if (this.sceneId() !== resolved) this.#switchScene(resolved);
+        this.#sceneNotice.set(known ? null : { code: 'unknown-scene', id });
+      });
+    });
+
     // A tool named in the URL is honoured on every arrival, once the list it comes from is here.
     effect(() => {
       const requested = this.#query().get('tool');
@@ -464,6 +503,21 @@ export class SceneFacade {
       });
     });
 
+    // A layer can reveal a retained hit after the clock stopped itself. A deliberate pause stays held.
+    effect(() => {
+      const numbers = this.display.numbers();
+      const options = this.display.options();
+      untracked(() => {
+        const state = this.#run.value.simulation;
+        if (
+          numbers &&
+          this.#pausedAtRest &&
+          !this.#reducedMotion &&
+          state.events.some((event) => visibleHit(event, state.tick, options))
+        )
+          this.play();
+      });
+    });
     void this.#loadTools();
   }
 
@@ -473,8 +527,15 @@ export class SceneFacade {
     this.#history.record(measure(run.simulation, untracked(this.#selection)));
     this.#emissions += 1;
     const playing = untracked(this.#playing);
-    if (playing && run.scheduled.length === 0 && isAtRest(run.simulation)) this.pause();
-    else if (!playing || this.#emissions % framesPerSample === 0) this.#publish();
+    const labelsRemain =
+      this.display.numbers() &&
+      run.simulation.events.some((event) =>
+        visibleHit(event, run.simulation.tick, this.display.options()),
+      );
+    if (playing && run.scheduled.length === 0 && !labelsRemain && isAtRest(run.simulation)) {
+      this.pause();
+      this.#pausedAtRest = true;
+    } else if (!playing || this.#emissions % framesPerSample === 0) this.#publish();
   }
 
   #capture(): SceneSample {
@@ -483,7 +544,7 @@ export class SceneFacade {
     const frame = frameOf(simulation);
     this.#text.draw(frame, selection);
     return {
-      simulation,
+      run: this.#run.value,
       frame,
       metrics: measure(simulation, selection),
       rows: this.#text.rows,
@@ -544,10 +605,17 @@ export class SceneFacade {
   }
 
   #notice(): SceneNotice | null {
-    if (this.#requestNotice()) return this.#requestNotice();
     if (this.#importFailed()) return { code: 'import-failed' };
-    if (this.#store.saveFailed()) return { code: 'save-failed' };
-    return this.#store.storedIgnored() ? { code: 'stored-ignored' } : null;
+    const saveFailure: SceneNotice | null = this.#store.saveFailed()
+      ? { code: 'save-failed' }
+      : null;
+    if (this.#saveSinceNavigation() && saveFailure) return saveFailure;
+    return (
+      this.#sceneNotice() ??
+      this.#requestNotice() ??
+      saveFailure ??
+      (this.#store.storedIgnored() ? { code: 'stored-ignored' } : null)
+    );
   }
 
   // A named value the labels do not cover is the catalog's own word, shown as it stands.
@@ -570,14 +638,18 @@ export class SceneFacade {
     const steps = this.#store.steps();
     const forked = this.#store.forkIndex();
     if (forked !== null && forked < steps.length) return forked;
-    return steps.map((step) => step.kind !== objectiveKind).lastIndexOf(true);
+    const last = steps.map((step) => step.kind !== objectiveKind).lastIndexOf(true);
+    const group = steps[last]?.applyGroup;
+    return group?.schema === 'scene-apply-group-v1' ? last + 1 - group.size : last;
   }
 
   // Selection
 
   #select(ids: Iterable<UnitId>) {
     const chosen = new Set(ids);
-    const selection = this.#baseDefinition.units.map(({ id }) => id).filter((id) => chosen.has(id));
+    const selection = this.#baseDefinition()
+      .units.map(({ id }) => id)
+      .filter((id) => chosen.has(id));
     if (!sameUnits(selection, this.#selection())) {
       this.#pathEdited.set(false);
       if (this.#params()['bullet-speed'] !== undefined) {
@@ -605,7 +677,7 @@ export class SceneFacade {
       this.#selection().length > 0 &&
       !this.#selection().includes(id)
     ) {
-      const index = this.#baseDefinition.units.findIndex((unit) => unit.id === id);
+      const index = this.#baseDefinition().units.findIndex((unit) => unit.id === id);
       if (index >= 0 && !this.#run.value.simulation.units[index].down) {
         this.setParam('target', index + 1);
         this.equip();
@@ -640,7 +712,7 @@ export class SceneFacade {
       return;
     }
     const set = this.#labelSet();
-    const roster = this.#baseDefinition.units;
+    const roster = this.#baseDefinition().units;
     const label = roster.find((other) => other.id === id)?.labels[set];
     this.#select(roster.filter((other) => other.labels[set] === label).map((other) => other.id));
   }
@@ -656,6 +728,10 @@ export class SceneFacade {
     this.#requestNotice.set(null);
     this.#pathEdited.set(false);
     this.#chosenId.set(tool.id);
+    if (tool.faces.transform.kind === 'combat.fire') {
+      this.#params.set({});
+      return;
+    }
     const applied = this.#lastApplied();
     const params = this.#live() ? applied?.params : undefined;
     const base = { ...(params ?? defaultParams(tool.faces.transform)) };
@@ -687,9 +763,12 @@ export class SceneFacade {
     if (tool && isPathTool(tool)) this.#pathEdited.set(true);
   }
 
-  /** A finished change to a tool already on these units reaches them at once. */
+  /** A pending knockout threshold gives the operator time to read the prospective count before Apply. */
   commitParam() {
-    if (this.#live()) this.equip();
+    const thresholdPending =
+      this.#chosenTool()?.faces.transform.kind === 'combat.fire' &&
+      this.#params()['knockout-hits'] !== undefined;
+    if (this.#live() && !thresholdPending) this.equip();
   }
 
   // A step records the true frame, not the sampled one the page shows, so a replay applies it at
@@ -712,7 +791,23 @@ export class SceneFacade {
   equip() {
     const pending = this.#pendingStep();
     if (pending === null) return;
-    if (this.#apply({ ...pending, at: this.#currentFrame() })) {
+    const state = applyDueSteps(this.#run.value).simulation;
+    const at = state.tick;
+    const tool = this.#chosenTool();
+    const fire =
+      tool?.faces.transform.kind === 'combat.fire'
+        ? readFireSettings(tool, state.units, this.#selection(), this.#params(), at)
+        : null;
+    const steps = fire ? fire.steps : [{ ...pending, at }];
+    if (steps.length > 1) {
+      const last = steps.length - 1;
+      steps[last] = {
+        ...steps[last],
+        applyGroup: { schema: 'scene-apply-group-v1', size: steps.length },
+      };
+    }
+    if (steps.length && steps.every((step) => this.#apply(step))) {
+      if (fire) this.#params.set({});
       this.#pathEdited.set(false);
       this.#lastApplied.set({
         toolId: pending.toolId,
@@ -800,13 +895,13 @@ export class SceneFacade {
 
   /** A wall across the field's centre, for the keyboard, to be moved by its numbers. */
   addWall() {
-    const { width, height } = this.#baseDefinition.field;
+    const { width, height } = this.#baseDefinition().field;
     this.drawWall({ x: width / 2, y: height / 4 }, { x: width / 2, y: (3 * height) / 4 });
   }
 
   /** An obstacle at the field's centre, for the keyboard, to be moved by its numbers. */
   addObstacle() {
-    const { width, height } = this.#baseDefinition.field;
+    const { width, height } = this.#baseDefinition().field;
     this.placeObstacle({ x: width / 2, y: height / 2 });
   }
 
@@ -835,6 +930,7 @@ export class SceneFacade {
   // Transport
 
   play() {
+    this.#pausedAtRest = false;
     this.#playing.set(true);
     this.#clock.play();
   }
@@ -845,6 +941,7 @@ export class SceneFacade {
   }
 
   step(steps = 1) {
+    this.#pausedAtRest = false;
     this.#clock.tick(steps);
   }
 
@@ -853,6 +950,7 @@ export class SceneFacade {
   }
 
   #stop() {
+    this.#pausedAtRest = false;
     this.#clock.pause();
     this.#playing.set(false);
   }
@@ -917,6 +1015,15 @@ export class SceneFacade {
     // A step made after a rewind can stand earlier in the run than the split itself.
     const from = Math.min(...steps.slice(split).map((step) => step.at));
     const start = advanceRun(startRun(this.#definition(), steps), from);
+    const groupEnd = steps.findIndex(
+      (step, index) =>
+        step.applyGroup?.schema === 'scene-apply-group-v1' &&
+        index + 1 - step.applyGroup.size === split,
+    );
+    const focus =
+      groupEnd < 0
+        ? steps[split].selection
+        : steps.slice(split, groupEnd + 1).flatMap((step) => step.selection);
     const { trial, framesA } = runTrial({
       id: `trial-${this.#store.keptTrials().length + 1}`,
       start,
@@ -924,7 +1031,7 @@ export class SceneFacade {
       branchB: { label: 'after', steps },
       frames: trialFrames,
       sampleEvery: trialSampleEvery,
-      focus: steps[split].selection,
+      focus,
     });
     this.#stop();
     this.#ghostFrames.set(framesA);
@@ -942,6 +1049,38 @@ export class SceneFacade {
     this.#dispatcher.dispatch(scenePageEvents.trialClosed());
   }
 
+  /** Opening a shelf entry starts its bundled run and makes that entry available on a reload. */
+  openScene(id: string) {
+    const reopening = id === this.sceneId();
+    this.#switchScene(id);
+    const requested = this.#query().get('tool');
+    if (reopening && requested && this.#catalogStatus() === 'ready')
+      void this.#honourRequest(requested);
+    void this.#router.navigate([], {
+      queryParams: { scene: id === this.#home.id ? null : id },
+      queryParamsHandling: 'merge',
+    });
+  }
+
+  #switchScene(id: string) {
+    const demo = this.#demos.find((entry) => entry.definition.id === id);
+    this.#stop();
+    this.#baseDefinition.set(demo?.definition ?? this.#home);
+    this.#selection.set([]);
+    this.#chosenId.set(null);
+    this.#lastApplied.set(null);
+    this.#params.set({});
+    this.#fieldTool.set('select');
+    this.#showSearch.set(false);
+    this.#feel.set(false);
+    this.#sceneNotice.set(null);
+    if (demo) this.#open(demo.composition);
+    else {
+      this.#seed.set(this.#home.seed);
+      this.clear();
+    }
+  }
+
   // Compositions
 
   note(text: string) {
@@ -956,7 +1095,7 @@ export class SceneFacade {
     return {
       id: nextCompositionId(this.#store.compositions()),
       title: [...new Set(titles)].join(' · ') || this.#labels.objectiveStep(),
-      sceneId: this.#baseDefinition.id,
+      sceneId: this.sceneId(),
       seed: this.#seed(),
       steps,
       note: this.#store.note(),
@@ -966,6 +1105,8 @@ export class SceneFacade {
 
   save() {
     if (this.#store.steps().length === 0) return;
+    this.#saveSinceNavigation.set(true);
+    this.#importFailed.set(false);
     // Another tab may have saved since this one read the list, and a save writes the whole list.
     // After a failed save the list here is the only copy of that composition, so it stands.
     if (!this.#store.saveFailed()) this.#store.readFromStorage();
@@ -974,7 +1115,9 @@ export class SceneFacade {
 
   /** Replays a composition from its own seed, so it runs exactly as it did when saved. */
   open(id: string) {
-    const composition = this.#store.compositions().find((candidate) => candidate.id === id);
+    const composition = this.#store
+      .compositionsFor(this.sceneId())
+      .find((candidate) => candidate.id === id);
     if (composition) this.#open(composition);
   }
 
@@ -994,7 +1137,7 @@ export class SceneFacade {
   }
 
   importJson(text: string) {
-    const composition = parseExport(text, this.#baseDefinition.id);
+    const composition = parseExport(text, this.sceneId());
     this.#importFailed.set(composition === null);
     if (composition) this.#open(composition);
   }

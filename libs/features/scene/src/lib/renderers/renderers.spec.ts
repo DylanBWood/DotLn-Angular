@@ -16,6 +16,8 @@ const frame: SceneFrame = {
       radius: 0.5,
       activity: 'idle',
       hits: 2,
+      health: 100,
+      maxHealth: 100,
     },
   ],
   anchors: [],
@@ -27,6 +29,7 @@ const frame: SceneFrame = {
   rays: [],
   bullets: [],
   impacts: [],
+  events: [],
 };
 
 it('the text renderer turns a frame into one row per unit, and lets go on dispose', () => {

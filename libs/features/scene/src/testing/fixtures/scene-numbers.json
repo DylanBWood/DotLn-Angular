@@ -1,0 +1,199 @@
+{
+  "schema": "scene-v1",
+  "id": "numbers",
+  "sceneType": "units-on-terrain",
+  "field": {
+    "width": 120,
+    "height": 80
+  },
+  "seed": 417,
+  "units": [
+    {
+      "id": "unit-01",
+      "labels": {
+        "lifecycle": "executor",
+        "uifa": "engineer"
+      },
+      "unitClass": "close-combat",
+      "position": {
+        "x": 28,
+        "y": 29
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": -0.732,
+        "y": -0.681
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6
+    },
+    {
+      "id": "unit-02",
+      "labels": {
+        "lifecycle": "verifier",
+        "uifa": "tester"
+      },
+      "unitClass": "ranged",
+      "position": {
+        "x": 28,
+        "y": 40
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": -0.587,
+        "y": 0.81
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6
+    },
+    {
+      "id": "unit-03",
+      "labels": {
+        "lifecycle": "reviewer",
+        "uifa": "showrunner"
+      },
+      "unitClass": "ranged",
+      "position": {
+        "x": 28,
+        "y": 51
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": -0.991,
+        "y": -0.132
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6
+    },
+    {
+      "id": "unit-04",
+      "labels": {
+        "lifecycle": "verifier",
+        "uifa": "tester"
+      },
+      "unitClass": "ranged",
+      "position": {
+        "x": 74,
+        "y": 37.6
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": -0.561,
+        "y": 0.828
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6,
+      "maxHealth": 70
+    },
+    {
+      "id": "unit-05",
+      "labels": {
+        "lifecycle": "repairer",
+        "uifa": "engineer"
+      },
+      "unitClass": "close-combat",
+      "position": {
+        "x": 74,
+        "y": 40
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": -0.914,
+        "y": -0.405
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6,
+      "maxHealth": 360
+    },
+    {
+      "id": "unit-06",
+      "labels": {
+        "lifecycle": "executor",
+        "uifa": "engineer"
+      },
+      "unitClass": "close-combat",
+      "position": {
+        "x": 74,
+        "y": 42.4
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": -0.222,
+        "y": 0.975
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6,
+      "maxHealth": 720
+    },
+    {
+      "id": "unit-07",
+      "labels": {
+        "lifecycle": "reviewer",
+        "uifa": "showrunner"
+      },
+      "unitClass": "ranged",
+      "position": {
+        "x": 50,
+        "y": 21
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": -0.048,
+        "y": 0.999
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6
+    },
+    {
+      "id": "unit-08",
+      "labels": {
+        "lifecycle": "refuter",
+        "uifa": "tester"
+      },
+      "unitClass": "support",
+      "position": {
+        "x": 50,
+        "y": 59
+      },
+      "velocity": {
+        "x": 0,
+        "y": 0
+      },
+      "heading": {
+        "x": 1,
+        "y": -0.008
+      },
+      "maxSpeed": 16,
+      "maxAcceleration": 40,
+      "radius": 0.6
+    }
+  ]
+}

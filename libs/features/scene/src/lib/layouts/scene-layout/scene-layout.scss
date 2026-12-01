@@ -29,6 +29,13 @@
   padding: var(--scene-gutter);
   border-block-start: 1px solid var(--dotln-border);
 }
+// Reserve room for pointing at open ground, even when the transport wraps on a short desktop.
+@media (width >= 60rem) {
+  .instruments {
+    max-block-size: 44dvh;
+    overflow-y: auto;
+  }
+}
 .rail,
 .inspector {
   min-inline-size: 0;

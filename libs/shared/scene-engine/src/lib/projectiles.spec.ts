@@ -1,4 +1,5 @@
 import { createTestScene, createTestStep, createTestUnit } from '../../testing/src';
+import { eventWindow } from './events';
 import { applyStep, isSafeStep, previewStep } from './interpreter';
 import { measure } from './metrics';
 import { advanceProjectiles } from './projectiles';
@@ -14,8 +15,8 @@ const fire = (params: CompositionStep['params'] = {}) =>
 const stop = { ...fire({ target: 0 }), at: 1 };
 
 it.each([
-  createTestStep('field.wall', [], { x1: 40, y1: 10, x2: 40, y2: 50, thickness: 1 }),
-  createTestStep('field.obstacle', [], { x: 40, y: 24, radius: 2 }),
+  createTestStep('field.wall', [], { x1: 40, y1: 10, x2: 40, y2: 50, thickness: 1, shape: 8 }),
+  createTestStep('field.obstacle', [], { x: 40, y: 24, radius: 2, shape: 9 }),
 ])('ends the streak on the first field shape it meets', (field) => {
   const states = runBranch(board, [field, fire(), stop], 90);
   const contacts = states.flatMap((state) =>
@@ -23,9 +24,39 @@ it.each([
   );
   expect(contacts).toHaveLength(1);
   expect(contacts[0].unitId).toBeNull();
+  expect(contacts[0].shape).toBe(field.params['shape']);
   expect(contacts[0].position.x).toBeLessThan(40);
   expect(measure(states[90])).toMatchObject({ shots: 1, hits: 0, accuracy: 0 });
   expect(states[90].impacts).toEqual([]);
+});
+
+it('identifies an obstacle contact when the field also contains a wall farther along the streak', () => {
+  const wall = createTestStep('field.wall', [], {
+    x1: 45,
+    y1: 10,
+    x2: 45,
+    y2: 50,
+    thickness: 1,
+    shape: 8,
+  });
+  const obstacle = createTestStep('field.obstacle', [], { x: 32, y: 24, radius: 2, shape: 9 });
+  const states = runBranch(board, [wall, obstacle, fire(), stop], 90);
+  const marks = states.flatMap((state) =>
+    state.impacts.filter((impact) => impact.at === state.tick),
+  );
+  expect(marks.map((impact) => impact.shape)).toEqual([9]);
+});
+
+it('retains each hit for the display window and removes it on the next tick', () => {
+  const states = runBranch(board, [fire({ damage: 10 }), stop], eventWindow + 60);
+  const hit = states.find((state) => state.events.length > 0);
+  assert.isDefined(hit);
+  const tick = hit.tick;
+  expect(frameOf(states[tick]).events).toEqual([
+    expect.objectContaining({ kind: 'hit', tick, unitId: mark.id, amount: 10, critical: false }),
+  ]);
+  expect(frameOf(states[tick + eventWindow - 1]).events).toEqual(hit.events);
+  expect(frameOf(states[tick + eventWindow]).events).toEqual([]);
 });
 
 it('credits the owner, counts the hit on the struck piece, and respects range', () => {

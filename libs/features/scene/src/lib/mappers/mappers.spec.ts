@@ -7,7 +7,9 @@ import type {
   Trial,
   UnitActivity,
 } from '@dotln-angular/scene-engine';
+import { createSimulation, frameOf } from '@dotln-angular/scene-engine';
 import { emptyGeometry } from '@dotln-angular/scene-engine';
+import { createTestScene, createTestUnit } from '@dotln-angular/scene-engine/testing';
 
 import { MetricHistory } from '../facades/metric-history';
 import type { InstrumentId } from '../models/scene-view-model';
@@ -107,9 +109,34 @@ const unit = (x: number, y: number, speed = 0) => ({
   radius: 0.5,
   activity: 'idle' as const,
   hits: 0,
+  health: 100,
+  maxHealth: 100,
 });
 
 describe('the frame mapper', () => {
+  it('keeps the amount, critical flag and health for two same-tick contacts', () => {
+    const state = createSimulation(createTestScene([createTestUnit('a')]));
+    const initial = frameOf(state);
+    const position = initial.units[0].position;
+    const rows = mapFrameToRows(
+      {
+        ...initial,
+        frameNo: 6,
+        units: [{ ...initial.units[0], health: 70 }],
+        events: [
+          { kind: 'hit', tick: 6, unitId: 'a', position, amount: 10, critical: false },
+          { kind: 'hit', tick: 6, unitId: 'a', position, amount: 20, critical: true },
+        ],
+      },
+      [],
+    );
+    expect(rows[0].health).toEqual({ current: 70, maximum: 100 });
+    expect(rows[0].contacts).toMatchObject([
+      { tick: 6, amount: 10, critical: false },
+      { tick: 6, amount: 20, critical: true },
+    ]);
+  });
+
   it('names the nine parts of the field', () => {
     expect(positionBucket({ x: 1, y: 1 }, field)).toBe('north-west');
     expect(positionBucket({ x: 60, y: 1 }, field)).toBe('north');
@@ -138,6 +165,7 @@ describe('the frame mapper', () => {
       rays: [],
       bullets: [],
       impacts: [],
+      events: [],
     };
     expect(mapFrameToRows(frame, ['a'])[0]).toMatchObject({ id: 'a', selected: true, route: null });
     expect(mapFrameToRows(frame, [])[0].selected).toBe(false);
@@ -169,6 +197,7 @@ describe('the frame mapper', () => {
       rays: [],
       bullets: [],
       impacts: [],
+      events: [],
     };
     expect(mapFrameToRows(frame, []).map((row) => row.route)).toEqual([
       'on-path',
@@ -458,6 +487,8 @@ describe('the inspector mapper', () => {
       heading: { x: 1, y: 0 },
       radius: 0.5,
       hits: 0,
+      health: 100,
+      maxHealth: 100,
       activity,
     });
     const view = mapInspector({

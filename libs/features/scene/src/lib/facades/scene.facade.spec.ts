@@ -21,6 +21,8 @@ import {
 } from '@dotln-angular/scene-engine';
 
 import { provideSceneFacadeTestKit, type SceneFacadeKitOptions } from '../../../testing/src';
+import numbersPin from '../../testing/fixtures/numbers-known-outcome.json';
+import legacyRange from '../../testing/fixtures/range-known-outcome.json';
 import { defaultParams, isRunnable, isTypedTool } from '../mappers/tool-mapper';
 import { sceneTwenty } from '../providers/provide-scene-feature';
 import { TextSceneRenderer } from '../renderers/text-scene-renderer';
@@ -78,6 +80,379 @@ const importedComposition = (steps: Composition['steps']): Composition => ({
   steps,
   note: '',
   trials: [],
+});
+
+describe('damage demos', () => {
+  it('imports a legacy volley with the original frame hashes, full health and rest tick', async () => {
+    const { facade, kit } = await setUp({ reducedMotion: false });
+    facade.importJson(
+      encodeExport({ ...importedComposition(legacyRange.branchA), seed: legacyRange.seed }),
+    );
+    const samples = [hashFrame(lastFrame(facade))];
+    for (let tick = 1; tick <= legacyRange.frames; tick++) {
+      if (facade.vm().transport.playing) kit.clock.tick();
+      if (tick % legacyRange.sampleEvery === 0) samples.push(hashFrame(lastFrame(facade)));
+    }
+    const last = lastFrame(facade);
+    expect(samples).toEqual(legacyRange.hashes.a);
+    expect(last.frameNo).toBe(105);
+    expect(last.units.reduce((sum, unit) => sum + unit.hits, 0)).toBe(9);
+    expect(last.units.every((unit) => unit.health === unit.maxHealth)).toBe(true);
+  });
+
+  it('opens Numbers from its query alongside the requested tool', async () => {
+    const { facade } = await setUp({}, '/?scene=numbers&tool=aifg-a:161');
+    expect(facade.sceneId()).toBe('numbers');
+    expect(facade.vm().transport).toMatchObject({
+      units: 8,
+      seed: numbersPin.seed,
+      playing: false,
+    });
+    expect(facade.vm().inspector?.title).toBe('Aiming and shooting');
+    expect(TestBed.inject(SceneStore).steps().length).toBe(3);
+    facade.openScene('numbers');
+    TestBed.tick();
+    expect(facade.vm().inspector?.title).toBe('Aiming and shooting');
+  });
+
+  it('opens The Twenty with a notice for an unknown scene', async () => {
+    const { facade } = await setUp({}, '/?scene=missing&tool=aifg-a:161');
+    expect(facade.sceneId()).toBe('the-twenty');
+    expect(facade.vm().notice).toEqual({ code: 'unknown-scene', id: 'missing' });
+    facade.importJson(encodeExport({ ...importedComposition([]), sceneId: 'numbers' }));
+    expect(facade.vm().notice?.code).toBe('import-failed');
+  });
+
+  it('reports a fresh unknown scene after an earlier refused import into the same fallback', async () => {
+    const { facade } = await setUp();
+    facade.importJson(encodeExport({ ...importedComposition([]), sceneId: 'numbers' }));
+    expect(facade.vm().notice?.code).toBe('import-failed');
+    await TestBed.inject(Router).navigateByUrl('/?scene=missing');
+    TestBed.tick();
+    expect(facade.vm().notice).toEqual({ code: 'unknown-scene', id: 'missing' });
+  });
+
+  it('records a zero-amount critical in the text feed and settles the clock at engine rest', async () => {
+    const { facade, kit } = await setUp({ reducedMotion: false });
+    const steps = legacyRange.branchA.map((step) => ({
+      ...step,
+      params: { ...step.params, damage: 0, 'crit-chance': 100 },
+    }));
+    facade.importJson(encodeExport({ ...importedComposition(steps), seed: legacyRange.seed }));
+    for (let tick = 0; tick < 300 && facade.vm().transport.playing; tick++) kit.clock.tick();
+    const frame = lastFrame(facade);
+    expect(frame.frameNo).toBe(105);
+    expect(frame.events.some((e) => e.kind === 'hit' && e.amount === 0 && e.critical)).toBe(true);
+  });
+
+  it('opens the shelf’s Numbers run at the pinned hashes and critical hits', async () => {
+    const { facade } = await setUp();
+    facade.openScene('numbers');
+    const hashes = [hashFrame(lastFrame(facade))];
+    const critical: { tick: number; unitId: string }[] = [];
+    for (let tick = 1; tick <= numbersPin.frames; tick++) {
+      facade.step();
+      const frame = lastFrame(facade);
+      if (tick % numbersPin.sampleEvery === 0) hashes.push(hashFrame(frame));
+      critical.push(
+        ...frame.events
+          .filter((e) => e.kind === 'hit' && e.critical && e.tick === tick)
+          .map(({ tick, unitId }) => ({ tick, unitId })),
+      );
+    }
+    expect(hashes).toEqual(numbersPin.hashes);
+    expect(critical).toEqual(numbersPin.criticalHits);
+  });
+
+  it('lists only the open scene’s saves while keeping both across reload', async () => {
+    const { facade, kit } = await setUp();
+    facade.importJson(encodeExport(importedComposition(legacyRange.branchA)));
+    facade.save();
+    facade.openScene('numbers');
+    expect(facade.vm().log.compositions).toEqual([]);
+    facade.save();
+    const numbersSaved = facade.vm().log.compositions[0].id;
+    const otherExport = facade.exportJson();
+    facade.openScene('the-twenty');
+    facade.importJson(otherExport);
+    expect(facade.vm().notice?.code).toBe('import-failed');
+    expect(facade.vm().log.compositions.map(({ id }) => id)).toEqual(['composition-1']);
+    TestBed.tick();
+    const stored = kit.store.values.get(storageKey);
+    TestBed.resetTestingModule();
+    const later = await setUp({}, '/?scene=numbers', stored);
+    expect(later.facade.vm().log.compositions.map(({ id }) => id)).toEqual([numbersSaved]);
+    later.facade.openScene('the-twenty');
+    expect(later.facade.vm().log.compositions.map(({ id }) => id)).toEqual(['composition-1']);
+  });
+
+  it('holds a live clock for a visible damage label and settles at engine rest with numbers off', async () => {
+    const { facade, kit } = await setUp({ reducedMotion: false });
+    const volley = legacyRange.branchA.map((step) => ({
+      ...step,
+      params: { ...step.params, damage: 1, 'crit-chance': 100, 'crit-multiplier': 2 },
+    }));
+    const playToRest = () => {
+      facade.importJson(encodeExport({ ...importedComposition(volley), seed: legacyRange.seed }));
+      for (let tick = 0; tick < 300 && facade.vm().transport.playing; tick++) kit.clock.tick();
+      return lastFrame(facade);
+    };
+    const on = playToRest();
+    facade.display.setLayer('numbers', false);
+    const off = playToRest();
+    const lastHit = off.events.filter((event) => event.kind === 'hit').at(-1);
+    assert.isDefined(lastHit);
+    expect(off.frameNo).toBe(105);
+    expect(on.frameNo).toBe(lastHit.tick + Math.ceil(facade.display.options().stay * 1.5));
+    facade.display.setLayer('numbers', true);
+    TestBed.tick();
+    expect(facade.vm().transport.playing).toBe(true);
+    facade.pause();
+    facade.display.setLayer('numbers', false);
+    TestBed.tick();
+    facade.display.setLayer('numbers', true);
+    TestBed.tick();
+    expect(facade.vm().transport.playing).toBe(false);
+  });
+});
+
+describe('the selected pieces’ fire settings', () => {
+  const markPieces = async () => {
+    const { facade } = await setUp({}, '/?scene=numbers');
+    facade.step(60);
+    facade.select('unit-01');
+    facade.chooseTool('aifg-a:161');
+    return facade;
+  };
+  const param = (facade: SceneFacade, name: string) =>
+    facade.vm().inspector?.params.find((entry) => entry.name === name);
+
+  it.each([0, 12])('reads the two marks due at tick %i before a rate edit', async (at) => {
+    const { facade } = await setUp({}, '/?scene=numbers');
+    const store = TestBed.inject(SceneStore);
+    if (at > 0) {
+      const due = store.steps().map((step) => ({ ...step, at }));
+      facade.importJson(
+        encodeExport({ ...importedComposition(due), sceneId: 'numbers', seed: numbersPin.seed }),
+      );
+      facade.step(at);
+    }
+    facade.select('unit-01');
+    facade.chooseTool('aifg-a:161');
+    expect(facade.vm().inspector?.targets?.selected).toBe(4);
+    facade.setParam('rate', 7);
+    facade.toggle('unit-02');
+    expect(param(facade, 'rate')?.value).toBe(7);
+    expect(facade.vm().inspector?.targets?.selected).toBeNull();
+    facade.equip();
+    const groups = store.steps().slice(-2);
+    expect(groups.map((step) => [step.at, step.params['target'], step.params['rate']])).toEqual([
+      [at, 4, 7],
+      [at, 5, 7],
+    ]);
+    facade.compare();
+    const trial = store.trial();
+    expect(trial?.branchA.steps).toHaveLength(3);
+    expect(trial?.branchB.steps.slice(-2)).toEqual(groups);
+    expect(trial?.focus).toEqual(['unit-01', 'unit-02']);
+    const saved = facade.exportJson();
+    facade.importJson(saved);
+    facade.compare();
+    const restored = store.trial();
+    expect(restored?.branchA.steps).toEqual(trial?.branchA.steps);
+    expect(restored?.branchB.steps).toEqual(trial?.branchB.steps);
+    expect(restored?.focus).toEqual(trial?.focus);
+  });
+
+  it('compares each older equipment step independently when it carries untagged metadata', async () => {
+    const { facade } = await setUp({}, '/?scene=numbers');
+    const store = TestBed.inject(SceneStore);
+    const steps = store
+      .steps()
+      .map((step, i, all) => (i === all.length - 1 ? { ...step, applyGroupSize: 2 } : step));
+    facade.importJson(
+      encodeExport({ ...importedComposition(steps), sceneId: 'numbers', seed: numbersPin.seed }),
+    );
+    facade.compare();
+    expect(store.trial()?.branchA.steps).toHaveLength(steps.length - 1);
+    expect(store.trial()?.focus).toEqual(steps[steps.length - 1].selection);
+  });
+
+  it('compares a later separate Apply on the same tick as a previous group after transfer', async () => {
+    const facade = await markPieces();
+    facade.toggle('unit-02');
+    facade.setParam('rate', 5);
+    facade.equip();
+    facade.select('unit-01');
+    facade.setParam('rate', 6);
+    facade.equip();
+    facade.importJson(facade.exportJson());
+    facade.compare();
+    const trial = TestBed.inject(SceneStore).trial();
+    expect(trial?.branchA.steps).toHaveLength(5);
+    expect(trial?.branchB.steps).toHaveLength(6);
+    expect(trial?.focus).toEqual(['unit-01']);
+  });
+
+  it('preserves an idle piece beside an objective mark through a rate edit and replay', async () => {
+    const { facade } = await setUp();
+    const objective = {
+      ...legacyRange.branchA[0],
+      selection: ['unit-01'],
+      params: { ...legacyRange.branchA[0].params, target: 0 },
+    };
+    facade.importJson(encodeExport(importedComposition([objective])));
+    facade.select('unit-01');
+    facade.toggle('unit-02');
+    facade.chooseTool('aifg-a:161');
+    expect(facade.vm().inspector?.targets?.selected).toBeNull();
+    facade.setParam('rate', 5);
+    facade.equip();
+    const saved = JSON.parse(facade.exportJson()).composition as Composition;
+    const replay = advanceRun(
+      startRun({ ...sceneTwenty, seed: saved.seed }, saved.steps),
+      1,
+    ).simulation;
+    expect(
+      replay.units
+        .slice(0, 2)
+        .map(({ launcher }) => [launcher.target, launcher.rate, launcher.damage]),
+    ).toEqual([
+      [0, 5, 0],
+      [null, 5, 0],
+    ]);
+    facade.step();
+    expect(lastFrame(facade)).toEqual(frameOf(replay));
+    facade.setParam('target', 4);
+    facade.equip();
+    const edited = TestBed.inject(SceneStore)
+      .steps()
+      .filter((step) => step.at === 1);
+    expect(edited.flatMap((step) => step.selection)).toEqual(['unit-01', 'unit-02']);
+    expect(
+      edited.every(
+        (step) =>
+          step.params['target'] === 4 && step.params['damage'] === 0 && step.params['rate'] === 5,
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps a configured unmarked piece unmarked when it is later edited alone', async () => {
+    const { facade } = await setUp();
+    const objective = {
+      ...legacyRange.branchA[0],
+      selection: ['unit-01'],
+      params: { ...legacyRange.branchA[0].params, target: 0 },
+    };
+    facade.importJson(encodeExport(importedComposition([objective])));
+    facade.select('unit-01');
+    facade.toggle('unit-02');
+    facade.chooseTool('aifg-a:161');
+    facade.setParam('rate', 5);
+    facade.equip();
+    facade.select('unit-02');
+    expect(facade.vm().inspector?.targets?.selected).toBe(-1);
+    expect(param(facade, 'damage')?.value).toBe(0);
+    facade.setParam('rate', 6);
+    facade.equip();
+    const exported = facade.exportJson();
+    facade.importJson(exported);
+    facade.step();
+    expect(facade.vm().inspector?.targets?.selected).toBe(-1);
+    expect(TestBed.inject(SceneStore).steps().at(-1)?.params).toMatchObject({
+      target: -1,
+      rate: 6,
+      damage: 0,
+    });
+  });
+
+  it('keeps the field paused when reduced motion and a layer reveal a retained label', async () => {
+    const facade = await markPieces();
+    facade.display.setLayer('numbers', false);
+    TestBed.tick();
+    facade.display.setLayer('numbers', true);
+    TestBed.tick();
+    expect(lastFrame(facade).events.some((event) => event.kind === 'hit' && event.critical)).toBe(
+      true,
+    );
+    expect(facade.vm().transport.playing).toBe(false);
+  });
+
+  it('opens on the standing piece’s mark and current settings', async () => {
+    const facade = await markPieces();
+    expect(facade.vm().inspector?.targets?.selected).toBe(4);
+    expect(param(facade, 'damage')?.value).toBe(10);
+    expect(param(facade, 'crit-chance')?.value).toBe(30);
+  });
+
+  it('reads mixed marks and settings, and a shared rate', async () => {
+    const facade = await markPieces();
+    facade.toggle('unit-02');
+    expect(facade.vm().inspector?.targets?.selected).toBeNull();
+    expect(param(facade, 'damage')?.mixed).toBe(true);
+    expect(param(facade, 'rate')).toMatchObject({ value: 2, mixed: false });
+  });
+
+  it('counts pieces already at the proposed knockout count before Apply', async () => {
+    const facade = await markPieces();
+    facade.equip();
+    const store = TestBed.inject(SceneStore);
+    expect(facade.vm().live).toBe(true);
+    const before = store.steps().length;
+    facade.setParam('knockout-hits', 1);
+    facade.commitParam();
+    expect(facade.vm().inspector?.targets?.knockoutCount).toBe(3);
+    expect(store.steps()).toHaveLength(before);
+    facade.equip();
+    expect(store.steps().at(-1)?.params['knockout-hits']).toBe(1);
+  });
+
+  it('changes one fire setting without dropping the selected mark', async () => {
+    const facade = await markPieces();
+    facade.setParam('rate', 7);
+    facade.equip();
+    expect(TestBed.inject(SceneStore).steps().at(-1)?.params).toMatchObject({
+      target: 4,
+      rate: 7,
+      damage: 10,
+    });
+    expect(facade.vm().inspector?.targets?.selected).toBe(4);
+  });
+
+  it('records separate settings for two marks and keeps both in the live run and its export', async () => {
+    const facade = await markPieces();
+    facade.toggle('unit-02');
+    facade.setParam('rate', 7);
+    facade.equip();
+    const groups = TestBed.inject(SceneStore).steps().slice(-2);
+    expect(groups).toMatchObject([
+      { at: 60, selection: ['unit-01'], params: { target: 4, rate: 7, damage: 10 } },
+      { at: 60, selection: ['unit-02'], params: { target: 5, rate: 7, damage: 8 } },
+    ]);
+    const settings = () =>
+      ['unit-01', 'unit-02'].map((id) => {
+        facade.select(id);
+        return [
+          facade.vm().inspector?.targets?.selected,
+          param(facade, 'rate')?.value,
+          param(facade, 'damage')?.value,
+        ];
+      });
+    facade.step(2);
+    expect(settings()).toEqual([
+      [4, 7, 10],
+      [5, 7, 8],
+    ]);
+    const live = lastFrame(facade);
+    const exported = facade.exportJson();
+    facade.importJson(exported);
+    facade.step(62);
+    expect(settings()).toEqual([
+      [4, 7, 10],
+      [5, 7, 8],
+    ]);
+    expect(lastFrame(facade)).toEqual(live);
+  });
 });
 
 const unrunnable = (at: number) => ({
@@ -325,6 +700,17 @@ describe('a tool named in the URL', () => {
     await Promise.resolve();
     expect(facade.vm().notice).toBeNull();
     expect(facade.vm().inspector?.title).toBe('Flocking');
+  });
+
+  it('keeps the requested tool guidance after a successful save', async () => {
+    const { facade } = await setUp({}, '/?tool=nope:1');
+    const notice = { code: 'unknown-tool', id: 'nope:1' };
+    await vi.waitFor(() => expect(facade.vm().notice).toEqual(notice));
+    facade.importJson(encodeExport(importedComposition([flockStep(0)])));
+    facade.save();
+    TestBed.tick();
+    expect(facade.vm().log.compositions).toHaveLength(1);
+    expect(facade.vm().notice).toEqual(notice);
   });
 
   it('forgets its notice once the URL stops naming the tool', async () => {
@@ -1056,6 +1442,25 @@ describe('compositions', () => {
     expect(facade.vm().notice).toBeNull();
     expect(facade.vm().log.compositions).toHaveLength(2);
     expect(JSON.parse(values.get(storageKey) ?? '').compositions).toHaveLength(2);
+  });
+
+  it('reports a failed save after arriving on an unknown scene', async () => {
+    const storage = {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error('quota');
+      },
+      removeItem: () => undefined,
+    };
+    const { facade } = await setUp({ storage }, '/?scene=missing');
+    expect(facade.vm().notice?.code).toBe('unknown-scene');
+    selectTwelveAndFlock(facade);
+    facade.save();
+    TestBed.tick();
+    expect(facade.vm().notice?.code).toBe('save-failed');
+    await TestBed.inject(Router).navigateByUrl('/?scene=another-missing');
+    TestBed.tick();
+    expect(facade.vm().notice).toEqual({ code: 'unknown-scene', id: 'another-missing' });
   });
 
   it('gives a new composition an id no restored one has', async () => {

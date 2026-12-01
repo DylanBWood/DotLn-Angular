@@ -2,6 +2,7 @@ import { provideRouter } from '@angular/router';
 
 import { catalogFixture, provideCatalogTestKit } from '@dotln-angular/catalog/testing';
 import type { BrowserStorage } from '@dotln-angular/data-access';
+import { provideStorageTokenTestKit } from '@dotln-angular/data-access/testing';
 import { provideDotlnI18nTestKit } from '@dotln-angular/i18n/testing';
 import type { Tool } from '@dotln-angular/models';
 import { provideSceneStoreTestKit } from '@dotln-angular/scene-data-access/testing';
@@ -13,15 +14,21 @@ import {
   SceneClockDriverToken,
 } from '../../../src/lib/clock/scene-clock';
 import { SceneFacade } from '../../../src/lib/facades/scene.facade';
+import { SceneLayers } from '../../../src/lib/facades/scene-layers';
 import {
   SceneDefinitionToken,
+  SceneDemosToken,
   SceneReducedMotionToken,
   SceneSeedSourceToken,
 } from '../../../src/lib/models/scene-tokens';
-import { sceneTwenty } from '../../../src/lib/providers/provide-scene-feature';
+import { sceneDemos, sceneTwenty } from '../../../src/lib/providers/provide-scene-feature';
 import { NullSceneRenderer } from '../../../src/lib/renderers/null-scene-renderer';
 import { SceneRendererFactoryToken } from '../../../src/lib/wrappers/scene-canvas/scene-renderer-factory';
 import en from './scene-en.json';
+
+export function provideSceneDemosTokenTestKit() {
+  return { providers: [{ provide: SceneDemosToken, useValue: sceneDemos }] };
+}
 
 export function provideSceneDefinitionTokenTestKit(definition: SceneDefinition = sceneTwenty) {
   return {
@@ -60,6 +67,11 @@ export function provideSceneRendererFactoryTokenTestKit() {
   };
 }
 
+export function provideSceneLayersTestKit(backing?: BrowserStorage) {
+  const storage = provideStorageTokenTestKit(backing);
+  return { ...storage, providers: [...storage.providers, SceneLayers] };
+}
+
 export interface SceneFacadeKitOptions {
   readonly tools?: readonly Tool[];
   readonly reducedMotion?: boolean;
@@ -83,10 +95,12 @@ export function provideSceneFacadeTestKit(options: SceneFacadeKitOptions = {}) {
       ...store.providers,
       ...renderer.providers,
       ...provideSceneDefinitionTokenTestKit(options.definition).providers,
+      ...provideSceneDemosTokenTestKit().providers,
       ...provideSceneReducedMotionTokenTestKit(options.reducedMotion ?? true).providers,
       ...provideSceneSeedSourceTokenTestKit().providers,
       ...provideDotlnI18nTestKit({ langs: { en } }).providers,
       provideRouter([]),
+      SceneLayers,
       SceneFacade,
     ],
   };

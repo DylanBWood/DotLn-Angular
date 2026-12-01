@@ -1,7 +1,8 @@
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { nearestOnSegment } from './geometry';
+import { clearMove, nearestOnSegment } from './geometry';
 import { hashFrame } from './hash';
 import { metricNames } from './metrics';
 import { startRun } from './run';
@@ -226,6 +227,79 @@ describe('the range known outcome', () => {
     expect(marks.length).toBe(known.metrics.shots.b.at(-1));
     expect(wall.at(-1)?.bullets).toEqual([]);
     expect(wall.at(-1)?.units[8].hits).toBe(0);
+  });
+});
+
+function followsDetour(state: SimulationState) {
+  const goal = state.objective?.position;
+  if (!goal || !state.geometry.walls.length) return false;
+  const wallsOnly = { ...state.geometry, obstacles: [] };
+  return state.units.some(({ route, radius }) => {
+    if (!route || route.status !== 'following') return false;
+    const path = route.waypoints;
+    const last = path.at(-1);
+    return (
+      path.length > 2 &&
+      last?.x === goal.x &&
+      last.y === goal.y &&
+      !clearMove(wallsOnly, path[0], goal, radius) &&
+      path.slice(1).every((to, index) => clearMove(state.geometry, path[index], to, radius))
+    );
+  });
+}
+
+function demoOutcome(id: string) {
+  const scene: SceneDefinition = readFixture(`scene-${id}.json`);
+  const { composition } = readFixture(`scene-${id}.composition.json`);
+  // Gauntlet's first down follows its wall contacts and route by several hundred ticks.
+  const frames = id === 'gauntlet' ? 800 : 300;
+  const sampleEvery = 10;
+  const states = runBranch({ ...scene, seed: composition.seed }, composition.steps, frames);
+  const events = states.flatMap((state) => state.events.filter(({ tick }) => tick === state.tick));
+  const contacts = (kind: 'hit' | 'down') =>
+    events
+      .filter((event) => event.kind === kind && (event.kind === 'down' || event.critical))
+      .map(({ tick, unitId }) => ({ tick, unitId }));
+  return {
+    schema: 'scene-demo-outcome-v1',
+    sceneId: scene.id,
+    seed: composition.seed,
+    stepsSha256: createHash('sha256').update(JSON.stringify(composition.steps)).digest('hex'),
+    frames,
+    sampleEvery,
+    hashes: states
+      .filter(({ tick }) => tick % sampleEvery === 0)
+      .map((state) => hashFrame(frameOf(state))),
+    criticalHits: contacts('hit'),
+    downs: contacts('down'),
+    firstRoute: states.find(followsDetour)?.tick ?? null,
+    firstWallMark:
+      states.find((state) =>
+        state.impacts.some(
+          (mark) =>
+            mark.at === state.tick &&
+            state.geometry.walls.some((wall) => wall.shape === mark.shape),
+        ),
+      )?.tick ?? null,
+  };
+}
+
+describe.each(['numbers', 'gauntlet'])('the %s demo bundled on the shelf', (id) => {
+  const name = `${id}-known-outcome.json`;
+  if (process.env['WRITE_SCENE_FIXTURES'] === '1')
+    writeFileSync(resolve(fixtures, name), `${JSON.stringify(demoOutcome(id), null, 2)}\n`);
+  it('replays the shipped composition twice to the pinned frames and contacts', () => {
+    const pinned = readFixture(name);
+    expect(demoOutcome(id)).toEqual(pinned);
+    expect(demoOutcome(id)).toEqual(pinned);
+    expect(pinned.criticalHits.length).toBeGreaterThan(0);
+    expect(pinned.downs.length).toBeGreaterThan(0);
+    if (id === 'numbers') {
+      expect(pinned.seed).not.toBe(readFixture('scene-numbers.json').seed);
+    } else {
+      expect(pinned.firstRoute).toBeGreaterThan(0);
+      expect(pinned.firstWallMark).toBeGreaterThan(0);
+    }
   });
 });
 

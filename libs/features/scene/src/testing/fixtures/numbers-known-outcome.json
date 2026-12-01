@@ -1,0 +1,99 @@
+{
+  "schema": "scene-demo-outcome-v1",
+  "sceneId": "numbers",
+  "seed": 861,
+  "stepsSha256": "a12b6e900952d835827e9e9d6a637dcadc3a453f4b2cb90a5cc781ffdd0557cf",
+  "frames": 300,
+  "sampleEvery": 10,
+  "hashes": [
+    "b825d3450fd7609f",
+    "4328fdc92959aafb",
+    "ff424b89a931debb",
+    "ba22ad774b975445",
+    "99e8f09f039feea5",
+    "c1b6c81f1e90c925",
+    "c00781ffc602ab5d",
+    "e4902867af96ed3d",
+    "17cea0e77b23d4bd",
+    "0447fc7f8e27fcdd",
+    "2824cae7dc3382bd",
+    "d2471c6734243d3d",
+    "87c3167f146fbcdd",
+    "f5c03ee7da5d46bd",
+    "92c14a673c84ab3d",
+    "e851f77f4f15b0dd",
+    "2ad661e773a5d3bd",
+    "d7cc4367378d223d",
+    "d3f4f47f25d79cdd",
+    "778886e7a8d1f6bd",
+    "bf8e306793b8e13d",
+    "f99e4cff88fede5d",
+    "a9b385cefd1d25ec",
+    "3e63028ed737b32c",
+    "e4b004e5c0d80c37",
+    "f9f9a8e848cb1d1a",
+    "e9f6aea8feea82da",
+    "560abee379041d41",
+    "de46e219342662f3",
+    "fcec24df149e0341",
+    "dc6478d8dbdf55d6"
+  ],
+  "criticalHits": [
+    {
+      "tick": 52,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 52,
+      "unitId": "unit-06"
+    },
+    {
+      "tick": 82,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 82,
+      "unitId": "unit-06"
+    },
+    {
+      "tick": 112,
+      "unitId": "unit-04"
+    },
+    {
+      "tick": 112,
+      "unitId": "unit-06"
+    },
+    {
+      "tick": 142,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 202,
+      "unitId": "unit-04"
+    },
+    {
+      "tick": 202,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 202,
+      "unitId": "unit-06"
+    },
+    {
+      "tick": 262,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 292,
+      "unitId": "unit-06"
+    }
+  ],
+  "downs": [
+    {
+      "tick": 202,
+      "unitId": "unit-04"
+    }
+  ],
+  "firstRoute": null,
+  "firstWallMark": null
+}

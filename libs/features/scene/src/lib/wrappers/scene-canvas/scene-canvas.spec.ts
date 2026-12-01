@@ -28,6 +28,8 @@ const frame = (frameNo = 0): SceneFrame => ({
       radius: 0.5,
       activity: 'idle',
       hits: 0,
+      health: 100,
+      maxHealth: 100,
     },
   ],
   anchors: [],
@@ -39,6 +41,7 @@ const frame = (frameNo = 0): SceneFrame => ({
   rays: [],
   bullets: [],
   impacts: [],
+  events: [],
 });
 
 @Component({
@@ -158,6 +161,15 @@ describe('the field wrapper', () => {
     expect(kit.renderer.last?.selection).toEqual(['a']);
   });
 
+  it('hands the null renderer every event of the frame it receives', () => {
+    const { host, kit } = setUp();
+    const events: SceneFrame['events'] = [
+      { kind: 'hit', tick: 2, unitId: 'a', position: { x: 10, y: 10 }, amount: 20, critical: true },
+    ];
+    host.frames.next({ ...frame(2), events });
+    expect(kit.renderer.last?.frame.events).toEqual(events);
+  });
+
   it('hands the painter the other branch’s units and active streaks, frame for frame', () => {
     const { kit, host } = setUp();
     const moved = { ...frame(1).units[0], id: 'moved' };
@@ -169,6 +181,8 @@ describe('the field wrapper', () => {
       radius: 0.4,
       drag: 0,
       knockoutHits: 0,
+      critical: false,
+      damage: 0,
       framesLeft: null,
     };
     host.ghostFrames.set([frame(0), { ...frame(1), units: [moved], bullets: [shot] }]);

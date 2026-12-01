@@ -1,0 +1,400 @@
+{
+  "schema": "scene-composition-v0",
+  "composition": {
+    "id": "gauntlet-demo",
+    "title": "Gauntlet",
+    "sceneId": "gauntlet",
+    "seed": 903,
+    "steps": [
+      {
+        "at": 0,
+        "toolId": "field.wall",
+        "kind": "field.wall",
+        "selection": [],
+        "params": {
+          "shape": 1,
+          "x1": 60,
+          "y1": 13,
+          "x2": 60,
+          "y2": 53,
+          "thickness": 1.2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "field.wall",
+        "kind": "field.wall",
+        "selection": [],
+        "params": {
+          "shape": 2,
+          "x1": 76,
+          "y1": 58,
+          "x2": 88,
+          "y2": 58,
+          "thickness": 1
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "objective.set",
+        "kind": "objective.set",
+        "selection": [],
+        "params": {
+          "x": 94,
+          "y": 68
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:222",
+        "kind": "path.find",
+        "selection": ["unit-04", "unit-05", "unit-06"],
+        "params": {
+          "heuristic": 3
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-01"],
+        "params": {
+          "target": 11,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-02"],
+        "params": {
+          "target": 12,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-03"],
+        "params": {
+          "target": 13,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-04"],
+        "params": {
+          "target": 14,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-05"],
+        "params": {
+          "target": 15,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-06"],
+        "params": {
+          "target": 16,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-07"],
+        "params": {
+          "target": 17,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-08"],
+        "params": {
+          "target": 18,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-09"],
+        "params": {
+          "target": 19,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-10"],
+        "params": {
+          "target": 20,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-11"],
+        "params": {
+          "target": 1,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-12"],
+        "params": {
+          "target": 2,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-13"],
+        "params": {
+          "target": 3,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-14"],
+        "params": {
+          "target": 4,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-15"],
+        "params": {
+          "target": 5,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-16"],
+        "params": {
+          "target": 6,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-17"],
+        "params": {
+          "target": 7,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-18"],
+        "params": {
+          "target": 8,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-19"],
+        "params": {
+          "target": 9,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:161",
+        "kind": "combat.fire",
+        "selection": ["unit-20"],
+        "params": {
+          "target": 10,
+          "bullet-speed": 54,
+          "rate": 2,
+          "range": 110,
+          "hit-radius": 0.4,
+          "knockout-hits": 0,
+          "damage": 4,
+          "crit-chance": 15,
+          "crit-multiplier": 2
+        }
+      }
+    ],
+    "note": "",
+    "trials": []
+  }
+}

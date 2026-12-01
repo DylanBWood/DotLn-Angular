@@ -58,9 +58,21 @@ export function mapFrameToRows(
 ): readonly UnitRow[] {
   const selected = new Set(selection);
   const routes = new Map(frame.routes.map((route) => [route.id, route]));
+  const contacts = new Map<UnitId, NonNullable<UnitRow['contacts']>[number][]>();
+  for (const event of frame.events) {
+    if (event.kind !== 'hit') continue;
+    const contact = { tick: event.tick, amount: event.amount, critical: event.critical };
+    const recent = contacts.get(event.unitId);
+    if (recent) recent.push(contact);
+    else contacts.set(event.unitId, [contact]);
+  }
   return frame.units.map((unit) => ({
     id: unit.id,
     hits: unit.hits,
+    ...(unit.health < unit.maxHealth && {
+      health: { current: unit.health, maximum: unit.maxHealth },
+    }),
+    ...(contacts.has(unit.id) && { contacts: contacts.get(unit.id) }),
     position: positionBucket(unit.position, frame.field),
     speed: speedBucket(unit),
     activity: unit.activity,
@@ -86,6 +98,8 @@ export function mapRowViews(
   return rows.map((row) => ({
     id: row.id,
     hits: row.hits,
+    health: row.health,
+    contacts: row.contacts,
     label: byId.get(row.id)?.label ?? row.id,
     colour: `var(--dotln-role-${byId.get(row.id)?.role ?? 'executor'})`,
     position: words.position(row.position),

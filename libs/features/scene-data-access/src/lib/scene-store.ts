@@ -1,4 +1,4 @@
-import { signalStore, withState } from '@ngrx/signals';
+import { signalStore, withMethods, withState } from '@ngrx/signals';
 import { on, withReducer } from '@ngrx/signals/events';
 
 import { withPersistedState } from '@dotln-angular/data-access';
@@ -49,6 +49,10 @@ export const SceneStore = signalStore(
     // saves over it, and playing in one tab cannot write over what another tab has saved.
     writeOn: (state) => state.saves,
   }),
+  withMethods(({ compositions }) => ({
+    compositionsFor: (sceneId: string) =>
+      compositions().filter((composition) => composition.sceneId === sceneId),
+  })),
   withReducer<SceneState>(
     on(scenePageEvents.stepApplied, ({ payload }, state) => ({
       steps: [...state.steps, payload],

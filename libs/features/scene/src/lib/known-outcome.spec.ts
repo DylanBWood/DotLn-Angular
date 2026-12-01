@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 import type { CompositionStep, SlotCosts } from '@dotln-angular/scene-engine';
 import {
   assignSlots,
@@ -11,10 +13,12 @@ import {
 } from '@dotln-angular/scene-engine';
 
 import costTable from '../testing/fixtures/cost-table.json';
+import gauntletPin from '../testing/fixtures/gauntlet-known-outcome.json';
+import numbersPin from '../testing/fixtures/numbers-known-outcome.json';
 import rangeOutcome from '../testing/fixtures/range-known-outcome.json';
 import trialOutcome from '../testing/fixtures/trial-known-outcome.json';
 import wallsOutcome from '../testing/fixtures/walls-known-outcome.json';
-import { sceneTwenty } from './providers/provide-scene-feature';
+import { sceneDemos, sceneTwenty } from './providers/provide-scene-feature';
 
 const branch = (steps: readonly unknown[]) => steps as readonly CompositionStep[];
 const rounded = (value: number | null) => (value === null ? null : Math.round(value * 1e6) / 1e6);
@@ -63,6 +67,81 @@ describe.each([
     }
   });
 });
+
+it.each([numbersPin, gauntletPin])(
+  'replays the provider’s $sceneId demo from its bundled seed',
+  (pin) => {
+    const demo = sceneDemos.find(({ definition }) => definition.id === pin.sceneId);
+    assert.isDefined(demo);
+    expect(createHash('sha256').update(JSON.stringify(demo.composition.steps)).digest('hex')).toBe(
+      pin.stepsSha256,
+    );
+    const states = runBranch(
+      { ...demo.definition, seed: demo.composition.seed },
+      demo.composition.steps,
+      pin.frames,
+    );
+    expect(
+      states
+        .filter(({ tick }) => tick % pin.sampleEvery === 0)
+        .map((state) => hashFrame(frameOf(state))),
+    ).toEqual(pin.hashes);
+    const critical = states.flatMap((state) =>
+      state.events
+        .filter((hit) => hit.kind === 'hit' && hit.critical && hit.tick === state.tick)
+        .map(({ tick, unitId }) => ({ tick, unitId })),
+    );
+    expect(critical).toEqual(pin.criticalHits);
+    const downs = states.flatMap((state) =>
+      state.events
+        .filter((event) => event.kind === 'down' && event.tick === state.tick)
+        .map(({ tick, unitId }) => ({ tick, unitId })),
+    );
+    expect(downs).toEqual(pin.downs);
+    expect(
+      states.find((state) =>
+        state.impacts.some(
+          (impact) =>
+            impact.at === state.tick &&
+            state.geometry.walls.some((wall) => wall.shape === impact.shape),
+        ),
+      )?.tick ?? null,
+    ).toBe(pin.firstWallMark);
+    if (pin.firstRoute !== null) {
+      const state = states[pin.firstRoute];
+      const wall = state.geometry.walls.find((shape) => shape.from.x === shape.to.x);
+      assert.isDefined(wall);
+      // The direct segment crosses this vertical wall. Every crossing on the planned path goes round its end.
+      const low = Math.min(wall.from.y, wall.to.y);
+      const high = Math.max(wall.from.y, wall.to.y);
+      const crossingY = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+        (a.x - wall.from.x) * (b.x - wall.from.x) < 0
+          ? a.y + ((b.y - a.y) * (wall.from.x - a.x)) / (b.x - a.x)
+          : null;
+      expect(
+        state.units.some(({ route, radius }) => {
+          if (!route || route.waypoints.length < 3) return false;
+          const path = route.waypoints;
+          const direct = crossingY(path[0], path[path.length - 1]);
+          const crossings = path
+            .slice(1)
+            .map((point, i) => crossingY(path[i], point))
+            .filter((y) => y !== null);
+          return (
+            direct !== null &&
+            direct >= low &&
+            direct <= high &&
+            crossings.length > 0 &&
+            crossings.every(
+              (y) =>
+                y <= low - radius - wall.thickness / 2 || y >= high + radius + wall.thickness / 2,
+            )
+          );
+        }),
+      ).toBe(true);
+    }
+  },
+);
 
 describe('the committed cost table', () => {
   it('assigns slots as the hand-computed table does', () => {

@@ -33,12 +33,30 @@
                   | t: { position: row.position, speed: row.speed, activity: row.activity }
               }}
             }
+            @if (row.health; as health) {
+              <span data-unit-health>{{
+                'scene.units.health' | t: { current: health.current, maximum: health.maximum }
+              }}</span>
+            }
             @if (row.hits > 0) {
               <span class="hit-count">{{ 'scene.units.hits' | t: { count: row.hits } }}</span>
             }
           </span>
           <span class="id" translate="no">{{ row.id }}</span>
         </label>
+        @if (row.contacts; as contacts) {
+          <ol class="contacts">
+            @for (hit of contacts; track $index) {
+              <li data-hit [attr.data-critical]="hit.critical">
+                @if (hit.critical) {
+                  {{ 'scene.units.criticalHit' | t: { tick: hit.tick, amount: hit.amount } }}
+                } @else {
+                  {{ 'scene.units.ordinaryHit' | t: { tick: hit.tick, amount: hit.amount } }}
+                }
+              </li>
+            }
+          </ol>
+        }
       </li>
     }
   </ul>

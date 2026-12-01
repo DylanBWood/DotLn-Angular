@@ -47,6 +47,13 @@
         <label class="target">
           {{ 'scene.inspector.target' | t }}
           <select (change)="changed('target', $event); paramCommitted.emit()">
+            @if (targets.selected === null) {
+              <option value="" disabled selected>{{ 'scene.inspector.mixed' | t }}</option>
+            } @else if (targets.selected === unmarked) {
+              <option [value]="unmarked" disabled selected>
+                {{ 'scene.inspector.unmarked' | t }}
+              </option>
+            }
             <option value="0" [selected]="targets.selected === 0">
               {{ 'scene.inspector.pointTarget' | t }}
             </option>
@@ -62,6 +69,13 @@
           </select>
         </label>
         <p class="hint">{{ 'scene.inspector.targetHint' | t }}</p>
+        @if (targets.knockoutCount !== undefined) {
+          <p class="hint" data-knockout-count>
+            {{ 'scene.inspector.knockoutCount' | t: { count: targets.knockoutCount } }}
+          </p>
+        } @else {
+          <p class="hint">{{ 'scene.inspector.knockoutHint' | t }}</p>
+        }
       }
       @for (param of view.params; track param.name) {
         @if (param.choices.length) {
@@ -89,13 +103,23 @@
               [max]="param.max"
               [step]="param.step"
               [value]="param.value"
-              [attr.aria-valuetext]="param.mixed ? ('scene.inspector.mixedSpeed' | t) : null"
+              [attr.aria-valuetext]="
+                param.mixed
+                  ? param.name === 'bullet-speed'
+                    ? ('scene.inspector.mixedSpeed' | t)
+                    : ('scene.inspector.mixed' | t)
+                  : null
+              "
               (input)="changed(param.name, $event)"
               (change)="paramCommitted.emit()"
             />
             <output translate="no">
               @if (param.mixed) {
-                {{ 'scene.inspector.mixedSpeed' | t }}
+                @if (param.name === 'bullet-speed') {
+                  {{ 'scene.inspector.mixedSpeed' | t }}
+                } @else {
+                  {{ 'scene.inspector.mixed' | t }}
+                }
               } @else {
                 {{ param.value }} {{ param.unit }}
               }

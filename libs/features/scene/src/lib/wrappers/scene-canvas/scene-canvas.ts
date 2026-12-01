@@ -22,7 +22,11 @@ import type {
   Vec2,
 } from '@dotln-angular/scene-engine';
 
-import type { FieldToolId } from '../../models/scene-view-model';
+import {
+  defaultLabelOptions,
+  type LabelOptions,
+} from '../../mappers/floating-labels/floating-labels';
+import type { FieldToolId, SceneLayerId } from '../../models/scene-view-model';
 import type { SceneGhost, SceneRenderer, SceneUnitStyle } from '../../renderers/scene-renderer';
 import { fieldView, toField, unitAt } from './field-view';
 import { SceneRendererFactoryToken } from './scene-renderer-factory';
@@ -162,6 +166,8 @@ export class SceneCanvas {
   readonly label = input('');
   /** What a press on the field does: select units, draw a wall or place an obstacle. */
   readonly fieldTool = input<FieldToolId>('select');
+  readonly layers = input<ReadonlySet<SceneLayerId>>(new Set());
+  readonly labels = input<LabelOptions>(defaultLabelOptions);
   /** The search the field shades, or none. */
   readonly search = input<SearchRecord | null>(null);
 
@@ -219,6 +225,8 @@ export class SceneCanvas {
         styles: () => untracked(this.units),
         motion: () => untracked(this.motion),
         search: () => untracked(this.search),
+        layers: () => untracked(this.layers),
+        labels: () => untracked(this.labels),
       });
       this.#renderer = renderer;
       const stopResizing = this.#observeSize(canvas, renderer);
@@ -243,6 +251,8 @@ export class SceneCanvas {
       this.ghostFrames();
       this.units();
       this.search();
+      this.layers();
+      this.labels();
       this.#paint();
     });
   }

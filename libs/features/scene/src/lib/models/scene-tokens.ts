@@ -1,6 +1,15 @@
 import { InjectionToken } from '@angular/core';
 
-import type { SceneDefinition } from '@dotln-angular/scene-engine';
+import type { Composition, SceneDefinition } from '@dotln-angular/scene-engine';
+
+export interface SceneDemo {
+  readonly definition: SceneDefinition;
+  readonly composition: Composition;
+  readonly shelf: 'numbers' | 'gauntlet';
+}
+export const SceneDemosToken = new InjectionToken<readonly SceneDemo[]>(
+  'dotln-angular.features.scene.demos',
+);
 
 export const SceneDefinitionToken = new InjectionToken<SceneDefinition>(
   'dotln-angular.features.scene.definition',

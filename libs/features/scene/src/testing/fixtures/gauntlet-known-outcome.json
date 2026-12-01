@@ -1,0 +1,241 @@
+{
+  "schema": "scene-demo-outcome-v1",
+  "sceneId": "gauntlet",
+  "seed": 903,
+  "stepsSha256": "e4760ed8a43f926a1499329362c1c43d11050182d753f21473768a27c5c28d97",
+  "frames": 800,
+  "sampleEvery": 10,
+  "hashes": [
+    "81c48885bdf6f8df",
+    "58005c438b4af0cd",
+    "8fc98dd6789d43a0",
+    "3a09d852a4ea689c",
+    "4307f1c2d6a24474",
+    "81781017c6dd5a99",
+    "c0b762597d303ba3",
+    "0d66695da786f313",
+    "2880b3c2e7558fc8",
+    "44324169189b6a97",
+    "823bf0d58bf56a93",
+    "8a02ef5a1b8cbf80",
+    "f866e21d779b093f",
+    "dc24d3e3c3b96889",
+    "1ef1b595e446bd1f",
+    "2386e2253f49aab3",
+    "530b26de82216898",
+    "5e1edb06330ab58c",
+    "f3e199a049890eba",
+    "f5f686f5a6b6e25f",
+    "bf7a5851f39096fb",
+    "5e4e5186dd5c61a0",
+    "dbe35343ce22d809",
+    "0b9a452b22f4fe45",
+    "59e59a7cab5ce4be",
+    "ecb2ae90a50e5d12",
+    "3b32fbb0ddef3b86",
+    "dfb8339f0a264e41",
+    "bf9a5a3af598a3ac",
+    "d76aba5e72c648cc",
+    "a11204f51dad5a9f",
+    "2dbf7f542f123876",
+    "b4d4164066695396",
+    "f5b095f319bf8945",
+    "3c8919459df92a27",
+    "f1861711c44669d3",
+    "0a01d6c898896bce",
+    "7e350b41eac37e6f",
+    "9c5bc94e61bbe770",
+    "808c4926520383c0",
+    "53612271871c9133",
+    "cfde9f2d26bf8aef",
+    "f095328791be9855",
+    "bb3098976952b829",
+    "82da3a20aac2f5e2",
+    "92ee6758c9643c6e",
+    "6afca7b14db912a7",
+    "0ca6f28f58a89089",
+    "2eb7a119d7a5b6e7",
+    "a101ab8031b80dbe",
+    "693a90c473703f62",
+    "211b35b656b24654",
+    "97ef9753c6254ed5",
+    "93c88f3f703fb5b1",
+    "6df8de248255b8a2",
+    "4a53441c56cbbdd6",
+    "e5603c003772fcae",
+    "ca20e7b2387aa608",
+    "57a14c1cd4ec4bd6",
+    "5f744200266dc6ae",
+    "f1f81cb2145b0708",
+    "f814c21c77e7a1d6",
+    "9a5e32003f1c08ae",
+    "fd0c06b2bbd6f708",
+    "cd140c1c5c0bfbd6",
+    "e8661600f14826ae",
+    "3da97fb2da480408",
+    "7e7a251cbd211ad6",
+    "f1850700a0e721ae",
+    "2fd93bb25adce608",
+    "262dc41c2940f1d6",
+    "d9220000d99bb4ae",
+    "b2cd1db25acd8c08",
+    "4c0e961c53b463d6",
+    "e2b1120005bfe4ae",
+    "e4600bb237b7aa08",
+    "f15c031c38a21ed6",
+    "67d88100908c3fae",
+    "52a66db2e5b39a08",
+    "223f7b1cb7d338d6",
+    "2793e3007d1945ae"
+  ],
+  "criticalHits": [
+    {
+      "tick": 85,
+      "unitId": "unit-01"
+    },
+    {
+      "tick": 115,
+      "unitId": "unit-19"
+    },
+    {
+      "tick": 115,
+      "unitId": "unit-09"
+    },
+    {
+      "tick": 145,
+      "unitId": "unit-20"
+    },
+    {
+      "tick": 145,
+      "unitId": "unit-10"
+    },
+    {
+      "tick": 175,
+      "unitId": "unit-11"
+    },
+    {
+      "tick": 235,
+      "unitId": "unit-19"
+    },
+    {
+      "tick": 280,
+      "unitId": "unit-15"
+    },
+    {
+      "tick": 295,
+      "unitId": "unit-18"
+    },
+    {
+      "tick": 325,
+      "unitId": "unit-01"
+    },
+    {
+      "tick": 325,
+      "unitId": "unit-08"
+    },
+    {
+      "tick": 355,
+      "unitId": "unit-18"
+    },
+    {
+      "tick": 355,
+      "unitId": "unit-10"
+    },
+    {
+      "tick": 415,
+      "unitId": "unit-01"
+    },
+    {
+      "tick": 445,
+      "unitId": "unit-20"
+    },
+    {
+      "tick": 482,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 505,
+      "unitId": "unit-19"
+    },
+    {
+      "tick": 535,
+      "unitId": "unit-18"
+    },
+    {
+      "tick": 535,
+      "unitId": "unit-20"
+    },
+    {
+      "tick": 539,
+      "unitId": "unit-04"
+    },
+    {
+      "tick": 565,
+      "unitId": "unit-10"
+    },
+    {
+      "tick": 572,
+      "unitId": "unit-04"
+    },
+    {
+      "tick": 595,
+      "unitId": "unit-11"
+    },
+    {
+      "tick": 595,
+      "unitId": "unit-01"
+    },
+    {
+      "tick": 625,
+      "unitId": "unit-11"
+    },
+    {
+      "tick": 625,
+      "unitId": "unit-09"
+    },
+    {
+      "tick": 655,
+      "unitId": "unit-20"
+    },
+    {
+      "tick": 685,
+      "unitId": "unit-19"
+    },
+    {
+      "tick": 685,
+      "unitId": "unit-09"
+    },
+    {
+      "tick": 692,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 715,
+      "unitId": "unit-19"
+    },
+    {
+      "tick": 722,
+      "unitId": "unit-05"
+    },
+    {
+      "tick": 745,
+      "unitId": "unit-01"
+    },
+    {
+      "tick": 775,
+      "unitId": "unit-08"
+    },
+    {
+      "tick": 779,
+      "unitId": "unit-04"
+    }
+  ],
+  "downs": [
+    {
+      "tick": 779,
+      "unitId": "unit-04"
+    }
+  ],
+  "firstRoute": 1,
+  "firstWallMark": 43
+}

@@ -7,13 +7,20 @@ import type {
   Vec2,
 } from '@dotln-angular/scene-engine';
 
+import {
+  defaultLabelOptions,
+  floatingLabels,
+  labelOptionsForScale,
+} from '../../mappers/floating-labels/floating-labels';
 import type {
   SceneGhost,
   SceneRenderer,
   SceneRendererOptions,
 } from '../../renderers/scene-renderer';
 import { type FieldView, fieldView, toScreen } from './field-view';
+import { paintLabels } from './label-painter';
 import { paintGhostShots, paintShots } from './shot-painter';
+import { paintVitals } from './vitals-painter';
 
 const trailLength = 30;
 // A trail is stroked in a few bands of fading strength, not one stroke per segment.
@@ -52,6 +59,9 @@ interface PaintTokens {
   readonly searchClosed: string;
   readonly ray: string;
   readonly font: string;
+  readonly damage: string;
+  readonly critical: string;
+  readonly health: string;
 }
 
 function readTokens(element: Element): PaintTokens {
@@ -73,6 +83,9 @@ function readTokens(element: Element): PaintTokens {
     searchClosed: read('--dotln-field-search-closed'),
     ray: read('--dotln-field-ray'),
     font: read('--dotln-font'),
+    damage: read('--dotln-field-damage'),
+    critical: read('--dotln-field-critical'),
+    health: read('--dotln-field-health'),
   };
 }
 
@@ -103,6 +116,7 @@ export class CanvasSceneRenderer implements SceneRenderer {
   #height = 0;
   #ratio = 1;
   #lastFrame = -1;
+  #field: SceneFrame['field'] | null = null;
   #objective: Vec2 | null = null;
   #objectiveFrame = -rippleFrames;
 
@@ -132,6 +146,13 @@ export class CanvasSceneRenderer implements SceneRenderer {
   }
 
   draw(frame: SceneFrame, selection: readonly UnitId[], ghost: SceneGhost | null = null) {
+    if (this.#field !== frame.field || frame.frameNo < this.#lastFrame) {
+      this.#trails.clear();
+      this.#objective = null;
+      this.#objectiveFrame = -rippleFrames;
+      this.#lastFrame = -1;
+      this.#field = frame.field;
+    }
     const view = fieldView(this.#width, this.#height, frame.field);
     this.#context.setTransform(this.#ratio, 0, 0, this.#ratio, 0, 0);
     this.#paintGround(frame, view);
@@ -151,6 +172,16 @@ export class CanvasSceneRenderer implements SceneRenderer {
     paintShots(this.#context, frame, view, colours, this.#tokens, this.#options.motion());
     this.#paintCollisions(frame, view);
     if (ghost) this.#paintArrows(ghost.arrows, view);
+    const layers = this.#options.layers?.();
+    if (layers?.has('health')) paintVitals(this.#context, frame.units, view, this.#tokens);
+    if (layers?.has('numbers')) {
+      const options = labelOptionsForScale(
+        this.#options.labels?.() ?? defaultLabelOptions,
+        view.scale,
+      );
+      const labels = floatingLabels(frame, options);
+      paintLabels(this.#context, labels, view, this.#tokens);
+    }
     this.#lastFrame = frame.frameNo;
   }
 
