@@ -1,5 +1,5 @@
 import type { RouteFrame, SceneFrame, UnitFrame, UnitId, Vec2 } from '@dotln-angular/scene-engine';
-import { length, stillSpeed } from '@dotln-angular/scene-engine';
+import { length, lineAt, stageOf, stillSpeed } from '@dotln-angular/scene-engine';
 
 import type {
   PositionBucket,
@@ -66,7 +66,20 @@ export function mapFrameToRows(
     if (recent) recent.push(contact);
     else contacts.set(event.unitId, [contact]);
   }
+  const places = new Map<UnitId, number>();
+  for (const prop of frame.props) {
+    lineAt(frame.units, prop).waiting.forEach((unit, index) => places.set(unit.id, index + 1));
+  }
   return frame.units.map((unit) => ({
+    ...(unit.needs && {
+      needs: {
+        food: Math.round(unit.needs.food),
+        rest: Math.round(unit.needs.rest),
+        company: Math.round(unit.needs.company),
+        fun: Math.round(unit.needs.fun),
+      },
+    }),
+    ...(unit.errand && { trip: { errand: unit.errand, place: places.get(unit.id) ?? 0 } }),
     id: unit.id,
     hits: unit.hits,
     ...(unit.health < unit.maxHealth && {
@@ -82,6 +95,11 @@ export function mapFrameToRows(
 }
 
 export interface RowWords {
+  readonly trip: (errand: NonNullable<UnitRow['trip']>['errand']) => {
+    prop: string;
+    need: string;
+    reason: string;
+  };
   readonly position: (bucket: PositionBucket) => string;
   readonly speed: (bucket: SpeedBucket) => string;
   readonly activity: (activity: UnitRow['activity']) => string;
@@ -97,6 +115,13 @@ export function mapRowViews(
   const byId = new Map(styles.map((style) => [style.id, style]));
   return rows.map((row) => ({
     id: row.id,
+    needs: row.needs,
+    trip: row.trip && {
+      ...words.trip(row.trip.errand),
+      stage: stageOf(row.trip.errand),
+      shape: row.trip.errand.prop.shape,
+      place: row.trip.place,
+    },
     hits: row.hits,
     health: row.health,
     contacts: row.contacts,

@@ -44,6 +44,38 @@
           </span>
           <span class="id" translate="no">{{ row.id }}</span>
         </label>
+        @if (row.needs; as levels) {
+          <div data-needs>
+            {{
+              'scene.needs.levels'
+                | t
+                  : {
+                      food: levels.food,
+                      rest: levels.rest,
+                      company: levels.company,
+                      fun: levels.fun,
+                    }
+            }}
+          </div>
+        }
+        @if (row.trip; as trip) {
+          <div data-errand [attr.data-stage]="trip.stage">
+            @switch (trip.stage) {
+              @case ('going') {
+                {{ 'scene.needs.going' | t: trip }}
+              }
+              @case ('waiting') {
+                {{ 'scene.needs.waiting' | t: trip }}
+              }
+              @case ('using') {
+                {{ 'scene.needs.using' | t: trip }}
+              }
+              @case ('returning') {
+                {{ 'scene.needs.returning' | t: trip }}
+              }
+            }
+          </div>
+        }
         @if (row.contacts; as contacts) {
           <ol class="contacts">
             @for (hit of contacts; track $index) {

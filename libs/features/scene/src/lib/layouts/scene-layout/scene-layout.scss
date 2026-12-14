@@ -84,6 +84,25 @@
     overflow-y: visible;
     border-inline-start: 0;
   }
+  // Keep a single selection's needs beside the field even when the tools stack.
+  .deck:has(.readout:not(:empty)) {
+    display: flex;
+    flex-direction: column;
+    .field {
+      order: -2;
+    }
+    .inspector {
+      display: contents;
+    }
+    .readout {
+      order: -1;
+    }
+    .readout,
+    .inspector-body {
+      padding: var(--scene-gutter) var(--scene-gutter) 0;
+      background: var(--dotln-field-surface);
+    }
+  }
   .below {
     grid-template-columns: minmax(0, 1fr);
   }

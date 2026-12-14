@@ -23,6 +23,11 @@ export function sceneShelf(
       watch: translateSignal('scene.shelf.twentyWatch'),
       try: translateSignal('scene.shelf.twentyTry'),
     },
+    camp: {
+      title: translateSignal('scene.shelf.camp'),
+      watch: translateSignal('scene.shelf.campWatch'),
+      try: translateSignal('scene.shelf.campTry'),
+    },
     numbers: {
       title: translateSignal('scene.shelf.numbers'),
       watch: translateSignal('scene.shelf.numbersWatch'),

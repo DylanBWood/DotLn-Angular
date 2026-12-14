@@ -21,8 +21,10 @@ import { encodeExport, parseExport, SceneStore } from '@dotln-angular/scene-data
 import type {
   Composition,
   CompositionStep,
+  Errand,
   FieldKind,
   PreviewArrow,
+  PropKind,
   SceneFrame,
   SceneMetrics,
   SceneRun,
@@ -45,12 +47,15 @@ import {
   nextShapeNumber,
   objectiveKind,
   previewStep,
+  propKinds,
   refusalOf,
+  resolveShapeNumbers,
   routesOf,
   runTrial,
   squadOf,
   startRun,
   unitsFollowingNothing,
+  visibleRun,
 } from '@dotln-angular/scene-engine';
 
 import { SceneClock } from '../clock/scene-clock';
@@ -143,6 +148,7 @@ const sameUnits = (a: readonly UnitId[], b: readonly UnitId[]) =>
 @Injectable()
 export class SceneFacade {
   readonly display = inject(SceneLayers);
+  readonly layers = computed(() => this.display.layersFor(this.sceneId()));
   readonly #store = inject(SceneStore);
   readonly #dispatcher = inject(Dispatcher);
   readonly #catalog = inject(CatalogToken);
@@ -156,6 +162,7 @@ export class SceneFacade {
   readonly #reducedMotion = inject(SceneReducedMotionToken);
   readonly #nextSeed = inject(SceneSeedSourceToken);
   readonly #labels = sceneLabels();
+  readonly needNames = this.#labels.needs;
   readonly shelf = sceneShelf(this.#home, this.#demos);
 
   readonly #commands = new Subject<RunCommand>();
@@ -343,12 +350,13 @@ export class SceneFacade {
       styles: this.#unitStyles(),
       routes: this.#routes(),
       transformLabel: (kind) => transforms[kind]?.() ?? kind,
-      faceLabel: transform.kind.startsWith('combat.')
-        ? (token) => {
-            const labels: Partial<Record<string, () => string>> = this.#labels.faceWords;
-            return labels[token]?.();
-          }
-        : undefined,
+      faceLabel:
+        transform.kind.startsWith('combat.') || transform.kind.startsWith('mind.')
+          ? (token) => {
+              const labels: Partial<Record<string, () => string>> = this.#labels.faceWords;
+              return labels[token]?.();
+            }
+          : undefined,
       choiceLabel: (name) => this.#choiceLabel(name),
       paramWords: (name) => {
         if (speed && speed.mode !== 'plain') {
@@ -378,6 +386,11 @@ export class SceneFacade {
   readonly #ghost = computed(() => (this.#store.trial() === null ? [] : this.#ghostFrames()));
 
   readonly #rowWords = {
+    trip: ({ prop, need, rule }: Errand) => ({
+      prop: this.#labels.props[prop.kind](),
+      need: this.#labels.needs[need](),
+      reason: this.#labels.reasons[rule](),
+    }),
     position: (bucket: UnitRow['position']) => this.#labels.positions[bucket](),
     speed: (bucket: UnitRow['speed']) => this.#labels.speeds[bucket](),
     activity: (activity: UnitRow['activity']) => this.#labels.activities[activity](),
@@ -408,9 +421,7 @@ export class SceneFacade {
       sparks: sample.frame.impacts.filter((impact) => impact.unitId !== null).length,
       marks: sample.frame.impacts.filter((impact) => impact.unitId === null).length,
       rail: { status: this.#catalogStatus(), groups: this.#rail() },
-      field: mapField(sample.frame.geometry, this.#fieldTool(), (name) =>
-        this.#labels.shapeValues[name](),
-      ),
+      field: mapField(sample.frame, this.#fieldTool(), (name) => this.#labels.shapeValues[name]()),
       showSearch,
       search: showSearch ? (readRoute(this.#routes()?.readings ?? [])?.route.search ?? null) : null,
       noRoute: mapNoRoute(sample.frame, this.#unitStyles()),
@@ -472,7 +483,7 @@ export class SceneFacade {
     );
     merge(ticks, this.#commands)
       .pipe(
-        scan((run, command) => command(run), this.#run.value),
+        scan((run, command) => visibleRun(command(run)), this.#run.value),
         takeUntilDestroyed(destroyRef),
       )
       .subscribe((run) => this.#receive(run));
@@ -857,7 +868,9 @@ export class SceneFacade {
   // store could not read back, such as a negative size, is never made.
   #fieldStep(kind: FieldKind, params: Readonly<Record<string, number>>) {
     const step = { at: this.#currentFrame(), toolId: kind, kind, selection: [], params };
-    if (isSafeStep(step)) this.#apply(step);
+    if (isSafeStep(step) && resolveShapeNumbers([...this.#store.steps(), step]) !== null) {
+      this.#apply(step);
+    }
   }
 
   #geometry() {
@@ -867,10 +880,12 @@ export class SceneFacade {
   // A new shape is numbered past every shape a step of the composition names, the steps still to
   // come included, so none of them lands on it later.
   #nextShape() {
-    return nextShapeNumber(this.#geometry(), [
-      ...this.#store.steps(),
-      ...this.#run.value.scheduled,
-    ]);
+    const { simulation, scheduled } = applyDueSteps(this.#run.value);
+    return nextShapeNumber(
+      simulation.geometry,
+      [...this.#store.steps(), ...scheduled],
+      simulation.props,
+    );
   }
 
   drawWall(from: Vec2, to: Vec2, thickness: number = fieldDefaults.thickness) {
@@ -893,6 +908,20 @@ export class SceneFacade {
     });
   }
 
+  placeProp(kind: PropKind, point: Vec2) {
+    this.#fieldStep('field.prop', {
+      x: round(point.x),
+      y: round(point.y),
+      shape: this.#nextShape(),
+      prop: propKinds.indexOf(kind),
+    });
+  }
+
+  addProp(kind: PropKind) {
+    const { width, height } = this.#baseDefinition().field;
+    this.placeProp(kind, { x: width / 2, y: height / 2 });
+  }
+
   /** A wall across the field's centre, for the keyboard, to be moved by its numbers. */
   addWall() {
     const { width, height } = this.#baseDefinition().field;
@@ -910,7 +939,7 @@ export class SceneFacade {
    * rest keep the values the shape has, not the rounded ones the list shows.
    */
   editShape(shape: number, change: GeometryValue) {
-    const edited = shapeParams(this.#geometry(), shape);
+    const edited = shapeParams(this.#geometry(), shape, this.#run.value.simulation.props);
     if (edited) this.#fieldStep(edited.kind, { ...edited.params, [change.name]: change.value });
   }
 
@@ -918,7 +947,7 @@ export class SceneFacade {
     this.#fieldStep('field.clear', { shape });
   }
 
-  /** Takes every wall and obstacle off the field. */
+  /** Takes every wall, obstacle and prop off the field. */
   clearField() {
     this.#fieldStep('field.clear', {});
   }

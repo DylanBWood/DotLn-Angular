@@ -5,7 +5,7 @@ import type { Composition, SceneDefinition } from '@dotln-angular/scene-engine';
 export interface SceneDemo {
   readonly definition: SceneDefinition;
   readonly composition: Composition;
-  readonly shelf: 'numbers' | 'gauntlet';
+  readonly shelf: 'numbers' | 'gauntlet' | 'camp';
 }
 export const SceneDemosToken = new InjectionToken<readonly SceneDemo[]>(
   'dotln-angular.features.scene.demos',

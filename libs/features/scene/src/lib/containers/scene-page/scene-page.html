@@ -13,7 +13,7 @@
     [motion]="!model.reducedMotion"
     [fieldTool]="model.field.tool"
     [search]="model.search"
-    [layers]="facade.display.enabled()"
+    [layers]="facade.layers()"
     [labels]="facade.display.options()"
     [label]="
       'scene.field.label'
@@ -30,6 +30,7 @@
     (sendTo)="facade.sendTo($event)"
     (squad)="facade.selectSquad($event)"
     (wallDrawn)="facade.drawWall($event.from, $event.to)"
+    (propPlaced)="facade.placeProp($event.kind, $event.point)"
     (obstaclePlaced)="facade.placeObstacle($event.centre, $event.radius)"
   >
     @if (model.coach; as step) {
@@ -45,6 +46,30 @@
   @if (model.notice; as notice) {
     <scene-notice-mapper notice-slot [notice]="notice" />
   }
+  <ng-container readout-slot>
+    @if (selected(); as unit) {
+      @if (unit.needs; as levels) {
+        <div class="selected-needs" data-selected-needs>
+          <strong [style.color]="unit.colour">
+            {{ 'scene.needs.selected' | t: { role: unit.label, id: unit.id } }}
+          </strong>
+          @for (need of needs; track need) {
+            <div class="reading">
+              <span translate="no">{{ facade.needNames[need]() }}</span>
+              <span translate="no">{{ levels[need] }}</span>
+              <span class="track" aria-hidden="true"
+                ><span
+                  class="level"
+                  [style.width.%]="levels[need]"
+                  [style.background]="'var(--dotln-field-' + need + ')'"
+                ></span
+              ></span>
+            </div>
+          }
+        </div>
+      }
+    }
+  </ng-container>
   <scene-unit-inspector
     inspector-slot
     [tool]="model.inspector"
@@ -86,7 +111,7 @@
     />
     <scene-layer-switches
       transport-tools
-      [enabled]="facade.display.enabled()"
+      [enabled]="facade.layers()"
       [options]="facade.display.options()"
       (toggled)="facade.display.setLayer($event.layer, $event.shown)"
       (edited)="facade.display.changeOptions($event)"
@@ -136,6 +161,7 @@
       (edited)="facade.editShape($event.shape, $event.change)"
       (removed)="facade.removeShape($event)"
       (wallAdded)="facade.addWall()"
+      (propAdded)="facade.addProp($event)"
       (obstacleAdded)="facade.addObstacle()"
     />
   </div>

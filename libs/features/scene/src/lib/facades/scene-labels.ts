@@ -1,11 +1,21 @@
 import { translateSignal } from '@dotln-angular/i18n';
 import { TransformKind } from '@dotln-angular/models';
 
+export const propLabels = () => ({
+  cookfire: translateSignal('scene.props.cookfire'),
+  bunk: translateSignal('scene.props.bunk'),
+  bench: translateSignal('scene.props.bench'),
+  dartboard: translateSignal('scene.props.dartboard'),
+});
+
 /** Every word the facade chooses between. Each key is written out so the key check can see it. */
 export function sceneLabels() {
   return {
     tempo: translateSignal('scene.inspector.tempo'),
     faceWords: {
+      'need-marks': translateSignal('scene.layers.needs'),
+      'errand-lines': translateSignal('scene.layers.errands'),
+      discontentment: translateSignal('scene.instruments.discontentment'),
       'units-on-terrain': translateSignal('scene.boardWords.terrain'),
       'shot-streaks': translateSignal('scene.boardWords.streaks'),
       'hit-sparks': translateSignal('scene.boardWords.sparks'),
@@ -27,6 +37,16 @@ export function sceneLabels() {
       repeat: translateSignal('scene.inspector.repeatDefinition'),
     },
     paramWords: {
+      'food-rate': translateSignal('scene.inspector.foodRate'),
+      'rest-rate': translateSignal('scene.inspector.restRate'),
+      'company-rate': translateSignal('scene.inspector.companyRate'),
+      'fun-rate': translateSignal('scene.inspector.funRate'),
+      'press-level': translateSignal('scene.inspector.press'),
+      'utility-power': translateSignal('scene.inspector.power'),
+      'time-weight': translateSignal('scene.inspector.timeWeight'),
+      'points per second': translateSignal('scene.inspector.pointsRate'),
+      points: translateSignal('scene.inspector.points'),
+      power: translateSignal('scene.inspector.exponent'),
       damage: translateSignal('scene.inspector.damage'),
       'crit-chance': translateSignal('scene.inspector.critChance'),
       'crit-multiplier': translateSignal('scene.inspector.critMultiplier'),
@@ -53,6 +73,7 @@ export function sceneLabels() {
       group: translateSignal('scene.rail.group'),
       avoid: translateSignal('scene.rail.avoid'),
       form: translateSignal('scene.rail.form'),
+      mind: translateSignal('scene.rail.mind'),
       fight: translateSignal('scene.rail.fight'),
     },
     // The named values a parameter offers: formation patterns and A*'s heuristics.
@@ -66,6 +87,7 @@ export function sceneLabels() {
       octile: translateSignal('scene.inspector.heuristicOctile'),
     },
     instruments: {
+      discontentment: translateSignal('scene.instruments.discontentment'),
       cohesionRadius: translateSignal('scene.instruments.cohesionRadius'),
       collisions: translateSignal('scene.instruments.collisions'),
       headingVariance: translateSignal('scene.instruments.headingVariance'),
@@ -124,7 +146,21 @@ export function sceneLabels() {
       replanning: translateSignal('scene.units.replanning'),
       'no-route': translateSignal('scene.units.noRoute'),
     },
+    props: propLabels(),
+    needs: {
+      food: translateSignal('scene.needs.food'),
+      rest: translateSignal('scene.needs.rest'),
+      company: translateSignal('scene.needs.company'),
+      fun: translateSignal('scene.needs.fun'),
+    },
+    reasons: {
+      simple: translateSignal('scene.needs.simple'),
+      utility: translateSignal('scene.needs.utility'),
+      timing: translateSignal('scene.needs.timing'),
+    },
     shapeValues: {
+      places: translateSignal('scene.geometry.places'),
+      'use-seconds': translateSignal('scene.geometry.useSeconds'),
       x1: translateSignal('scene.geometry.x1'),
       y1: translateSignal('scene.geometry.y1'),
       x2: translateSignal('scene.geometry.x2'),
@@ -135,6 +171,7 @@ export function sceneLabels() {
       radius: translateSignal('scene.geometry.radius'),
     },
     fieldSteps: {
+      'field.prop': translateSignal('scene.log.prop'),
       'field.wall': translateSignal('scene.log.wall'),
       'field.obstacle': translateSignal('scene.log.obstacle'),
       'field.clear': translateSignal('scene.log.cleared'),
@@ -150,6 +187,8 @@ export function sceneLabels() {
       [TransformKind.PathSmooth]: translateSignal('scene.inspector.smooth'),
       [TransformKind.PathFollow]: translateSignal('scene.inspector.follow'),
       [TransformKind.PathCost]: translateSignal('scene.inspector.cost'),
+      [TransformKind.MindGoals]: translateSignal('scene.inspector.goals'),
+      [TransformKind.MindSelect]: translateSignal('scene.inspector.selectRule'),
       [TransformKind.CombatFire]: translateSignal('scene.inspector.fire'),
       [TransformKind.CombatAim]: translateSignal('scene.inspector.aim'),
       [TransformKind.CombatProjectile]: translateSignal('scene.inspector.projectile'),

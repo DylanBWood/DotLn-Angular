@@ -17,8 +17,11 @@ import type {
   SceneRenderer,
   SceneRendererOptions,
 } from '../../renderers/scene-renderer';
+import { paintErrands } from './errand-painter';
 import { type FieldView, fieldView, toScreen } from './field-view';
 import { paintLabels } from './label-painter';
+import { paintNeeds } from './needs-painter';
+import { type CampColours, paintProps } from './prop-painter';
 import { paintGhostShots, paintShots } from './shot-painter';
 import { paintVitals } from './vitals-painter';
 
@@ -43,7 +46,7 @@ const routeDash = [5, 5];
 const hitMark = 3;
 
 /** The tokens the painter draws with, read when the surface is sized rather than every frame. */
-interface PaintTokens {
+interface PaintTokens extends CampColours {
   readonly read: (name: string) => string;
   readonly ground: string;
   readonly line: string;
@@ -86,6 +89,10 @@ function readTokens(element: Element): PaintTokens {
     damage: read('--dotln-field-damage'),
     critical: read('--dotln-field-critical'),
     health: read('--dotln-field-health'),
+    food: read('--dotln-field-food'),
+    rest: read('--dotln-field-rest'),
+    company: read('--dotln-field-company'),
+    fun: read('--dotln-field-fun'),
   };
 }
 
@@ -103,6 +110,85 @@ const overlaps = (a: LabelBox, b: LabelBox) =>
 
 const covers = (box: LabelBox, point: Vec2) =>
   point.x > box.left && point.x < box.right && point.y > box.top && point.y < box.top + labelHeight;
+
+interface Figure {
+  readonly x: number;
+  readonly y: number;
+  readonly size: number;
+  readonly colour: string;
+  readonly stride: number;
+  readonly variant: number;
+}
+
+// The outlines are constant across colours, poses and zoom levels. Build each on first use.
+const outlines = new Map<string, Path2D>();
+
+// Keep the feet on the ground and turn
+// the hood and eyes toward the heading, even when the animation is paused.
+function paintFigure(
+  ctx: CanvasRenderingContext2D,
+  unit: UnitFrame,
+  figure: Figure,
+  ink: PaintTokens,
+) {
+  const { x, y, size, colour, stride, variant } = figure;
+  const facing = unit.heading;
+  const side = Math.abs(facing.x);
+  const resting =
+    unit.errand?.began != null && unit.errand.ended === null && unit.errand.prop.kind === 'bunk';
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(((facing.x < 0 ? -1 : 1) * size) / 5, size / 5);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = ink.ground;
+  function patch(path: string, fill: string) {
+    let shape = outlines.get(path);
+    if (!shape) {
+      shape = new Path2D(path);
+      outlines.set(path, shape);
+    }
+    ctx.fillStyle = fill;
+    ctx.fill(shape);
+    ctx.stroke(shape);
+  }
+
+  for (const leg of [-1, 1]) {
+    ctx.save();
+    ctx.translate(leg * (2 + stride * side), 5 - Math.max(0, leg * stride));
+    patch('M-1 -1H1L2 1V2H-1.5Z', ink.muted);
+    ctx.restore();
+  }
+  ctx.translate(0, resting ? 1 : -0.5 * Math.abs(stride));
+  // Pack, coat and the two ends of a scarf.
+  ctx.translate(-side, 0);
+  patch('M-5 3V-1Q-5 -2 -4 -2H-2V4H-4Q-5 4 -5 3Z', ink.line);
+  patch('M-3 -1L-4 4Q0 6 4 4L3 -1Z', colour);
+  ctx.fillStyle = ink.ground;
+  ctx.fillRect(-1, 1, 1, 3);
+  ctx.translate(side, 0);
+  patch('M-4 0L-6 3L-2 2L0 1L3 2L4 0Z', ink.damage);
+  ctx.translate(side, 0);
+  patch('M-5 -1V-3Q-5 -7 0 -7Q5 -7 5 -3V-1Q5 1 0 1Q-5 1 -5 -1Z', colour);
+  if (variant === 0) patch('M-5 -4L-3 -7H3L5 -4L6 -3H-5Z', colour);
+  if (variant === 1) patch('M-4 -5L-5 -8L-1 -6M2 -6L4 -8L4 -5', colour);
+  if (variant === 2) patch('M-3 -6Q-2 -9 1 -7L2 -6Z', ink.damage);
+  if (facing.y > -0.7) {
+    ctx.translate(1.6 * side, facing.y);
+    ctx.fillStyle = ink.ground;
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 3.6, 2.1, 0, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = ink.ink;
+    for (const eye of [-1, 1])
+      ctx.fillRect(eye * 1.45 - 0.45 + side * 0.6, resting ? -2 : -3, 1.2, resting ? 0.65 : 2);
+  } else {
+    ctx.fillStyle = ink.line;
+    ctx.fillRect(-2, -2, 4, 1);
+  }
+  ctx.restore();
+}
 
 /** Paints a frame onto a 2D context in one pass, with no retained element per unit. */
 export class CanvasSceneRenderer implements SceneRenderer {
@@ -158,6 +244,9 @@ export class CanvasSceneRenderer implements SceneRenderer {
     this.#paintGround(frame, view);
     this.#paintSearch(view);
     this.#paintGeometry(frame, view);
+    const layers = this.#options.layers?.();
+    if (layers?.has('errands')) paintErrands(this.#context, frame, view, this.#tokens);
+    paintProps(this.#context, frame, view, this.#tokens);
     this.#paintObjective(frame, view);
     this.#paintRoutes(frame, selection, view);
     this.#paintFormation(frame, view);
@@ -172,7 +261,7 @@ export class CanvasSceneRenderer implements SceneRenderer {
     paintShots(this.#context, frame, view, colours, this.#tokens, this.#options.motion());
     this.#paintCollisions(frame, view);
     if (ghost) this.#paintArrows(ghost.arrows, view);
-    const layers = this.#options.layers?.();
+    if (layers?.has('needs')) paintNeeds(this.#context, frame, view, this.#tokens);
     if (layers?.has('health')) paintVitals(this.#context, frame.units, view, this.#tokens);
     if (layers?.has('numbers')) {
       const options = labelOptionsForScale(
@@ -456,10 +545,15 @@ export class CanvasSceneRenderer implements SceneRenderer {
     context.font = `500 11px ${font}`;
     context.textAlign = 'center';
     context.textBaseline = 'top';
-    for (const unit of frame.units) {
+    const layers = this.#options.layers?.();
+    const figures = layers?.has('figures');
+    const compact = layers?.has('needs') && view.scale < 5;
+    const animate = this.#options.motion();
+    for (const [index, unit] of frame.units.entries()) {
       const { x, y } = toScreen(view, unit.position);
       const colour = colours.get(unit.id) ?? ink;
-      const size = glyphRadius(unit, view);
+      const minimum = figures ? Math.min(6, view.scale * 1.3) : 0;
+      const size = Math.max(minimum, glyphRadius(unit, view));
       const ring = selected.has(unit.id) ? size + ringGap : 0;
       if (ring > 0) {
         context.strokeStyle = accent;
@@ -479,12 +573,24 @@ export class CanvasSceneRenderer implements SceneRenderer {
       }
       context.fillStyle = colour;
       context.globalAlpha = unit.activity === 'down' ? 0.35 : 1;
-      this.#traceGlyph(unit, view);
-      context.fill();
+      if (figures) {
+        const walking = animate && Math.hypot(unit.velocity.x, unit.velocity.y) > 0.5;
+        const stride = walking ? Math.sin(frame.frameNo * 0.32 + index) : 0;
+        paintFigure(
+          context,
+          unit,
+          { x, y, size, colour, stride, variant: index % 4 },
+          this.#tokens,
+        );
+        context.fillStyle = colour;
+      } else {
+        this.#traceGlyph(unit, view);
+        context.fill();
+      }
       context.globalAlpha = 1;
       // A crowded label yields to other labels and units; the text layer still has them all.
       const label = labels.get(unit.id);
-      if (!label) continue;
+      if (!label || (unit.needs && compact)) continue;
       const half = context.measureText(label).width / 2;
       const top = y + Math.max(size * 1.7, ring) + labelGap;
       const box = { left: x - half, right: x + half, top };

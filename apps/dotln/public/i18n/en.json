@@ -53,14 +53,15 @@
   "scene": {
     "title": "The soldier scene",
     "field": {
-      "label": "The field, with {{units}} units, {{selected}} selected and {{shapes}} walls and obstacles. The unit list and the list of walls and obstacles below the field carry the same state as text.",
+      "label": "Field with {{units}} units, {{selected}} selected and {{shapes}} shapes. Read the same state in the unit and field lists below.",
       "tools": "Field tools",
       "select": "Select",
       "wall": "Draw wall",
       "obstacle": "Place obstacle",
-      "clear": "Clear walls",
+      "clear": "Clear field",
       "tileGraph": "Tile graph",
-      "cellSize": "cell size"
+      "cellSize": "cell size",
+      "prop": "Place prop"
     },
     "rail": {
       "title": "Tools",
@@ -76,7 +77,8 @@
       "loading": "Reading the catalog…",
       "failed": "The catalog could not be read, so no tools are available.",
       "retry": "Try again",
-      "fight": "Fight"
+      "fight": "Fight",
+      "mind": "Minds"
     },
     "boardWords": {
       "terrain": "units on terrain",
@@ -100,7 +102,10 @@
       "numbersTry": "Switch from Mixed to Push to spread a crowded volley.",
       "gauntlet": "Gauntlet",
       "gauntletWatch": "Streaks end on walls while a squad finds the gap.",
-      "gauntletTry": "Select a moving piece and show its route through the walls."
+      "gauntletTry": "Select a moving piece and show its route through the walls.",
+      "camp": "Camp",
+      "campWatch": "Twelve pieces juggle food, rest, company and fun. Watch the cookfire fill.",
+      "campTry": "Set it to one place, then add a second fire. Try Overall utility in Minds and compare."
     },
     "layers": {
       "title": "Layers",
@@ -113,7 +118,10 @@
       "overlap": "Overlap",
       "size": "Number size",
       "sizeHint": "Small fields enlarge numbers in proportion to this setting.",
-      "stay": "Stay (frames)"
+      "stay": "Stay (frames)",
+      "needs": "Need marks",
+      "errands": "Errand lines",
+      "figures": "Characters instead of arrows"
     },
     "inspector": {
       "faces": "Give it to {{count}}; {{transform}} in {{scenes}}; watch {{observable}}; measure {{metrics}}.",
@@ -218,7 +226,19 @@
       "cueRead": "Recorded pose at frame +{{frame}}",
       "clipLength": "Planned clip · {{time}} s ({{end}} frames). Contact or range can end it early.",
       "poseBeyondRange": "The streak reaches its range limit before the marked pose.",
-      "straight": "Current pose · straight streak"
+      "straight": "Current pose · straight streak",
+      "goals": "it sets how fast needs grow and when to act",
+      "selectRule": "it chooses how to weigh the next errand",
+      "foodRate": "Hunger",
+      "restRate": "Fatigue",
+      "companyRate": "Need for company",
+      "funRate": "Need for fun",
+      "press": "Act at",
+      "power": "Utility power",
+      "timeWeight": "Time weight",
+      "pointsRate": "points per second",
+      "points": "points",
+      "exponent": "power"
     },
     "instruments": {
       "label": "Instruments",
@@ -243,7 +263,8 @@
       "downUnits": "Down units",
       "shotsUnit": "shots",
       "hitsUnit": "hits",
-      "percent": "%"
+      "percent": "%",
+      "discontentment": "Discontentment"
     },
     "transport": {
       "label": "Transport",
@@ -296,8 +317,8 @@
       "shotCounts": "Shots in flight {{flight}} · Hit sparks {{sparks}} · Wall and obstacle marks {{marks}}"
     },
     "geometry": {
-      "title": "Walls and obstacles ({{count}})",
-      "empty": "Nothing stands on the field yet. Draw a wall or place an obstacle above, or add one here.",
+      "title": "Walls, obstacles and props ({{count}})",
+      "empty": "Draw on the field or add something here and edit its position.",
       "wall": "Wall {{shape}}",
       "obstacle": "Obstacle {{shape}}",
       "x1": "from x",
@@ -310,7 +331,11 @@
       "radius": "radius",
       "remove": "Remove",
       "addWall": "Add a wall",
-      "addObstacle": "Add an obstacle"
+      "addObstacle": "Add an obstacle",
+      "places": "places",
+      "useSeconds": "seconds",
+      "prop": "{{kind}} {{shape}} · {{taken}} of {{places}} in use · {{waiting}} waiting",
+      "addProp": "Add {{kind}}"
     },
     "log": {
       "title": "Composition",
@@ -319,8 +344,8 @@
       "objective": "Objective set",
       "wall": "Wall drawn",
       "obstacle": "Obstacle placed",
-      "cleared": "Walls and obstacles cleared",
-      "removed": "Wall or obstacle removed",
+      "cleared": "Field cleared",
+      "removed": "Shape removed",
       "grid": "Cell size set",
       "kept": "Trials kept: {{count}}",
       "saved": "Saved",
@@ -332,7 +357,8 @@
       "import": "Import",
       "clear": "Clear",
       "forked": "forked here",
-      "steps": "frame {{frame}} · {{count}} changes"
+      "steps": "frame {{frame}} · {{count}} changes",
+      "prop": "Prop placed"
     },
     "trial": {
       "label": "Trial comparison",
@@ -343,7 +369,8 @@
       "seriesLabel": "{{name}} ends at {{before}} before and {{after}} after.",
       "keep": "Keep this trial",
       "close": "Close",
-      "summary": "{{before}} → {{after}}"
+      "summary": "{{before}} → {{after}}",
+      "lower": "· lower is better"
     },
     "notice": {
       "unknownScene": "Scene {{id}} could not be found. The Twenty is open.",
@@ -364,7 +391,29 @@
       "form": "Now select the others and try a wedge.",
       "tune": "Drag a slider while they move. Then press Compare to watch the timelines part.",
       "wall": "Press, drag and release on the field to draw a wall. Hold Shift to keep it straight across or straight down.",
-      "obstacle": "Click the field to place an obstacle, or press and drag to choose how wide it is."
+      "obstacle": "Click the field to place an obstacle, or press and drag to choose how wide it is.",
+      "prop": "Press on the field to place it. Change capacity or duration in the field list."
+    },
+    "props": {
+      "cookfire": "Cookfire",
+      "bunk": "Bunk",
+      "bench": "Bench",
+      "dartboard": "Dartboard"
+    },
+    "needs": {
+      "food": "food",
+      "rest": "rest",
+      "company": "company",
+      "fun": "fun",
+      "levels": "Food {{food}} · Rest {{rest}} · Company {{company}} · Fun {{fun}}",
+      "simple": "Simple selection picked the most pressing need with a reachable prop.",
+      "utility": "Overall utility predicts the most relief across all needs.",
+      "timing": "Timing counts the walk, wait and time in use.",
+      "going": "Heading to {{prop}} {{shape}} for {{need}}. {{reason}}",
+      "waiting": "Place {{place}} in line at {{prop}} {{shape}} for {{need}}. {{reason}}",
+      "using": "Using {{prop}} {{shape}} for {{need}}. {{reason}}",
+      "returning": "Returning to the point after {{prop}} {{shape}} for {{need}}. {{reason}}",
+      "selected": "{{role}} · {{id}}"
     }
   },
   "machinery": {
@@ -520,7 +569,9 @@
       "ring": "connect the levels in a ring",
       "fire": "sends shots across the field",
       "projectile": "sets shot speed and drag",
-      "aim": "reads a pose from the board animation"
+      "aim": "reads a pose from the board animation",
+      "goals": "sets the pace and threshold of needs",
+      "selectRule": "chooses how to weigh the next errand"
     },
     "study": {
       "label": "Authored study",

@@ -1,5 +1,5 @@
-import type { NoRouteReason, SceneFrame, SceneGeometry } from '@dotln-angular/scene-engine';
-import { emptyGeometry, leastValueOf } from '@dotln-angular/scene-engine';
+import type { NoRouteReason, Prop, SceneFrame, SceneGeometry } from '@dotln-angular/scene-engine';
+import { emptyGeometry, leastValueOf, lineAt, propKinds } from '@dotln-angular/scene-engine';
 
 import type {
   FieldToolId,
@@ -14,12 +14,14 @@ export const cellSizes: readonly number[] = [1.25, emptyGeometry.cellSize, 5, 10
 
 const tenths = (value: number) => Math.round(value * 10) / 10;
 
-export type ShapeValueName = 'x1' | 'y1' | 'x2' | 'y2' | 'thickness' | 'x' | 'y' | 'radius';
+export type ShapeValueName =
+  'x1' | 'y1' | 'x2' | 'y2' | 'thickness' | 'x' | 'y' | 'radius' | 'places' | 'use-seconds';
 
-/** The walls, then the obstacles, each with the numbers a field step names it by. */
+/** The walls, obstacles and props, each with the numbers a field step names it by. */
 export function mapGeometryRows(
   geometry: SceneGeometry,
   label: (name: ShapeValueName) => string = (name) => name,
+  frame?: SceneFrame,
 ): readonly GeometryRowView[] {
   const value = (name: ShapeValueName, amount: number) => ({
     name,
@@ -44,25 +46,55 @@ export function mapGeometryRows(
       kind: 'obstacle' as const,
       values: [value('x', centre.x), value('y', centre.y), value('radius', radius)],
     })),
+    ...(frame?.props.map((prop) => {
+      const { using, waiting } = lineAt(frame.units, prop);
+      return {
+        shape: prop.shape,
+        kind: prop.kind,
+        occupancy: { taken: using.length, places: prop.places, waiting: waiting.length },
+        values: [
+          value('x', prop.position.x),
+          value('y', prop.position.y),
+          value('places', prop.places),
+          value('use-seconds', prop.useSeconds),
+        ],
+      };
+    }) ?? []),
   ];
 }
 
 export const mapField = (
-  geometry: SceneGeometry,
+  frame: SceneFrame,
   tool: FieldToolId,
   label?: (name: ShapeValueName) => string,
 ): FieldView => ({
   tool,
-  cellSize: geometry.cellSize,
+  cellSize: frame.geometry.cellSize,
   cellSizes,
-  shapes: mapGeometryRows(geometry, label),
+  shapes: mapGeometryRows(frame.geometry, label, frame),
 });
 
 /** A shape's numbers as a field step names them, read from the geometry as they stand. */
 export function shapeParams(
   geometry: SceneGeometry,
   shape: number,
-): { kind: 'field.wall' | 'field.obstacle'; params: Readonly<Record<string, number>> } | null {
+  props: readonly Prop[] = [],
+): {
+  kind: 'field.wall' | 'field.obstacle' | 'field.prop';
+  params: Readonly<Record<string, number>>;
+} | null {
+  const prop = props.find((item) => item.shape === shape);
+  if (prop)
+    return {
+      kind: 'field.prop',
+      params: {
+        ...prop.position,
+        shape,
+        prop: propKinds.indexOf(prop.kind),
+        places: prop.places,
+        'use-seconds': prop.useSeconds,
+      },
+    };
   const wall = geometry.walls.find((kept) => kept.shape === shape);
   if (wall) {
     const { from, to, thickness } = wall;

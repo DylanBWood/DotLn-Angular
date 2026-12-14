@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
 import { TPipe } from '@dotln-angular/i18n';
+import { type PropKind, propKinds } from '@dotln-angular/scene-engine';
 
+import { propLabels } from '../../facades/scene-labels';
 import type { FieldToolId, FieldView } from '../../models/scene-view-model';
 
 /**
@@ -17,6 +19,8 @@ import type { FieldToolId, FieldView } from '../../models/scene-view-model';
   imports: [TPipe],
 })
 export class FieldTools {
+  protected readonly props = propKinds;
+  protected readonly labels = propLabels();
   readonly field = input.required<FieldView>();
 
   readonly toolChosen = output<FieldToolId>();
@@ -24,6 +28,12 @@ export class FieldTools {
   readonly cellSizeChosen = output<number>();
 
   protected readonly tools: readonly FieldToolId[] = ['select', 'wall', 'obstacle'];
+
+  chooseProp(event: Event) {
+    const value = (event.target as HTMLSelectElement).value;
+    const kind: PropKind | undefined = propKinds.find((k) => k === value);
+    this.toolChosen.emit(kind ?? 'select');
+  }
 
   chooseSize(event: Event) {
     this.cellSizeChosen.emit(Number((event.target as HTMLSelectElement).value));

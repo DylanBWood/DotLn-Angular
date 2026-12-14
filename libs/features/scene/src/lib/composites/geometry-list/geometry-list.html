@@ -10,8 +10,22 @@
           <legend>
             @if (row.kind === 'wall') {
               {{ 'scene.geometry.wall' | t: { shape: row.shape } }}
-            } @else {
+            } @else if (row.kind === 'obstacle') {
               {{ 'scene.geometry.obstacle' | t: { shape: row.shape } }}
+            } @else {
+              @if (row.occupancy; as count) {
+                {{
+                  'scene.geometry.prop'
+                    | t
+                      : {
+                          kind: labels[row.kind](),
+                          shape: row.shape,
+                          taken: count.taken,
+                          places: count.places,
+                          waiting: count.waiting,
+                        }
+                }}
+              }
             }
           </legend>
           @for (entry of row.values; track entry.name) {
@@ -19,7 +33,7 @@
               <span translate="no">{{ entry.label }}</span>
               <input
                 type="number"
-                step="0.5"
+                [step]="entry.name === 'places' ? 1 : entry.name === 'use-seconds' ? 0.1 : 0.5"
                 [attr.min]="entry.min"
                 [attr.data-value]="entry.name"
                 [value]="entry.value"
@@ -41,5 +55,10 @@
     <button type="button" data-add="obstacle" (click)="obstacleAdded.emit()">
       {{ 'scene.geometry.addObstacle' | t }}
     </button>
+    @for (kind of props; track kind) {
+      <button type="button" [attr.data-add]="kind" (click)="propAdded.emit(kind)">
+        {{ 'scene.geometry.addProp' | t: { kind: labels[kind]() } }}
+      </button>
+    }
   </div>
 </details>

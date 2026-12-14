@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { CatalogToken } from '@dotln-angular/catalog';
+import { CatalogToken, createCatalogLoader } from '@dotln-angular/catalog';
 import { ChildPaths } from '@dotln-angular/core';
 
 import { provideToolsTestKit } from '../../../../testing/src';
@@ -145,6 +145,21 @@ it('says when the studied marks could not load, keeps the catalog and retries th
   await vi.waitFor(() => {
     harness.detectChanges();
     expect(element.querySelector('[role="alert"]')).toBeNull();
+  });
+});
+
+it.each([
+  ['346', 'sets the pace and threshold of needs'],
+  ['350', 'chooses how to weigh the next errand'],
+])('reads the mind transform of aifg-a:%s', async (id, words) => {
+  const harness = await open('/tools/catalog/aifg-a:' + id, [
+    { provide: CatalogToken, useValue: createCatalogLoader() },
+  ]);
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    expect(
+      harness.routeNativeElement?.querySelector('tools-concept-reading')?.textContent,
+    ).toContain(words);
   });
 });
 

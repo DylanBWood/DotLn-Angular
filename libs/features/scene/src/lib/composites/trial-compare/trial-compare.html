@@ -22,7 +22,12 @@
   <ul>
     @for (series of view.series; track series.id) {
       <li [attr.data-series]="series.id">
-        <span class="name" translate="no">{{ series.label }}</span>
+        <span class="name" translate="no"
+          >{{ series.label }}
+          @if (series.id === 'discontentment') {
+            {{ 'scene.trial.lower' | t }}
+          }
+        </span>
         <svg
           preserveAspectRatio="none"
           role="img"

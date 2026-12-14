@@ -16,8 +16,11 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
         <ng-content select="[rail-slot]" />
       </div>
       <div class="inspector">
-        <ng-content select="[notice-slot]" />
-        <ng-content select="[inspector-slot]" />
+        <div class="readout"><ng-content select="[readout-slot]" /></div>
+        <div class="inspector-body">
+          <ng-content select="[notice-slot]" />
+          <ng-content select="[inspector-slot]" />
+        </div>
       </div>
     </div>
     <div class="below">
