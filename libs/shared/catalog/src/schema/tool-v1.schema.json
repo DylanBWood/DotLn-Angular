@@ -50,6 +50,8 @@
             "combat.fire",
             "combat.aim",
             "combat.projectile",
+            "mind.goals",
+            "mind.select",
             "path.find",
             "path.smooth",
             "path.follow",

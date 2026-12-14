@@ -276,6 +276,8 @@ export const sceneTransformKinds = [
   'combat.fire',
   'combat.aim',
   'combat.projectile',
+  'mind.goals',
+  'mind.select',
 ];
 
 export function summarizeWork(tools, work, sceneType, typedShortfall) {

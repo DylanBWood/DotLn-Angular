@@ -12968,7 +12968,7 @@
         "line": 346,
         "sha256": "5252167b924021b26a4ed2d9e9df5beee78b374dbd60089565ff2cde34f7d870"
       },
-      "status": "untyped",
+      "status": "typed",
       "kind": "mode",
       "faces": {
         "scene": ["units-on-terrain"],
@@ -12978,11 +12978,47 @@
           "max": 20
         },
         "transform": {
-          "kind": "untyped",
-          "reason": "Needs goal urgency, action effects and a goal-selection policy."
+          "kind": "mind.goals",
+          "params": [
+            {
+              "name": "food-rate",
+              "unit": "points per second",
+              "default": 4,
+              "min": 0,
+              "max": 20
+            },
+            {
+              "name": "rest-rate",
+              "unit": "points per second",
+              "default": 2,
+              "min": 0,
+              "max": 20
+            },
+            {
+              "name": "company-rate",
+              "unit": "points per second",
+              "default": 3,
+              "min": 0,
+              "max": 20
+            },
+            {
+              "name": "fun-rate",
+              "unit": "points per second",
+              "default": 2.5,
+              "min": 0,
+              "max": 20
+            },
+            {
+              "name": "press-level",
+              "unit": "points",
+              "default": 50,
+              "min": 0,
+              "max": 100
+            }
+          ]
         },
-        "observable": ["goal-levels", "chosen-actions"],
-        "toyMetric": ["goal-satisfaction"]
+        "observable": ["need-marks", "errand-lines"],
+        "toyMetric": ["discontentment"]
       },
       "definition": "Characters have goals with varying urgency and actions that satisfy goals to varying degrees; the decision is which action best serves the current goals, optionally by planning several steps ahead.",
       "place": {
@@ -13097,7 +13133,7 @@
         "line": 349,
         "sha256": "5252167b924021b26a4ed2d9e9df5beee78b374dbd60089565ff2cde34f7d870"
       },
-      "status": "untyped",
+      "status": "typed",
       "kind": "behaviour",
       "faces": {
         "scene": ["units-on-terrain"],
@@ -13107,11 +13143,11 @@
           "max": 20
         },
         "transform": {
-          "kind": "untyped",
-          "reason": "Needs urgency comparison and action-effect ranking for the chosen goal."
+          "kind": "mind.select",
+          "params": []
         },
-        "observable": ["selected-goal", "chosen-action"],
-        "toyMetric": ["selected-goal-reduction"]
+        "observable": ["need-marks", "errand-lines"],
+        "toyMetric": ["discontentment"]
       },
       "definition": "Take the most insistent goal and choose the action that reduces it most; cheap but blind to side effects on other goals.",
       "place": {
@@ -13190,7 +13226,7 @@
         "line": 350,
         "sha256": "5252167b924021b26a4ed2d9e9df5beee78b374dbd60089565ff2cde34f7d870"
       },
-      "status": "untyped",
+      "status": "typed",
       "kind": "analysis",
       "faces": {
         "scene": ["units-on-terrain"],
@@ -13200,10 +13236,18 @@
           "max": 20
         },
         "transform": {
-          "kind": "untyped",
-          "reason": "Needs predicted action effects and a goal-state scoring function."
+          "kind": "mind.select",
+          "params": [
+            {
+              "name": "utility-power",
+              "unit": "power",
+              "default": 2,
+              "min": 1,
+              "max": 4
+            }
+          ]
         },
-        "observable": ["action-scores", "predicted-goal-levels"],
+        "observable": ["need-marks", "errand-lines"],
         "toyMetric": ["discontentment"]
       },
       "definition": "Score the character's state by a discontentment value (sum of squared insistences so high goals dominate) and pick the action whose predicted outcome gives the lowest discontentment across all goals.",
@@ -13246,7 +13290,7 @@
         "line": 351,
         "sha256": "5252167b924021b26a4ed2d9e9df5beee78b374dbd60089565ff2cde34f7d870"
       },
-      "status": "untyped",
+      "status": "typed",
       "kind": "rule",
       "faces": {
         "scene": ["units-on-terrain"],
@@ -13256,11 +13300,26 @@
           "max": 20
         },
         "transform": {
-          "kind": "untyped",
-          "reason": "Needs action durations and time-dependent growth of goal urgency."
+          "kind": "mind.select",
+          "params": [
+            {
+              "name": "utility-power",
+              "unit": "power",
+              "default": 2,
+              "min": 1,
+              "max": 4
+            },
+            {
+              "name": "time-weight",
+              "unit": "times",
+              "default": 1,
+              "min": 0,
+              "max": 4
+            }
+          ]
         },
-        "observable": ["action-duration", "predicted-goal-levels"],
-        "toyMetric": ["post-action-discontentment"]
+        "observable": ["need-marks", "errand-lines"],
+        "toyMetric": ["discontentment"]
       },
       "definition": "Include each action's duration: while it runs other goals keep growing, so predicted discontentment accounts for time as well as the action's direct effect.",
       "place": {

@@ -62,6 +62,8 @@ export enum TransformKind {
   CombatFire = 'combat.fire',
   CombatAim = 'combat.aim',
   CombatProjectile = 'combat.projectile',
+  MindGoals = 'mind.goals',
+  MindSelect = 'mind.select',
   LevelZoom = 'level.zoom',
   LevelRing = 'level.ring',
 }
@@ -80,6 +82,8 @@ export const sceneTransformKinds: readonly TransformKind[] = [
   TransformKind.CombatFire,
   TransformKind.CombatAim,
   TransformKind.CombatProjectile,
+  TransformKind.MindGoals,
+  TransformKind.MindSelect,
 ];
 
 export type SelectionTarget = 'unit' | 'squad' | 'commander' | 'channel' | 'region' | 'scene';
