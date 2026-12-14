@@ -104,3 +104,30 @@ test('bundles pass the import reader with kept trials and fail with unsafe repla
   fire.at = Number.MAX_SAFE_INTEGER;
   await assert.rejects(check, /scene export reader refused/);
 });
+
+const loadFixture = (name) =>
+  JSON.parse(readFileSync(resolve(sceneFixtureDirectory, name), 'utf8'));
+
+test('a file declaring an unknown schema is refused', () => {
+  assert.throws(
+    () => checkSceneFixtures((name) => ({ ...loadFixture(name), schema: 'future' })),
+    /unknown scene fixture schema/,
+  );
+});
+
+for (const [id, other] of [
+  ['numbers', 'gauntlet'],
+  ['gauntlet', 'numbers'],
+  ['camp', 'numbers'],
+]) {
+  test('a different valid outcome cannot stand in for ' + id, () => {
+    const substitute = loadFixture(other + '-known-outcome.json');
+    assert.throws(
+      () =>
+        checkSceneFixtures((name) =>
+          name === id + '-known-outcome.json' ? substitute : loadFixture(name),
+        ),
+      /bundled scene id or schema differs from the definition/,
+    );
+  });
+}

@@ -38,6 +38,7 @@ for (const width of [360, 1440]) {
 for (const [demo, tick] of [
   ['numbers', 83],
   ['gauntlet', 116],
+  ['camp', 215],
 ] as const) {
   test(`the ${demo} demo at 1440px`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });

@@ -1,17 +1,19 @@
 import { createHash } from 'node:crypto';
 
-import type { CompositionStep, SlotCosts } from '@dotln-angular/scene-engine';
+import type { CompositionStep, SimulationState, SlotCosts } from '@dotln-angular/scene-engine';
 import {
   assignSlots,
   firstDivergence,
   frameOf,
   hashFrame,
+  lineAt,
   metricNames,
   runBranch,
   runTrial,
   startRun,
 } from '@dotln-angular/scene-engine';
 
+import campPin from '../testing/fixtures/camp-known-outcome.json';
 import costTable from '../testing/fixtures/cost-table.json';
 import gauntletPin from '../testing/fixtures/gauntlet-known-outcome.json';
 import numbersPin from '../testing/fixtures/numbers-known-outcome.json';
@@ -68,11 +70,55 @@ describe.each([
   });
 });
 
-it.each([numbersPin, gauntletPin])(
+function detoursAroundWindbreak(state: SimulationState) {
+  const wall = state.geometry.walls.find((shape) => shape.from.x === shape.to.x);
+  if (!wall) return false;
+  // The direct segment crosses this vertical wall. Every crossing on the planned path goes round its end.
+  const low = Math.min(wall.from.y, wall.to.y);
+  const high = Math.max(wall.from.y, wall.to.y);
+  const crossingY = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    (a.x - wall.from.x) * (b.x - wall.from.x) < 0
+      ? a.y + ((b.y - a.y) * (wall.from.x - a.x)) / (b.x - a.x)
+      : null;
+  return state.units.some(({ route, radius }) => {
+    if (!route || route.waypoints.length < 3) return false;
+    const path = route.waypoints;
+    const direct = crossingY(path[0], path[path.length - 1]);
+    const crossings = path
+      .slice(1)
+      .map((point, i) => crossingY(path[i], point))
+      .filter((y) => y !== null);
+    return (
+      direct !== null &&
+      direct >= low &&
+      direct <= high &&
+      crossings.length > 0 &&
+      crossings.every(
+        (y) => y <= low - radius - wall.thickness / 2 || y >= high + radius + wall.thickness / 2,
+      )
+    );
+  });
+}
+
+function campVisits(states: readonly SimulationState[], stage: 'started' | 'arrived') {
+  return states.flatMap(({ tick, units }) =>
+    units.flatMap(({ id, errand }) => {
+      if (!errand || errand[stage] !== tick) return [];
+      if (stage === 'arrived') {
+        if (errand.began !== null) return [];
+        expect(lineAt(units, errand.prop).using).toHaveLength(errand.prop.places);
+      }
+      return [{ tick, unitId: id, shape: errand.prop.shape }];
+    }),
+  );
+}
+
+it.each([numbersPin, gauntletPin, campPin])(
   'replays the provider’s $sceneId demo from its bundled seed',
   (pin) => {
     const demo = sceneDemos.find(({ definition }) => definition.id === pin.sceneId);
     assert.isDefined(demo);
+    expect(demo.composition.seed).toBe(pin.seed);
     expect(createHash('sha256').update(JSON.stringify(demo.composition.steps)).digest('hex')).toBe(
       pin.stepsSha256,
     );
@@ -86,6 +132,13 @@ it.each([numbersPin, gauntletPin])(
         .filter(({ tick }) => tick % pin.sampleEvery === 0)
         .map((state) => hashFrame(frameOf(state))),
     ).toEqual(pin.hashes);
+    if (pin.firstRoute !== null)
+      expect(states.find(detoursAroundWindbreak)?.tick).toBe(pin.firstRoute);
+    if ('errands' in pin) {
+      expect(campVisits(states, 'started')).toEqual(pin.errands);
+      expect(campVisits(states, 'arrived')).toEqual(pin.waits);
+      return;
+    }
     const critical = states.flatMap((state) =>
       state.events
         .filter((hit) => hit.kind === 'hit' && hit.critical && hit.tick === state.tick)
@@ -107,39 +160,6 @@ it.each([numbersPin, gauntletPin])(
         ),
       )?.tick ?? null,
     ).toBe(pin.firstWallMark);
-    if (pin.firstRoute !== null) {
-      const state = states[pin.firstRoute];
-      const wall = state.geometry.walls.find((shape) => shape.from.x === shape.to.x);
-      assert.isDefined(wall);
-      // The direct segment crosses this vertical wall. Every crossing on the planned path goes round its end.
-      const low = Math.min(wall.from.y, wall.to.y);
-      const high = Math.max(wall.from.y, wall.to.y);
-      const crossingY = (a: { x: number; y: number }, b: { x: number; y: number }) =>
-        (a.x - wall.from.x) * (b.x - wall.from.x) < 0
-          ? a.y + ((b.y - a.y) * (wall.from.x - a.x)) / (b.x - a.x)
-          : null;
-      expect(
-        state.units.some(({ route, radius }) => {
-          if (!route || route.waypoints.length < 3) return false;
-          const path = route.waypoints;
-          const direct = crossingY(path[0], path[path.length - 1]);
-          const crossings = path
-            .slice(1)
-            .map((point, i) => crossingY(path[i], point))
-            .filter((y) => y !== null);
-          return (
-            direct !== null &&
-            direct >= low &&
-            direct <= high &&
-            crossings.length > 0 &&
-            crossings.every(
-              (y) =>
-                y <= low - radius - wall.thickness / 2 || y >= high + radius + wall.thickness / 2,
-            )
-          );
-        }),
-      ).toBe(true);
-    }
   },
 );
 

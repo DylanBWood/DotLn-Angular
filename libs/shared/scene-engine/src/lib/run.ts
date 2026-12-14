@@ -7,18 +7,32 @@ export interface SceneRun {
   readonly simulation: SimulationState;
   readonly scheduled: readonly CompositionStep[];
   readonly refusal: StepRefusal | null;
+  readonly showEditsOnTick: boolean;
 }
+
+export const isMindOrPropStep = ({ kind }: CompositionStep) =>
+  kind === 'field.prop' || kind === 'mind.goals' || kind === 'mind.select';
 
 export const startRun = (
   definition: SceneDefinition,
   scheduled: readonly CompositionStep[] = [],
-): SceneRun => ({ simulation: createSimulation(definition), scheduled, refusal: null });
+): SceneRun => ({
+  simulation: createSimulation(definition),
+  scheduled,
+  refusal: null,
+  showEditsOnTick: scheduled.some(isMindOrPropStep),
+});
 
 // A refused step never hides an earlier refusal: in a replay, the next good step would otherwise
 // wipe it before anyone could read it.
 function applyOne(run: SceneRun, step: CompositionStep): SceneRun {
   const { state, refusal } = applyStep(run.simulation, step);
-  return { ...run, simulation: state, refusal: refusal ?? run.refusal };
+  return {
+    ...run,
+    simulation: state,
+    refusal: refusal ?? run.refusal,
+    showEditsOnTick: run.showEditsOnTick || (!refusal && isMindOrPropStep(step)),
+  };
 }
 
 /** Resolve recorded steps due now in replay order, without advancing the clock. */
@@ -30,6 +44,14 @@ export function applyDueSteps(run: SceneRun): SceneRun {
     ...due.reduce(applyOne, run),
     scheduled: run.scheduled.filter((step) => step.at > tick),
   };
+}
+
+/**
+ * A replay with minds or props shows edits on the tick they were made, even before
+ * the first prop appears. Older compositions keep their original pre-step sample.
+ */
+export function visibleRun(run: SceneRun): SceneRun {
+  return run.showEditsOnTick ? applyDueSteps(run) : run;
 }
 
 /**

@@ -18,10 +18,25 @@
   not interpret is refused with a reason naming the kind and leaves the run exactly as
   if it had never been made.
 - Geometry is the field's and changes only by a field step (`field.wall`,
-  `field.obstacle`, `field.clear`, `field.grid`) with its true tick and an empty
+  `field.obstacle`, `field.prop`, `field.clear`, `field.grid`) with its true tick and an empty
   selection. Field steps are exempt from the no-units refusal, as the objective is, and
   stay out of `interpretedKinds`, since no catalog tool carries them. Do not keep
   geometry anywhere else: the definition and the stored composition never hold it.
+- A prop is a field step that stops nothing. Keep its places and duration in
+  `props.ts`. Keep it out of blocking geometry and preserve unaffected routes.
+  Validate shared shape numbers in replay order. Show scheduled edits at
+  the same tick as live ones through `visibleRun`, including the last sample.
+- A mind draws starting levels once, when it is first given. Keep that stream
+  separate from wandering and critical draws. Choices use no randomness. On
+  one tick choose in roster order so later choosers see earlier reservations.
+- Keep the line in the errands. Sort waiting units by arrival tick, then
+  roster order. All readings use `lineAt`. One function, `endErrand`, ends
+  an errand. A driver must finish its return even if its former prop disappears.
+  Use `destinationOf` and `settingsFor` for both legs and keep the driver's
+  eligibility independent of the trip.
+- A run with an active errand or a rising need is still running, including
+  a settled formation. Check the next tick for new work. Compare discontentment
+  over focused minds on the same squared scale for every rule.
 - One shape model in `geometry.ts` answers whether a body fits: every wall and obstacle
   is a segment and how far its body reaches from it, and three queries measure clearance
   against it alike, `touches` for a body standing (the graph's cells), `clearMove` for a
@@ -65,7 +80,10 @@
 - Nothing leaves the browser. Saved compositions write to `dotln-angular.scene`, through
   `withPersistedState`, and only when the operator saves. A stored value that cannot
   be read is ignored, reported and left in place, and a failed write is reported too.
-- The numbers and health switches and the label settings live under `dotln-angular.scene.layers`. The renderer reads them at draw time and the composition stays independent of display preferences.
+- Select the fixture validator by the file's declared schema. Reject an unknown
+  schema or a valid file for the wrong demo. Camp's second outcome form pins
+  errands, waits and the first detour. Keep the original form for the other demos.
+- Numbers, health, needs and errands, the character preference and label settings live under `dotln-angular.scene.layers`. The renderer reads them at draw time and the composition stays independent of display preferences.
 - Everything read as a composition from storage or an import passes `stored-scene.ts`, and a new
   parameter the engine divides by goes in `isSafeStep`. Do not hand the engine a
   composition any other way.
@@ -84,7 +102,7 @@
   `WRITE_SCENE_FIXTURES=1 npx nx test scene-engine --skip-nx-cache`, then format what it
   wrote with
   `npx prettier --write 'libs/features/scene/src/testing/fixtures/*-known-outcome.json'`
-  and say why in the pull request. An unchanged simulation leaves all five outcome files
+  and say why in the pull request. An unchanged simulation leaves all six outcome files
   byte-identical after regeneration and formatting. Read the result before committing it.
 - `<canvas>`, `getContext(` and `OffscreenCanvas` belong to `wrappers/scene-canvas/`
   and nowhere else in the feature.
@@ -98,6 +116,6 @@
 
 Run `npx nx test scene-engine`, `npx nx test scene`,
 `npx nx test scene-data-access` and `npx nx e2e dotln-e2e`, then read the page at 360,
-768 and 1440. A green suite does not show that it is any good to play with.
+768, 1440, 2080 and 3840. A green suite does not show that it is any good to play with.
 
 Read [the scene architecture](../dev-reference/architecture/scene.md).

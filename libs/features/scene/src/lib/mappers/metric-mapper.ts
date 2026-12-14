@@ -1,6 +1,7 @@
 import type { SceneMetrics, Trial } from '@dotln-angular/scene-engine';
 
 import type {
+  ComparisonId,
   FormationReading,
   InstrumentId,
   InstrumentView,
@@ -35,7 +36,8 @@ export const sparklineHeight = 28;
 export const chartWidth = 240;
 export const chartHeight = 56;
 
-const decimals: Readonly<Record<InstrumentId, number>> = {
+const decimals: Readonly<Record<ComparisonId, number>> = {
+  discontentment: 4,
   cohesionRadius: 1,
   collisions: 0,
   headingVariance: 2,
@@ -54,7 +56,7 @@ const decimals: Readonly<Record<InstrumentId, number>> = {
 const formatNumber = (value: number | null, places = 1) =>
   value === null ? null : value.toFixed(places);
 
-const formatReading = (id: InstrumentId, value: number | null) =>
+const formatReading = (id: ComparisonId, value: number | null) =>
   formatNumber(id === 'accuracy' && value !== null ? value * 100 : value, decimals[id]);
 
 /** Scales a series into a polyline's points; gaps in a series are left out, not invented. */
@@ -80,7 +82,7 @@ export function seriesPoints(
 }
 
 export interface InstrumentLabels {
-  readonly name: (id: InstrumentId) => string;
+  readonly name: (id: ComparisonId) => string;
   readonly unit: (id: InstrumentId) => string;
   readonly unknown: string;
 }
@@ -127,11 +129,15 @@ export function mapTrial(trial: Trial, labels: InstrumentLabels): TrialView {
   const routed =
     [...pathLength.a, ...pathLength.b].some((value) => value !== null) ||
     [...blockedUnits.a, ...blockedUnits.b].some((value) => (value ?? 0) > 0);
+  const compared: readonly ComparisonId[] = [
+    'discontentment',
+    ...(fired ? duringVolley : instrumentIds),
+  ];
   return {
     firstDivergence: trial.firstDivergenceFrame,
-    series: (fired ? duringVolley : instrumentIds).flatMap((id) => {
-      if (!routed && routeIds.includes(id)) return [];
-      if (!fired && fightIds.includes(id)) return [];
+    series: compared.flatMap((id) => {
+      if (id !== 'discontentment' && !routed && routeIds.includes(id)) return [];
+      if (id !== 'discontentment' && !fired && fightIds.includes(id)) return [];
       const { a, b } = trial.metrics[id];
       const known = [...a, ...b].filter((value): value is number => value !== null);
       if (known.length === 0) return [];

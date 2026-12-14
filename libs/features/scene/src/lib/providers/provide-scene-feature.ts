@@ -5,6 +5,8 @@ import { provideCatalog } from '@dotln-angular/catalog';
 import { provideSceneDataAccess, readSceneExport } from '@dotln-angular/scene-data-access';
 import type { SceneDefinition } from '@dotln-angular/scene-engine';
 
+import campExport from '../../testing/fixtures/scene-camp.composition.json';
+import camp from '../../testing/fixtures/scene-camp.json';
 import gauntletExport from '../../testing/fixtures/scene-gauntlet.composition.json';
 import gauntlet from '../../testing/fixtures/scene-gauntlet.json';
 import numbersExport from '../../testing/fixtures/scene-numbers.composition.json';
@@ -39,6 +41,7 @@ function sceneDemo(
 export const sceneDemos: readonly SceneDemo[] = [
   sceneDemo(numbers as SceneDefinition, numbersExport, 'numbers'),
   sceneDemo(gauntlet as SceneDefinition, gauntletExport, 'gauntlet'),
+  sceneDemo(camp as SceneDefinition, campExport, 'camp'),
 ];
 
 export function provideSceneFeature() {

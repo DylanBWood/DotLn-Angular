@@ -35,12 +35,17 @@ export const ReducedMotion: StoryObj<ScenePage> = {
   ],
 };
 export const ChromeColumn: StoryObj<ScenePage> = {};
-export const Numbers: StoryObj<ScenePage> = {
+const demo = (id: 'numbers' | 'camp'): StoryObj<ScenePage> => ({
   play: async ({ canvasElement }) => {
     const shelf = canvasElement.querySelector('scene-demo-shelf');
     shelf?.querySelector('summary')?.click();
-    const button = shelf?.querySelector<HTMLButtonElement>('[data-scene-id="numbers"]');
-    if (!button) throw new Error('The Numbers shelf entry is missing.');
+    const button = shelf?.querySelector<HTMLButtonElement>(`[data-scene-id="${id}"]`);
+    if (!button) throw new Error(`The ${id} shelf entry is missing.`);
     button.click();
+    // The story clock is still. Take the first tick so the camp is furnished.
+    if (id === 'camp')
+      canvasElement.querySelector<HTMLButtonElement>('[data-transport="step"] button')?.click();
   },
-};
+});
+export const Numbers = demo('numbers');
+export const Camp = demo('camp');

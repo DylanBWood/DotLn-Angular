@@ -20,6 +20,19 @@
       }
     </button>
   }
+  <select data-prop-tool [attr.aria-label]="'scene.field.prop' | t" (change)="chooseProp($event)">
+    <option
+      value=""
+      [selected]="view.tool === 'select' || view.tool === 'wall' || view.tool === 'obstacle'"
+    >
+      {{ 'scene.field.prop' | t }}
+    </option>
+    @for (kind of props; track kind) {
+      <option translate="no" [value]="kind" [selected]="view.tool === kind">
+        {{ labels[kind]() }}
+      </option>
+    }
+  </select>
   <button
     type="button"
     data-field-clear

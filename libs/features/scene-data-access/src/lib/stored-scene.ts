@@ -5,7 +5,7 @@ import type {
   Trial,
   TrialSeries,
 } from '@dotln-angular/scene-engine';
-import { isSafeStep, metricNames } from '@dotln-angular/scene-engine';
+import { isSafeStep, metricNames, resolveShapeNumbers } from '@dotln-angular/scene-engine';
 import { RA } from '@dotln-angular/utils';
 
 /** The shape under `dotln-angular.scene`, versioned so an older one is recognised and ignored. */
@@ -100,8 +100,10 @@ function isSteps(value: unknown): value is CompositionStep[] {
   });
 }
 
+const readSteps = (value: unknown) => (isSteps(value) ? resolveShapeNumbers(value) : null);
+
 const isBranch = (value: unknown) =>
-  isObject(value) && typeof value['label'] === 'string' && isSteps(value['steps']);
+  isObject(value) && typeof value['label'] === 'string' && readSteps(value['steps']) !== null;
 
 const nulls = (length: number) => Array.from({ length }, () => null);
 
@@ -139,14 +141,15 @@ function readComposition(value: unknown): Composition | null {
     RA.isNonEmptyString(value['title']) !== true ||
     RA.isNonEmptyString(value['sceneId']) !== true ||
     !Number.isInteger(value['seed']) ||
-    !isSteps(value['steps']) ||
     typeof value['note'] !== 'string' ||
     !Array.isArray(value['trials'])
   )
     return null;
+  const steps = readSteps(value['steps']);
+  if (!steps) return null;
   const trials = value['trials'].map(readTrial);
   return trials.every((trial) => trial !== null)
-    ? { ...(value as unknown as Composition), trials: trials as Trial[] }
+    ? { ...(value as unknown as Composition), steps, trials: trials as Trial[] }
     : null;
 }
 

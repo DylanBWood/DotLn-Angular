@@ -1,7 +1,9 @@
 import { formationPatterns, recentred, rosterSlots, slotRoles } from './formation';
+import { afterStep, applyMind, mindParams } from './mind';
 import { defaultPathSettings, planUnit, replanAll, routesOf } from './path-following';
 import { heuristics, layerWeightParams, travelWeightParams } from './pathfinding';
 import { previewShot, unmarkedTarget } from './projectiles';
+import { propFrom, propKinds } from './props';
 import { accelerationsOf, advanceMovement, frameSeconds, objectiveDrivers } from './simulation';
 import { slotCostKey, type SlotCosts } from './slot-assignment';
 import type {
@@ -9,6 +11,7 @@ import type {
   Obstacle,
   PathSettings,
   PriorityGroup,
+  Prop,
   SceneGeometry,
   SimulationState,
   SteeringTerm,
@@ -41,6 +44,8 @@ export const interpretedKinds = [
   'combat.fire',
   'combat.aim',
   'combat.projectile',
+  'mind.goals',
+  'mind.select',
 ] as const;
 
 export type InterpretedKind = (typeof interpretedKinds)[number];
@@ -53,7 +58,13 @@ export const isInterpretedKind = (kind: string): kind is InterpretedKind =>
  * tile graph's cell size. They are not catalog transforms, since geometry is the field's and not a
  * concept's, so no tool on the rail carries them; the field tools make them.
  */
-export const fieldKinds = ['field.wall', 'field.obstacle', 'field.clear', 'field.grid'] as const;
+export const fieldKinds = [
+  'field.wall',
+  'field.obstacle',
+  'field.clear',
+  'field.grid',
+  'field.prop',
+] as const;
 
 export type FieldKind = (typeof fieldKinds)[number];
 
@@ -126,6 +137,7 @@ export const readsParam = (name: string) =>
   pathParams.includes(name) ||
   pathCostParams.includes(name) ||
   fireParams.includes(name) ||
+  mindParams.includes(name) ||
   isCostParam(name);
 
 // Eight hours of play: a replay or a comparison has to run every frame up to the last step.
@@ -155,11 +167,49 @@ const leastValues: Readonly<Record<string, number>> = {
   iterations: 0,
 };
 
-/** The least value a step may give a parameter, or null when only the finite range bounds it. */
-export const leastValueOf = (name: string): number | null => leastValues[name] ?? null;
+// Older compositions may carry extra numeric fields. Only the tool that
+// reads a new parameter can attach a new meaning to its value.
+const propMinimums: Readonly<Record<string, number>> = { prop: 0, places: 1, 'use-seconds': 0.1 };
+const goalMinimums: Readonly<Record<string, number>> = {
+  'press-level': 0,
+  'food-rate': 0,
+  'rest-rate': 0,
+  'company-rate': 0,
+  'fun-rate': 0,
+};
+const ruleMinimums: Readonly<Record<string, number>> = { 'utility-power': 1, 'time-weight': 0 };
+const fieldMinimums = { ...leastValues, ...propMinimums };
+
+/** The least value the field editor may offer, or null when only the finite range bounds it. */
+export const leastValueOf = (name: string): number | null => fieldMinimums[name] ?? null;
+
+function validToolParams(kind: string | undefined, params: CompositionStep['params']) {
+  const meets = (bounds: Readonly<Record<string, number>>) =>
+    Object.entries(bounds).every(([name, low]) => (params[name] ?? low) >= low);
+  switch (kind) {
+    case 'field.prop':
+      return (
+        Number.isInteger(params['prop']) &&
+        propKinds[params['prop']] !== undefined &&
+        Number.isInteger(params['places'] ?? 1) &&
+        meets(propMinimums)
+      );
+    case 'mind.goals':
+      return meets(goalMinimums) && (params['press-level'] ?? 0) <= 100;
+    case 'mind.select':
+      return meets(ruleMinimums) && (params['utility-power'] ?? 1) <= 4;
+    default:
+      return true;
+  }
+}
 
 /** Whether a step from outside keeps a run finite and inside what a comparison can reach. */
-export const isSafeStep = ({ at, params }: Pick<CompositionStep, 'at' | 'params'>) =>
+export const isSafeStep = ({
+  at,
+  params,
+  kind,
+}: Pick<CompositionStep, 'at' | 'params'> & { kind?: string }) =>
+  validToolParams(kind, params) &&
   at <= lastFrame &&
   ((params['target'] ?? 0) >= 0 || params['target'] === unmarkedTarget) &&
   (params['crit-chance'] ?? 0) <= 100 &&
@@ -461,6 +511,8 @@ const interpreters: Readonly<
   'combat.fire': applyLauncher,
   'combat.aim': applyLauncher,
   'combat.projectile': applyLauncher,
+  'mind.goals': applyMind,
+  'mind.select': applyMind,
 };
 
 /** What a field step gives a shape it names no size for: a wall one unit thick, an obstacle of three. */
@@ -485,16 +537,56 @@ const replacing = <Shape extends Numbered>(list: readonly Shape[], next: Shape) 
 export function nextShapeNumber(
   geometry: SceneGeometry,
   steps: readonly Pick<CompositionStep, 'kind' | 'params'>[] = [],
+  props: readonly Prop[] = [],
 ): number {
-  const onField = [...geometry.walls, ...geometry.obstacles].map(({ shape }) => shape);
+  const onField = [...geometry.walls, ...geometry.obstacles, ...props].map(({ shape }) => shape);
   const named = steps.flatMap(({ kind, params }) =>
     isFieldKind(kind) && params['shape'] !== undefined ? [Math.round(params['shape'])] : [],
   );
   return Math.max(0, ...onField, ...named) + 1;
 }
 
-const shapeNumber = (geometry: SceneGeometry, named: number | undefined) =>
-  named === undefined ? nextShapeNumber(geometry) : Math.round(named);
+/**
+ * Resolve shared shape numbers in replay order, preserving the recorded order for editing.
+ * In a composition with props, keep an unnamed shape's number even if an earlier wall is
+ * removed after a rewind. Otherwise the shape could take a later prop's number.
+ */
+export function resolveShapeNumbers(
+  steps: readonly CompositionStep[],
+): readonly CompositionStep[] | null {
+  if (!steps.some((step) => step.kind === 'field.prop')) return steps;
+  const owners = new Map<number, string>();
+  const field = steps
+    .map((step, index) => ({ step, index }))
+    .filter(({ step }) => isFieldKind(step.kind))
+    .sort((a, b) => a.step.at - b.step.at);
+  let resolved: CompositionStep[] | undefined;
+  let highest = 0;
+  for (const { step, index } of field) {
+    const { kind, params } = step;
+    if (kind === 'field.grid') continue;
+    const named = params['shape'];
+    const number = named === undefined ? highest + 1 : Math.round(named);
+    if (kind === 'field.clear') {
+      if (named === undefined) owners.clear();
+      else owners.delete(number);
+      if (named === undefined || number === highest) highest = Math.max(0, ...owners.keys());
+      continue;
+    }
+    const owner = owners.get(number);
+    if (kind === 'field.prop' && owner && owner !== 'field.prop') return null;
+    if (named === undefined) {
+      resolved ??= [...steps];
+      resolved[index] = { ...step, params: { ...params, shape: number } };
+    }
+    owners.set(number, kind);
+    highest = Math.max(highest, number);
+  }
+  return resolved ?? steps;
+}
+
+const shapeNumber = (state: SimulationState, named: number | undefined) =>
+  named === undefined ? nextShapeNumber(state.geometry, [], state.props) : Math.round(named);
 
 function fieldAfter(state: SimulationState, step: CompositionStep): SceneGeometry {
   const { geometry } = state;
@@ -502,7 +594,7 @@ function fieldAfter(state: SimulationState, step: CompositionStep): SceneGeometr
   switch (step.kind as FieldKind) {
     case 'field.wall': {
       const wall: Wall = {
-        shape: shapeNumber(geometry, params['shape']),
+        shape: shapeNumber(state, params['shape']),
         from: onField(state, params['x1'] ?? 0, params['y1'] ?? 0),
         to: onField(state, params['x2'] ?? 0, params['y2'] ?? 0),
         thickness: params['thickness'] ?? fieldDefaults.thickness,
@@ -515,7 +607,7 @@ function fieldAfter(state: SimulationState, step: CompositionStep): SceneGeometr
     }
     case 'field.obstacle': {
       const obstacle: Obstacle = {
-        shape: shapeNumber(geometry, params['shape']),
+        shape: shapeNumber(state, params['shape']),
         centre: onField(state, params['x'] ?? 0, params['y'] ?? 0),
         radius: params['radius'] ?? fieldDefaults.radius,
       };
@@ -525,6 +617,8 @@ function fieldAfter(state: SimulationState, step: CompositionStep): SceneGeometr
         walls: without(geometry.walls, obstacle.shape),
       };
     }
+    case 'field.prop':
+      return geometry;
     case 'field.clear': {
       const named = params['shape'];
       if (named === undefined) return { ...geometry, walls: [], obstacles: [] };
@@ -540,12 +634,38 @@ function fieldAfter(state: SimulationState, step: CompositionStep): SceneGeometr
   }
 }
 
-// A field step changes the ground every route was planned on, so every route is planned again.
-const applyField = (state: SimulationState, step: CompositionStep) =>
-  replanAll({ ...state, geometry: fieldAfter(state, step) });
+// Props occupy places, never tiles. Only a change of ground invalidates every route.
+function applyField(state: SimulationState, step: CompositionStep): SimulationState {
+  const { kind, params } = step;
+  const shape = shapeNumber(state, params['shape']);
+  if (kind === 'field.prop') {
+    const position = onField(state, params['x'] ?? 0, params['y'] ?? 0);
+    return { ...state, props: replacing(state.props, propFrom(params, position, shape)) };
+  }
+  const clearAll = kind === 'field.clear' && params['shape'] === undefined;
+  const props = clearAll ? [] : kind === 'field.grid' ? state.props : without(state.props, shape);
+  if (
+    kind === 'field.clear' &&
+    props.length < state.props.length &&
+    (!clearAll || (!state.geometry.walls.length && !state.geometry.obstacles.length))
+  )
+    return { ...state, props };
+  return replanAll({ ...state, props, geometry: fieldAfter(state, step) });
+}
 
 /** Why a step cannot run on this scene, or null when it can. */
 export function refusalOf(state: SimulationState, step: CompositionStep): StepRefusal | null {
+  if (step.kind === 'field.prop') {
+    if (!isSafeStep(step))
+      return { code: 'uninterpreted', kind: step.kind, reason: 'Invalid prop step.' };
+    const shape = shapeNumber(state, step.params['shape']);
+    if ([...state.geometry.walls, ...state.geometry.obstacles].some((item) => item.shape === shape))
+      return {
+        code: 'uninterpreted',
+        kind: step.kind,
+        reason: `Shape ${shape} is already a wall or obstacle.`,
+      };
+  }
   if (isFieldKind(step.kind)) return null;
   if (!isInterpretedKind(step.kind))
     return {
@@ -573,7 +693,10 @@ export function applyStep(state: SimulationState, step: CompositionStep): StepRe
   const applied = isFieldKind(step.kind)
     ? applyField(state, step)
     : interpreters[step.kind as InterpretedKind](state, step);
-  return { state: restartForNewDrivers(state, applied), refusal: null };
+  const changed =
+    applied.props.length !== state.props.length ||
+    applied.props.some((prop, index) => state.props[index] !== prop);
+  return { state: afterStep(restartForNewDrivers(state, applied), step, changed), refusal: null };
 }
 
 /** The first frame's accelerations and slot table a step would produce, without applying it. */

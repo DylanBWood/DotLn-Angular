@@ -54,6 +54,7 @@ const trial: Trial = {
     shots: { a: [0, 2], b: [0, 2] },
     hits: { a: [0, 0], b: [0, 1] },
     accuracy: { a: [null, 0], b: [null, 0.5] },
+    discontentment: { a: [null, null], b: [null, null] },
     downUnits: { a: [0, 0], b: [0, 0] },
   },
   firstDivergenceFrame: 4,
@@ -312,6 +313,7 @@ describe('composition validation', () => {
     expect(metrics.pathLength).toEqual({ a: [null, null], b: [null, null] });
     expect(metrics.replans).toEqual({ a: [null, null], b: [null, null] });
     expect(metrics.blockedUnits).toEqual({ a: [null, null], b: [null, null] });
+    expect(metrics.discontentment).toEqual({ a: [null, null], b: [null, null] });
     expect(metrics.cohesionRadius).toEqual(firstSeries.cohesionRadius);
   });
 

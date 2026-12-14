@@ -156,6 +156,8 @@ export class ReadingMapper {
     [TransformKind.PathFollow]: translateSignal('tools.transforms.follow'),
     [TransformKind.CombatFire]: translateSignal('tools.transforms.fire'),
     [TransformKind.CombatAim]: translateSignal('tools.transforms.aim'),
+    [TransformKind.MindGoals]: translateSignal('tools.transforms.goals'),
+    [TransformKind.MindSelect]: translateSignal('tools.transforms.selectRule'),
     [TransformKind.CombatProjectile]: translateSignal('tools.transforms.projectile'),
     [TransformKind.LevelZoom]: translateSignal('tools.transforms.zoom'),
     [TransformKind.LevelRing]: translateSignal('tools.transforms.ring'),

@@ -39,6 +39,9 @@ import type { CoachStep } from '../../models/scene-view-model';
         @case ('obstacle') {
           {{ 'scene.coach.obstacle' | t }}
         }
+        @default {
+          {{ 'scene.coach.prop' | t }}
+        }
       }
     </p>
   `,

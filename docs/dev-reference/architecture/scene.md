@@ -9,7 +9,9 @@ moments can be compared.
 
 ## Scenes and saved compositions
 
-The shelf opens The Twenty, Numbers and Gauntlet. The URL can name a scene and a rail tool together. An unknown scene opens The Twenty with a notice. The Twenty retains the twenty-piece `scene-v0` definition. The two demos use `scene-v1`, which accepts one to twenty pieces, and each starts with its bundled composition. Numbers puts three streams into a cluster. Gauntlet opens with twenty pieces firing across a field split by walls. The shelf gives each scene a description and something to try.
+The shelf opens The Twenty, Numbers, Gauntlet and Camp. Use `/scene?scene=camp` to watch twelve travellers share one cookfire, two bunks behind a windbreak, a bench and a dartboard. With reduced motion, Step applies the opening steps and advances a tick. Numbers puts three streams into a cluster. Gauntlet opens with twenty pieces firing across a field split by walls.
+
+A URL can name a scene and a rail tool together. An unknown scene opens The Twenty with a notice. The Twenty keeps its twenty-piece `scene-v0` definition. The demos use `scene-v1`, which accepts one to twenty pieces, and each starts with its bundled composition.
 
 The fixture checker and the shelf pass each bundled composition through the import reader, including its kept trials and replay bounds. Opening it uses its seed and steps. Saving retains compositions for every scene and the log lists the open scene's saves. Restoring a saved composition from that list applies its own seed and steps. A transfer into a different scene is refused. A new navigation reports its own scene result, and a later import or save reports its own outcome. The pins include a digest of every recorded starting step. Gauntlet is sampled through tick 800, capturing its first down at 779 as well as the earlier detour and contact with an identified wall.
 
@@ -23,9 +25,10 @@ Vitest's `node` environment, with no Angular plugin and no DOM to reach for. And
 its specs, no module in `libs/shared/scene-engine/src/lib/` imports a package at all,
 which is a rule to keep rather than a check: nothing refuses an `@angular/core` import
 ([the scene rules](../../ai-reference/scene-rules.md)).
-`simulation.ts` shows the result: one fixed step is a plain function from a state to the
-next state, and a unit reads the frame before, so the order units are visited in cannot
-matter.
+In `simulation.ts` one fixed step takes a state and returns the next. Steering reads
+the same positions and velocities for every unit. Two decisions use roster order.
+Each chooser sees the reservations made earlier in the tick. When travellers would
+cross, each checks the steps already taken and leaves room for those still to move.
 
 | Module                               | Holds                                                                                                                                                                                                                                                                    |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -35,11 +38,13 @@ matter.
 | `graph.ts`, `pathfinding.ts`         | The tile graph over the field at its cell size, or from a plain grid; A* with its heuristics, Dijkstra as the zero heuristic, every expansion kept; line-of-sight smoothing; planning a route                                                                            |
 | `path-following.ts`                  | Where a following unit aims, passing its waypoints, planning and planning again                                                                                                                                                                                          |
 | `formation.ts`, `slot-assignment.ts` | Wedge, line and column; the two-level anchor; greedy assignment, most constrained first                                                                                                                                                                                  |
+| `props.ts`                           | The saved kind order, places, reach, duration and effects of each prop                                                                                                                                                                                                   |
+| `mind.ts`                            | Starting levels, rules, lines, use and return                                                                                                                                                                                                                            |
 | `interpreter.ts`                     | A `CompositionStep` becoming a behaviour on units, or a change to the field                                                                                                                                                                                              |
 | `simulation.ts`                      | One fixed step of 1/60 s, the `SceneFrame` a painter draws, and whether a scene is at rest                                                                                                                                                                               |
 | `queries.ts`                         | What a feature may ask of a scene: a unit's squad, the slot table, who is free to take an order, which units touch                                                                                                                                                       |
 | `run.ts`                             | A run in progress: the steps still to come, what falls due on a frame, and the latest refusal                                                                                                                                                                            |
-| `metrics.ts`                         | Cohesion radius, collisions, heading variance, time to objective, stalled units, anchor to mean, slot error, assignment cost, path length, replans, blocked units                                                                                                        |
+| `metrics.ts`                         | Cohesion radius, collisions, heading variance, time to objective, stalled units, anchor to mean, slot error, assignment cost, path length, replans, blocked units and discontentment                                                                                     |
 | `hash.ts`, `trial.ts`                | Frame fingerprints, first divergence, two branches compared over one window                                                                                                                                                                                              |
 
 **How a tool becomes a behaviour.** `applyStep` reads a step's parameters by name:
@@ -55,18 +60,9 @@ heuristic, and Path following is Predictive path following looking no time ahead
 functions keep the weights a step does not name. `readsParam` says which names are read,
 and a spec runs every rail tool at its defaults to prove none is silently ignored.
 
-**The field is changed by steps too.** A wall, an obstacle, clearing shapes and the tile
-graph's cell size are the steps `field.wall` (`x1`, `y1`, `x2`, `y2`, `thickness`,
-`shape`), `field.obstacle` (`x`, `y`, `radius`, `shape`), `field.clear` (`shape`, or every
-shape when it is absent) and `field.grid` (`cell-size`), each with its true tick and an
-empty selection, written as the objective is. A step naming an existing `shape` replaces
-it, so an edited coordinate is a step as well. They are not catalog transforms, since
-geometry is the field's and not a concept's, so `fieldKinds` lists them apart from
-`interpretedKinds`, and `refusalOf` exempts them from the no-units refusal as it exempts
-the objective. A composition therefore replays its walls where and when they were drawn,
-and a trial compares one seed with and without a wall. `hashFrame` still fingerprints the
-units alone: geometry does not move, so the first divergence of such a trial is the first
-frame a unit moves differently.
+**Field edits.** Record `field.wall`, `field.obstacle`, `field.prop`, `field.clear` and `field.grid` at their true tick with an empty selection. The field kinds live outside the catalog. A named edit replaces that shape. Clear without a number removes all shapes. The next number exceeds every shape on the field and in the composition, including future steps.
+
+A prop step records `shape`, `x`, `y` and `prop`. Optional `places` and `use-seconds` override the defaults. A numbered prop belongs to the field and leaves the wall geometry and tile graph alone. Bodies, rays and routes pass through it. A body waiting there can still make a traveller step aside.
 
 **Routes.** A wall is a segment with a thickness and an obstacle a disc, both held as a
 segment and how far the shape reaches from it, and three queries measure clearance against
@@ -103,9 +99,9 @@ round it, and arrives at the last waypoint; an aim that falls under its own body
 `path-offset` of zero gives a unit standing on its route, sends it to the waypoint the leg
 ends at instead. It makes for the next waypoint once it is
 within `waypoint-radius` of this one, or past it, and only when it can see the next one.
-It plans again when a field step lands, when the objective moves, or when the geometry
-stops it and it can no longer see the waypoint it makes for; each of those counts in
-`replans`, the first plan does not. A unit with no route is blocked: its activity says so,
+It plans again when blocking geometry or the grid changes, when the objective moves,
+or when a collision leaves the next waypoint out of sight. Each new plan after the
+first adds one to `replans`. A unit with no route is blocked: its activity says so,
 it is not counted stalled, and it leaves the objective's drivers. Nothing steers it, so it
 brakes where it stands whatever else it carries, a blend with wandering in it or a
 priority order; it keeps all of that, and goes on as it was composed once a step gives it
@@ -190,6 +186,31 @@ These rules are not in the catalog and are the scene's own:
   distance per step; the engine reads that step as a quarter of a second, not a
   simulation tick.
 
+## Needs and errands
+
+Give a selection Goal-oriented behavior to set the four rates and the press level. Giving a rule first also creates a mind with default rates. When a unit first gains a mind, it draws each starting level from zero up to the threshold using a separate stream seeded by roster position. Reapplying a tool preserves current levels. Food, rest, company and fun rise at 4, 2, 3 and 2.5 points per simulated second by default. Values stay between 0 and 100. The default threshold is 50.
+
+| Saved prop index | Kind      | Places | Use (s) | Reach | Change per second in addition to normal growth |
+| ---------------- | --------- | -----: | ------: | ----: | ---------------------------------------------- |
+| 0                | Cookfire  |      3 |       3 |     4 | Food −25                                       |
+| 1                | Bunk      |      1 |       6 |   2.5 | Rest −12, company +3                           |
+| 2                | Bench     |      3 |       4 |     3 | Company −15                                    |
+| 3                | Dartboard |      2 |       3 |     3 | Fun −20, rest +4                               |
+
+A free unit starts looking when a pressing need can fall at a reachable prop. A level already at zero, or one growing as fast as the prop can relieve it, cannot fall. If none qualifies it checks again after a simulated second, as soon as another need presses or on the next tick after an edit. A formation holds its members, and a unit sent to an objective goes there with its group first. A blocked driver is free to look after itself. Reaching a local prop across the field from the objective leaves it out of the arrival count. Each choice sees the earlier reservations on that tick in roster order. Ties go to fewer turns ahead, then the shorter route, then the lower shape number. A waiting agent has no travel time left. Its distance to the prop still breaks a tie between available places.
+
+- **Simple selection** chooses the most pressing need it can relieve and favours greater relief on a tie.
+- **Overall utility** also considers useful alternatives below the threshold. It projects the effects of one complete use and minimises the sum of the four resulting fractions raised to the chosen power.
+- **Timing** also charges growth during the walk, estimated queue and use, scaled by the time weight. A customer keeping their place has no walking time left. A level can reach 100 before the use starts. The forecast caps it there before applying growth and relief together during the use. A weight of zero reproduces Overall utility.
+
+The errand holds the prop, need and rule chosen. `destinationOf` points Arrive toward the prop on the way out and toward the objective on return. A mind uses its existing path settings or the default route around walls. The remaining steering still acts. Camp blends avoidance and separation. Travellers check a whole step relative to their neighbours, try a clear tangent on contact and yield when neither side is free.
+
+Arrival needs a clear straight move for a body of the unit's radius. Reach widens with the crowd. A unit held up for 30 ticks can join within twice that reach, including behind a customer in the same line. A wall between a traveller and a prop still prevents arrival. `lineAt` reads arrival ticks with roster order breaking ties. A unit stands still while waiting or using. A new prop invites walkers and waiters to reconsider. Those who stay keep their arrival ticks.
+
+`endErrand` releases the place and restores the ordinary route on completion or interruption. Losing the destination, losing the route, forming up, going down or receiving a fresh order can interrupt the trip. After a full use a driver walks home first. Clearing the used prop on this leg preserves the return and the original prop name.
+
+**Comparing rules.** Fork, apply a different rule and Compare. Discontentment appears first when either branch has a value. It averages the sum of the four squared fractions over the focused units that have a mind. The metric always uses squares, so changing a rule's power alone leaves the metric comparable. The two final values belong to the same window. A run without minds has no reading, and a kept comparison from before this series existed still opens.
+
 ## Shooting on the board
 
 Select the pieces that will shoot, choose **Aiming and shooting** in **Fight**, then
@@ -238,7 +259,11 @@ a wall, with a branch in which the gap is sealed. `range-known-outcome.json` pin
 C++ library rounds them differently by architecture, and a committed hash must
 reproduce on every machine. `feel` reseeds every run and says so in the transport.
 
-Numbers and Gauntlet each have a pin built from the definition and composition the shelf loads. The Numbers pin uses the composition's seed and records a critical contact and a retirement. The Gauntlet pin records a planned route and a streak ending at a wall. To rewrite the five outcomes, run `WRITE_SCENE_FIXTURES=1 npx nx test scene-engine --skip-nx-cache`, then `npx prettier --write 'libs/features/scene/src/testing/fixtures/*-known-outcome.json'`.
+The demo pins use the same definitions, compositions and seeds as the shelf. Numbers and Gauntlet use `scene-demo-outcome-v1` and record contacts. Camp uses `scene-demo-outcome-v2` and records errands, waits and the first detour. Each file selects a validator by its declared schema. The checker also matches schema and identity against the file's role. Frame hashes include need levels, the errand's prop and stage, and each prop's kind, shape, position, places and use time. The engine keeps both words of each prop number so a small duration edit can change the hash. Absence adds no bytes. Compare marks an edit on its own frame, before the next movement. When a composition includes minds or props, `visibleRun` applies each edit before showing its frame, even before the first prop appears. Both sides of a trial use the same sampling point. A composition without either feature keeps its original timing.
+
+The reader checks shape numbers in tick order. A prop cannot take the number of a live wall or obstacle. In a composition with props, the reader gives each unnumbered shape its replay number. Removing a wall after a rewind can then leave later shapes in place without renumbering them.
+
+To rewrite the six outcomes when behaviour intentionally changes, run `WRITE_SCENE_FIXTURES=1 npx nx test scene-engine --skip-nx-cache`, then `npx prettier --write 'libs/features/scene/src/testing/fixtures/*-known-outcome.json'`.
 
 ## Health, damage and the event feed
 
@@ -253,8 +278,10 @@ The fire inspector reads the selected standing shooters' settings and marks. Fie
 ## The page around the engine
 
 `libs/features/scene` is the sub-app. `containers/scene-page/scene-page.ts` reads one `vm`
-from `facades/scene.facade.ts` and hands slices to the composites beside it: the rail,
-the inspector, the instruments, the trial compare, the log and the unit list. In
+from `facades/scene.facade.ts`. Its composites are the rail, inspector, instrument strip,
+shelf, layer switches, field tools, comparison, log, unit list and geometry list.
+Selecting one traveller shows their four readings alongside the inspector or below
+the field on narrow screens. In
 `mappers/`, a flat module holds pure functions and a folder holds a component that
 chooses a sentence.
 
@@ -267,10 +294,13 @@ emits a frame; a renderer shows it.
   unit: walls as bars and obstacles as discs, the last search's closed cells and frontier
   when the inspector shows it, the selected units' routes as faint dashed lines, the
   objective and its ripple, slots and the anchor, fading trails, the avoidance rays and
-  where they hit, arrowheads in the role colours with selection rings, and sparks where
-  units overlap. It reads its tokens when the surface is sized, never per frame.
-- `TextSceneRenderer` turns a frame into rows. It holds plain rows, not a signal, so the
-  facade can publish a whole sample in one write.
+  where they hit. Characters and arrows share role colours, selection rings and positions.
+  The scene canvas wrapper owns separate painters for props, errand lines, need marks,
+  shots, health and floating labels. A prop's arc shows use and dots count the line.
+  The icon above a traveller shows the strongest pressing need. A dashed line means
+  walking, a dotted line waiting and a solid line using. Return lines point home.
+- `TextSceneRenderer` supplies the same needs, errand stage, reason and place in line
+  as plain rows so the facade can publish a whole sample in one write.
 - `NullSceneRenderer` draws nothing and remembers what it was given. jsdom has no 2D
   context, so specs run with this one.
 
@@ -288,7 +318,9 @@ fold reaches two places. `frames$` goes straight to the painter, outside change
 detection. A sample of it goes to the page: every sixth driver frame while running and
 every change when still, in one signal write, so zoneless change detection runs at most
 once per frame and usually ten times a second. The run pauses itself once nothing moves
-or would move, so nothing animates at rest. Some runs never get there: a seeker overshoots
+or would move. A standing mind keeps the clock going while a level can rise or an
+errand is active, even in a settled formation. Adding a prop can wake a run that
+stopped at rest. A seeker overshoots
 for ever, a wanderer wanders, and a wedge of twenty at the widest spacing, too big for the
 field, keeps turning.
 
@@ -344,7 +376,7 @@ no unit in either branch had a route.
 ## The list of tools
 
 The rail, the inspector and the `?tool=` reader share one list: `sceneTools('aifg')` from
-the catalog, filtered by `isRunnable`, grouped as move, ways, group, avoid, form and fight. A `?tool=` naming anything else arrives with
+the catalog, filtered by `isRunnable`, grouped as move, ways, group, avoid, form, fight and mind. A `?tool=` naming anything else arrives with
 nothing chosen and a notice saying why, reading the wider catalog only to name the
 reason. Cohesion has no catalog row of its own; it is a weight of Flocking and Making
 the creatures, and no rail entry is invented for it.
@@ -377,7 +409,7 @@ for each of the eight metrics the export carried first (`cohesionRadius` to
 `assignmentCost`), any later series it holds is checked, and a later one it lacks reads as
 a series of nothing as long as the trial's own, which is unknown wherever it is shown.
 
-Display choices have a separate version-one record under `dotln-angular.scene.layers`. The numbers and health switches, placement, size and stay persist across reloads. Changing these preferences has no effect on composition steps or replay hashes.
+Display choices persist separately under `dotln-angular.scene.layers`. Version 2 keeps the numbers, health, needs and errands switches, character preference and label placement, size and stay. A version 1 record keeps the original switches and settings, with both new layers on. Until a visual preference is chosen, Camp opens with characters and other scenes with arrows. Display changes leave the composition and replay hashes alone.
 
 ## The field skin
 

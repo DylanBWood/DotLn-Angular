@@ -16,6 +16,7 @@ import type { Observable } from 'rxjs';
 
 import type {
   PreviewArrow,
+  PropKind,
   SceneFrame,
   SearchRecord,
   UnitId,
@@ -177,6 +178,7 @@ export class SceneCanvas {
   readonly sendTo = output<Vec2>();
   readonly squad = output<UnitId>();
   readonly wallDrawn = output<DrawnWall>();
+  readonly propPlaced = output<{ kind: PropKind; point: Vec2 }>();
   readonly obstaclePlaced = output<PlacedObstacle>();
 
   protected readonly surface = viewChild.required<ElementRef<HTMLCanvasElement>>('surface');
@@ -208,7 +210,7 @@ export class SceneCanvas {
   protected readonly draft = computed(() => {
     const dragged = this.#dragged();
     const tool = this.fieldTool();
-    if (!dragged || tool === 'select') return null;
+    if (!dragged || (tool !== 'wall' && tool !== 'obstacle')) return null;
     const from = { x: dragged.from.x, y: dragged.from.y };
     const to = snapped(from, { x: dragged.x, y: dragged.y }, dragged.snap);
     return {
@@ -362,6 +364,10 @@ export class SceneCanvas {
   #draw(tool: Exclude<FieldToolId, 'select'>, press: Press, release: Vec2 | null, snap: boolean) {
     const from = this.#toField(press)?.point;
     if (!from) return;
+    if (tool !== 'wall' && tool !== 'obstacle') {
+      this.propPlaced.emit({ kind: tool, point: from });
+      return;
+    }
     if (tool === 'obstacle') {
       const edge = release === null ? null : this.#toField(release)?.point;
       const radius = edge ? Math.hypot(edge.x - from.x, edge.y - from.y) : undefined;

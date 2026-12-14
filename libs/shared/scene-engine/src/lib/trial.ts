@@ -1,6 +1,6 @@
 import { firstDivergence } from './hash';
 import { measure, metricNames } from './metrics';
-import { advanceRun, type SceneRun, startRun } from './run';
+import { advanceRun, isMindOrPropStep, type SceneRun, startRun, visibleRun } from './run';
 import { frameOf } from './simulation';
 import type {
   CompositionStep,
@@ -24,6 +24,7 @@ export function runBranch(
   const states: SimulationState[] = [];
   let run = startRun(definition, steps);
   for (let frame = 0; frame <= frames; frame += 1) {
+    run = visibleRun(run);
     states.push(run.simulation);
     if (frame < frames) run = advanceRun(run, 1);
   }
@@ -61,6 +62,7 @@ function runWindow(
   const readings: SceneMetrics[] = [];
   let run = start;
   for (let frame = 0; frame <= frames; frame += 1) {
+    run = visibleRun(run);
     seen.push(frameOf(run.simulation));
     if (frame % sampleEvery === 0) readings.push(measure(run.simulation, focus));
     if (frame < frames) run = advanceRun(run, 1);
@@ -76,12 +78,17 @@ function runWindow(
 export function runTrial(request: TrialRequest): TrialOutcome {
   const { start, branchA, branchB, frames, sampleEvery, focus } = request;
   const { definition, tick: from } = start.simulation;
-  const startA: SceneRun = {
+  // Sample both sides of a fork at the same point in the tick.
+  const startB = {
     ...start,
+    showEditsOnTick: start.showEditsOnTick || branchA.steps.some(isMindOrPropStep),
+  };
+  const startA: SceneRun = {
+    ...startB,
     scheduled: branchA.steps.filter((step) => step.at >= from),
   };
   const a = runWindow(startA, frames, sampleEvery, focus);
-  const b = runWindow(start, frames, sampleEvery, focus);
+  const b = runWindow(startB, frames, sampleEvery, focus);
   const metrics = Object.fromEntries(
     metricNames.map((name): [MetricName, TrialSeries] => [
       name,

@@ -21,9 +21,10 @@ import {
 } from '@dotln-angular/scene-engine';
 
 import { provideSceneFacadeTestKit, type SceneFacadeKitOptions } from '../../../testing/src';
+import campPin from '../../testing/fixtures/camp-known-outcome.json';
 import numbersPin from '../../testing/fixtures/numbers-known-outcome.json';
 import legacyRange from '../../testing/fixtures/range-known-outcome.json';
-import { defaultParams, isRunnable, isTypedTool } from '../mappers/tool-mapper';
+import { defaultParams, isRunnable, isTypedTool, stepSize } from '../mappers/tool-mapper';
 import { sceneTwenty } from '../providers/provide-scene-feature';
 import { TextSceneRenderer } from '../renderers/text-scene-renderer';
 import { SceneFacade } from './scene.facade';
@@ -99,6 +100,24 @@ describe('damage demos', () => {
     expect(last.units.reduce((sum, unit) => sum + unit.hits, 0)).toBe(9);
     expect(last.units.every((unit) => unit.health === unit.maxHealth)).toBe(true);
   });
+
+  it.each(['shelf', 'query'])(
+    'opens Camp with its bundled composition from the %s and replays the pin',
+    async (source) => {
+      const { facade } = await setUp(
+        { reducedMotion: true },
+        source === 'query' ? '/?scene=camp' : undefined,
+      );
+      if (source === 'shelf') facade.openScene('camp');
+      expect(facade.sceneId()).toBe('camp');
+      const hashes = [hashFrame(lastFrame(facade))];
+      for (let i = 0; i < campPin.frames; i += campPin.sampleEvery) {
+        facade.step(campPin.sampleEvery);
+        hashes.push(hashFrame(lastFrame(facade)));
+      }
+      expect(hashes).toEqual(campPin.hashes);
+    },
+  );
 
   it('opens Numbers from its query alongside the requested tool', async () => {
     const { facade } = await setUp({}, '/?scene=numbers&tool=aifg-a:161');
@@ -526,6 +545,7 @@ describe('the rail', () => {
       'avoid',
       'form',
       'fight',
+      'mind',
     ]);
   });
 
@@ -545,6 +565,42 @@ describe('the rail', () => {
         ?.tools.map((tool) => tool.id)
         .sort(),
     ).toEqual(['aifg-a:161', 'aifg-a:162', 'aifg-a:163', 'aifg-a:166', 'aifg-a:167']);
+  });
+
+  it('holds the four mind tools to their parameter contracts', async () => {
+    const { facade } = await setUp();
+    const rows = facade
+      .vm()
+      .rail.groups.find((g) => g.id === 'mind')
+      ?.tools.map(({ id }) => {
+        const tool = bundled.find((t) => t.id === id);
+        if (!tool || !isRunnable(tool)) throw Error(id);
+        const { kind, params } = tool.faces.transform;
+        for (const p of params) {
+          const steps = (p.default - p.min) / stepSize(p);
+          expect(steps).toBeCloseTo(Math.round(steps));
+        }
+        return [id, kind, params.map((p) => [p.name, p.unit, p.default, p.min, p.max])];
+      });
+    const power = ['utility-power', 'power', 2, 1, 4];
+    expect(rows).toEqual([
+      [
+        'aifg-a:346',
+        'mind.goals',
+        [
+          ['food-rate', 'points per second', 4, 0, 20],
+          ['rest-rate', 'points per second', 2, 0, 20],
+          ['company-rate', 'points per second', 3, 0, 20],
+          ['fun-rate', 'points per second', 2.5, 0, 20],
+          ['press-level', 'points', 50, 0, 100],
+        ],
+      ],
+      ['aifg-a:349', 'mind.select', []],
+      ['aifg-a:350', 'mind.select', [power]],
+      ['aifg-a:351', 'mind.select', [power, ['time-weight', 'times', 1, 0, 4]]],
+    ]);
+    for (const suffix of [352, 354, 356])
+      expect(bundled.find((t) => t.id === 'aifg-a:' + suffix)?.status).toBe('untyped');
   });
 
   it('offers only tools whose kind the engine interprets', async () => {
@@ -1071,6 +1127,57 @@ describe('the frame loop', () => {
     expect(facade.vm().transport.playing).toBe(true);
     for (let frame = 0; frame < 900 && facade.vm().transport.playing; frame += 1) kit.clock.tick();
     expect(facade.vm().transport.playing).toBe(false);
+  });
+
+  it.each([2, 0])(
+    'keeps a settled formation running while needs rise with rest rate %i',
+    async (rate) => {
+      const { facade, kit } = await setUp({ reducedMotion: false });
+      selectTwelve(facade);
+      facade.chooseTool('aifg-a:346');
+      facade.setParam('rest-rate', rate);
+      facade.equip();
+      facade.chooseTool(twoLevelId);
+      facade.equip();
+      const group = () => lastFrame(facade).units.filter((u) => u.needs);
+      for (let tick = 0; tick < 1000; tick++) kit.clock.tick();
+      expect(facade.vm().inspector?.slots?.placed).toBe(12);
+      expect(facade.vm().transport.playing).toBe(true);
+      const settled = group();
+      expect(settled).toHaveLength(12);
+      kit.clock.tick();
+      for (const [index, unit] of group().entries()) {
+        expect(unit.position).toEqual(settled[index].position);
+        const before = settled[index].needs;
+        assert.exists(before);
+        expect(unit.needs?.fun).toBeGreaterThan(before.fun);
+      }
+      for (let tick = 0; tick < 2100 && facade.vm().transport.playing; tick++) kit.clock.tick();
+      expect(facade.vm().transport.playing).toBe(false);
+      for (const [index, unit] of group().entries()) {
+        expect(unit.needs).toEqual({
+          food: 100,
+          fun: 100,
+          company: 100,
+          rest: rate === 0 ? settled[index].needs?.rest : 100,
+        });
+      }
+    },
+    20000,
+  );
+
+  it('starts an errand on the tick after Add wakes a resting page', async () => {
+    const { facade, kit } = await setUp({ reducedMotion: false });
+    facade.toggle(ids[0]);
+    facade.chooseTool('aifg-a:346');
+    facade.equip();
+    for (let tick = 0; tick < 3100 && facade.vm().transport.playing; tick++) kit.clock.tick();
+    expect(facade.vm().transport.playing).toBe(false);
+    expect(lastFrame(facade).units[0].needs?.food).toBe(100);
+    facade.addProp('cookfire');
+    expect(facade.vm().transport.playing).toBe(true);
+    kit.clock.tick();
+    expect(lastFrame(facade).units[0].errand?.need).toBe('food');
   });
 
   it('shows the slot table while a formation sorts itself, not only once it stops', async () => {
@@ -1620,6 +1727,216 @@ describe('the field', () => {
     ]);
   });
 
+  it('reads the original layers record with both new layers on', async () => {
+    const kit = provideSceneFacadeTestKit({ tools: bundled });
+    const options = { placement: 'push', size: 2, stay: 48 };
+    kit.store.values.set(
+      'dotln-angular.scene.layers',
+      JSON.stringify({ version: 1, numbers: false, health: true, options }),
+    );
+    TestBed.configureTestingModule({ providers: [...kit.providers] });
+    const display = TestBed.inject(SceneFacade).display;
+    expect(display.enabled()).toEqual(new Set(['health', 'needs', 'errands']));
+    expect(display.options()).toEqual(options);
+    display.setLayer('errands', false);
+    TestBed.tick();
+    expect(JSON.parse(kit.store.values.get('dotln-angular.scene.layers') ?? '{}')).toMatchObject({
+      version: 2,
+      needs: true,
+      errands: false,
+      numbers: false,
+      health: true,
+      options,
+    });
+  });
+
+  it('opens Camp with characters and remembers an explicit choice across scenes', async () => {
+    const { facade } = await setUp();
+    expect(facade.layers().has('figures')).toBe(false);
+    facade.openScene('camp');
+    expect(facade.layers().has('figures')).toBe(true);
+    facade.display.setLayer('figures', false);
+    expect(facade.layers().has('figures')).toBe(false);
+    facade.display.setLayer('figures', true);
+    facade.openScene('the-twenty');
+    expect(facade.layers().has('figures')).toBe(true);
+  });
+
+  it('reserves an unnumbered wall due on this tick before adding a prop', async () => {
+    const { facade } = await setUp({ reducedMotion: true });
+    facade.importJson(
+      encodeExport(importedComposition([wallStep(0, { places: 0, 'utility-power': 0 })])),
+    );
+    expect(facade.vm().notice).toBeNull();
+    facade.addProp('cookfire');
+    expect(lastFrame(facade).geometry.walls[0].shape).toBe(1);
+    expect(lastFrame(facade).props[0].shape).toBe(2);
+    facade.removeShape(2);
+    expect(lastFrame(facade).geometry.walls).toHaveLength(1);
+    expect(lastFrame(facade).props).toHaveLength(0);
+  });
+
+  it('preserves implicit shape numbers when removing a wall before a future prop', async () => {
+    const { facade } = await setUp({ reducedMotion: true });
+    const steps: Composition['steps'] = [
+      wallStep(0, { shape: 2 }),
+      { at: 0, toolId: 'aifg-a:346', kind: 'mind.goals', selection: [twelve[0]], params: {} },
+      wallStep(5, {}),
+      {
+        at: 10,
+        toolId: 'field.prop',
+        kind: 'field.prop',
+        selection: [],
+        params: { prop: 0, shape: 1 },
+      },
+    ];
+    facade.importJson(encodeExport(importedComposition(steps)));
+    expect(facade.vm().notice).toBeNull();
+    expect(lastFrame(facade).geometry.walls[0].shape).toBe(2);
+    facade.removeShape(2);
+    expect(lastFrame(facade).geometry.walls).toHaveLength(0);
+    const copy = facade.exportJson();
+    facade.clear();
+    facade.importJson(copy);
+    expect(facade.vm().notice).toBeNull();
+    facade.step(10);
+    expect(lastFrame(facade).geometry.walls.map((wall) => wall.shape)).toEqual([3]);
+    expect(lastFrame(facade).props[0].shape).toBe(1);
+  });
+
+  it('shows the earlier wall on its live tick even before the first prop', async () => {
+    const { facade } = await setUp({ reducedMotion: true });
+    facade.step(2);
+    facade.addWall();
+    const geometry = lastFrame(facade).geometry;
+    expect(geometry.walls).toHaveLength(1);
+    facade.step(2);
+    facade.addProp('cookfire');
+    facade.select(twelve[0]);
+    facade.chooseTool('aifg-a:346');
+    facade.equip();
+    const copy = facade.exportJson();
+    facade.clear();
+    facade.importJson(copy);
+    facade.step(2);
+    expect(lastFrame(facade).geometry).toEqual(geometry);
+    expect(lastFrame(facade).props).toHaveLength(0);
+  });
+
+  it('replays the live frame of a prop edit, including a paused import', async () => {
+    const { facade } = await setUp({ reducedMotion: true });
+    facade.step(3);
+    facade.addProp('bench');
+    const live = hashFrame(lastFrame(facade));
+    const copy = facade.exportJson();
+    facade.clear();
+    facade.importJson(copy);
+    facade.step(3);
+    expect(hashFrame(lastFrame(facade))).toBe(live);
+  });
+
+  it('rejects an imported prop with the number of a wall, in replay order', async () => {
+    const { facade } = await setUp({ reducedMotion: true });
+    const prop = {
+      kind: 'field.prop',
+      toolId: 'field.prop',
+      selection: [],
+      at: 4,
+      params: { prop: 0, shape: 1 },
+    };
+    facade.importJson(encodeExport(importedComposition([prop, wallStep(3, {})])));
+    expect(facade.vm().notice?.code).toBe('import-failed');
+    facade.importJson(
+      encodeExport(
+        importedComposition([
+          prop,
+          wallStep(3, {}),
+          { kind: 'field.clear', toolId: 'field.clear', selection: [], at: 3, params: {} },
+        ]),
+      ),
+    );
+    expect(facade.vm().notice).toBeNull();
+    facade.step(4);
+    expect(lastFrame(facade).props[0].shape).toBe(1);
+  });
+
+  it.each([3.0000001, 3.040284160586509])(
+    'marks a prop edit in Compare on its live frame before anyone moves at %s',
+    async (duration) => {
+      const { facade } = await setUp({ reducedMotion: true });
+      facade.addProp('cookfire');
+      facade.step(5);
+      facade.fork();
+      facade.editShape(1, { name: 'use-seconds', value: duration });
+      expect(lastFrame(facade).props[0].useSeconds).toBe(duration);
+      facade.compare();
+      expect(facade.vm().trial?.firstDivergence).toBe(5);
+    },
+  );
+
+  it('numbers a new prop past every shape the composition draws and records its true tick', async () => {
+    const { facade } = await setUp();
+    facade.importJson(encodeExport(importedComposition([wallStep(100, { shape: 7 })])));
+    facade.step(5);
+    facade.placeProp('cookfire', { x: 14, y: 23 });
+    expect(lastFrame(facade).props[0]).toMatchObject({ shape: 8, position: { x: 14, y: 23 } });
+    expect(JSON.parse(facade.exportJson()).composition.steps).toContainEqual(
+      expect.objectContaining({ kind: 'field.prop', at: 5 }),
+    );
+    facade.addProp('bench');
+    expect(lastFrame(facade).props[1].shape).toBe(9);
+    facade.removeShape(9);
+    facade.editShape(8, { name: 'places', value: 1 });
+    facade.editShape(8, { name: 'use-seconds', value: 1.5 });
+    facade.editShape(8, { name: 'places', value: 0 });
+    facade.editShape(8, { name: 'use-seconds', value: 0.01 });
+    expect(lastFrame(facade).props[0]).toMatchObject({ places: 1, useSeconds: 1.5 });
+    facade.removeShape(8);
+    expect(lastFrame(facade).props).toEqual([]);
+  });
+
+  it('replays prop and mind steps through a page transfer', async () => {
+    const { facade } = await setUp({ reducedMotion: true });
+    selectTwelve(facade);
+    facade.chooseTool('aifg-a:346');
+    facade.equip();
+    facade.addProp('cookfire');
+    const copy = facade.exportJson();
+    const sample = () =>
+      Array.from({ length: 12 }, () => {
+        facade.step(45);
+        return hashFrame(lastFrame(facade));
+      });
+    const before = sample();
+    expect(lastFrame(facade).units.some((u) => u.needs)).toBe(true);
+    facade.clear();
+    facade.importJson(copy);
+    expect(sample()).toEqual(before);
+  });
+
+  const unsafeProps: Record<string, number>[] = [
+    { prop: 4 },
+    { places: 0 },
+    { 'use-seconds': 0.05 },
+  ];
+  it.each(unsafeProps)('refuses an unsafe prop import %o', async (invalid) => {
+    const { facade } = await setUp();
+    facade.importJson(
+      encodeExport(
+        importedComposition([
+          {
+            kind: 'field.prop',
+            toolId: 'field.prop',
+            selection: [],
+            at: 0,
+            params: { prop: 0, ...invalid },
+          },
+        ]),
+      ),
+    );
+    expect(facade.vm().notice?.code).toBe('import-failed');
+  });
+
   it('edits a shape from the numbers it has, not the rounded ones the list shows', async () => {
     const { facade } = await setUp();
     facade.importJson(encodeExport(importedComposition([wallStep(0, { y1: 10.25, shape: 1 })])));
@@ -1636,8 +1953,8 @@ describe('the field', () => {
     facade.clearField();
     expect(facade.vm().log.steps.map(({ title }) => title)).toEqual([
       'Obstacle placed',
-      'Wall or obstacle removed',
-      'Walls and obstacles cleared',
+      'Shape removed',
+      'Field cleared',
     ]);
   });
 

@@ -10,6 +10,9 @@
     },
     {
       "$ref": "#/$defs/outcome"
+    },
+    {
+      "$ref": "#/$defs/campOutcome"
     }
   ],
   "$defs": {
@@ -259,9 +262,89 @@
           "additionalProperties": false,
           "required": ["schema", "size"],
           "properties": {
-            "schema": { "const": "scene-apply-group-v1" },
-            "size": { "type": "integer", "minimum": 2, "maximum": 20 }
+            "schema": {
+              "const": "scene-apply-group-v1"
+            },
+            "size": {
+              "type": "integer",
+              "minimum": 2,
+              "maximum": 20
+            }
           }
+        }
+      }
+    },
+    "campOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "sceneId",
+        "seed",
+        "frames",
+        "sampleEvery",
+        "hashes",
+        "stepsSha256",
+        "errands",
+        "waits",
+        "firstRoute"
+      ],
+      "properties": {
+        "schema": {
+          "const": "scene-demo-outcome-v2"
+        },
+        "sceneId": {
+          "$ref": "#/$defs/outcome/properties/sceneId"
+        },
+        "seed": {
+          "$ref": "#/$defs/outcome/properties/seed"
+        },
+        "frames": {
+          "$ref": "#/$defs/outcome/properties/frames"
+        },
+        "sampleEvery": {
+          "$ref": "#/$defs/outcome/properties/sampleEvery"
+        },
+        "hashes": {
+          "$ref": "#/$defs/outcome/properties/hashes"
+        },
+        "stepsSha256": {
+          "$ref": "#/$defs/outcome/properties/stepsSha256"
+        },
+        "errands": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/visit"
+          }
+        },
+        "waits": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/visit"
+          }
+        },
+        "firstRoute": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "visit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tick", "unitId", "shape"],
+      "properties": {
+        "tick": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "unitId": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "integer"
         }
       }
     }

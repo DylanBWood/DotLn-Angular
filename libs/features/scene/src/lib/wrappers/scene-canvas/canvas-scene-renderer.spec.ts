@@ -3,9 +3,15 @@ import { createTestScene, createTestUnit } from '@dotln-angular/scene-engine/tes
 
 import type { SceneLayerId } from '../../models/scene-view-model';
 import { CanvasSceneRenderer } from './canvas-scene-renderer';
+import { paintErrands } from './errand-painter';
 import { paintLabels } from './label-painter';
+import { paintNeeds } from './needs-painter';
+import { paintProps } from './prop-painter';
 import { paintVitals } from './vitals-painter';
 
+vi.mock('./errand-painter', () => ({ paintErrands: vi.fn() }));
+vi.mock('./prop-painter', () => ({ paintProps: vi.fn() }));
+vi.mock('./needs-painter', () => ({ paintNeeds: vi.fn() }));
 vi.mock('./label-painter', () => ({ paintLabels: vi.fn() }));
 vi.mock('./vitals-painter', () => ({ paintVitals: vi.fn() }));
 
@@ -35,6 +41,27 @@ it('calls only the enabled painter when numbers and health are switched independ
   renderer.draw(frame, []);
   expect(paintLabels).toHaveBeenCalledTimes(1);
   expect(paintVitals).toHaveBeenCalledTimes(1);
+});
+
+it('paints props with needs and errands switched independently', () => {
+  vi.clearAllMocks();
+  const context = new Proxy({} as CanvasRenderingContext2D, { get: () => vi.fn() });
+  const enabled = new Set<SceneLayerId>(['errands']);
+  const renderer = new CanvasSceneRenderer(document.createElement('canvas'), context, {
+    styles: () => [],
+    motion: () => false,
+    layers: () => enabled,
+  });
+  const frame = frameOf(createSimulation(createTestScene([])));
+  renderer.draw(frame, []);
+  expect(paintNeeds).not.toHaveBeenCalled();
+  expect(paintErrands).toHaveBeenCalledTimes(1);
+  enabled.clear();
+  enabled.add('needs');
+  renderer.draw(frame, []);
+  expect(paintNeeds).toHaveBeenCalledTimes(1);
+  expect(paintErrands).toHaveBeenCalledTimes(1);
+  expect(paintProps).toHaveBeenCalledTimes(2);
 });
 
 it('paints a different field at the same tick exactly as a fresh renderer would', () => {

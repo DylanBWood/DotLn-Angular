@@ -1,8 +1,9 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { BasePaths, buildRoute, ChildPaths } from '@dotln-angular/core';
 import { TPipe } from '@dotln-angular/i18n';
+import { needs } from '@dotln-angular/scene-engine';
 import { DotlnVisuallyHidden } from '@dotln-angular/ui';
 
 import { DemoShelf } from '../../composites/demo-shelf/demo-shelf';
@@ -42,6 +43,33 @@ const tileGraphId = 'aifg-a:247';
       outline: var(--dotln-focus);
       outline-offset: 1px;
     }
+    .selected-needs {
+      display:grid;
+      grid-template-columns: repeat(4,minmax(0,1fr));
+      gap:var(--dotln-space-2);
+      margin-block-end:var(--dotln-space-4);
+      font-size:.75rem;
+      font-variant-numeric:tabular-nums;
+    }
+    .selected-needs strong {
+      grid-column:1/-1;
+    }
+    .reading {
+      display:flex;
+      flex-wrap:wrap;
+      justify-content:space-between;
+      text-transform:capitalize;
+      gap:.2rem;
+    }
+    .track {
+      flex-basis:100%;
+      height:.3rem;
+      background:var(--dotln-field-line);
+    }
+    .level {
+      display:block;
+      height:100%;
+    }
     .text-layer {
       display: grid;
       gap: var(--dotln-space-4);
@@ -78,6 +106,11 @@ const tileGraphId = 'aifg-a:247';
 export class ScenePage {
   protected readonly facade = inject(SceneFacade);
   protected readonly vm = this.facade.vm;
+  protected readonly needs = needs;
+  protected readonly selected = computed(() => {
+    const { rows, selection } = this.vm();
+    return selection.length === 1 ? rows.find((row) => row.id === selection[0]) : undefined;
+  });
   protected readonly tileGraph = buildRoute(BasePaths.Tools, {
     child: ChildPaths.Reading,
     params: { toolId: tileGraphId },

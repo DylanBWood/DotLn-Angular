@@ -12,7 +12,7 @@ import { emptyGeometry } from '@dotln-angular/scene-engine';
 import { createTestScene, createTestUnit } from '@dotln-angular/scene-engine/testing';
 
 import { MetricHistory } from '../facades/metric-history';
-import type { InstrumentId } from '../models/scene-view-model';
+import type { ComparisonId } from '../models/scene-view-model';
 import { coachStep } from './coach-step';
 import { mapGeometryRows, shapeParams } from './field-mapper';
 import {
@@ -111,6 +111,9 @@ const unit = (x: number, y: number, speed = 0) => ({
   hits: 0,
   health: 100,
   maxHealth: 100,
+  needs: null,
+  press: null,
+  errand: null,
 });
 
 describe('the frame mapper', () => {
@@ -137,6 +140,55 @@ describe('the frame mapper', () => {
     ]);
   });
 
+  it('gives a waiting row its place in line for the message and keeps a used prop on return', () => {
+    const state = createSimulation(
+      createTestScene(['a', 'b', 'c', 'd'].map((id) => createTestUnit(id))),
+    );
+    const prop = {
+      kind: 'cookfire',
+      shape: 5,
+      position: { x: 20, y: 20 },
+      places: 1,
+      useSeconds: 3,
+    } as const;
+    const trip = {
+      prop,
+      need: 'food',
+      rule: 'simple',
+      started: 1,
+      arrived: 3,
+      began: null,
+      ended: null,
+    } as const;
+    const frame = frameOf(state);
+    const units = frame.units.map((u, index) => ({
+      ...u,
+      errand: index === 0 ? { ...trip, began: 3 } : index === 3 ? null : trip,
+    }));
+    const words = {
+      trip: () => ({ prop: 'Cookfire', need: 'food', reason: 'Simple selection' }),
+      position: String,
+      speed: String,
+      activity: String,
+      route: String,
+    };
+    const rows = mapRowViews(mapFrameToRows({ ...frame, units, props: [prop] }, []), [], words);
+    expect(rows[2].trip).toMatchObject({
+      stage: 'waiting',
+      place: 2,
+      prop: 'Cookfire',
+      shape: 5,
+      reason: 'Simple selection',
+    });
+    expect(rows[3].needs).toBeUndefined();
+    const returning = { ...units[0], errand: { ...trip, began: 4, ended: 184 } };
+    for (const props of [[], [{ ...prop, kind: 'bunk' as const }]]) {
+      const row = mapFrameToRows({ ...frame, units: [returning], props }, [])[0];
+      expect(row.trip?.errand.prop.kind).toBe('cookfire');
+      expect(mapRowViews([row], [], words)[0].trip?.stage).toBe('returning');
+    }
+  });
+
   it('names the nine parts of the field', () => {
     expect(positionBucket({ x: 1, y: 1 }, field)).toBe('north-west');
     expect(positionBucket({ x: 60, y: 1 }, field)).toBe('north');
@@ -161,6 +213,7 @@ describe('the frame mapper', () => {
       collisions: [],
       objective: null,
       geometry: emptyGeometry,
+      props: [],
       routes: [],
       rays: [],
       bullets: [],
@@ -193,6 +246,7 @@ describe('the frame mapper', () => {
       collisions: [],
       objective: null,
       geometry: emptyGeometry,
+      props: [],
       routes: [route('a', null, false), route('b', null, true), route('c', 'no-path', false)],
       rays: [],
       bullets: [],
@@ -218,6 +272,7 @@ describe('the frame mapper', () => {
       selected: false,
     };
     const words = {
+      trip: () => ({ prop: 'Cookfire', need: 'food', reason: 'Simple selection' }),
       position: (bucket: string) => `at ${bucket}`,
       speed: (bucket: string) => bucket,
       activity: (activity: string) => activity,
@@ -489,6 +544,9 @@ describe('the inspector mapper', () => {
       hits: 0,
       health: 100,
       maxHealth: 100,
+      needs: null,
+      press: null,
+      errand: null,
       activity,
     });
     const view = mapInspector({
@@ -565,10 +623,11 @@ describe('the metric mapper', () => {
     shots: 0,
     hits: 0,
     downUnits: 0,
+    discontentment: null,
     accuracy: null,
   };
   const labels = {
-    name: (id: InstrumentId) => id,
+    name: (id: ComparisonId) => id,
     unit: () => 'u',
     unknown: 'unknown',
   };
@@ -639,7 +698,7 @@ describe('the metric mapper', () => {
     expect(history.points().cohesionRadius).toBe('');
   });
 
-  it('puts both branches on one scale and marks the divergence', () => {
+  it('lists discontentment first on either branch, scales both branches and marks divergence', () => {
     const series = { a: [0, 10], b: [0, 5] };
     const blank = { a: [null], b: [null] };
     const trial: Trial = {
@@ -668,10 +727,29 @@ describe('the metric mapper', () => {
         hits: blank,
         accuracy: blank,
         downUnits: blank,
+        discontentment: blank,
       },
       firstDivergenceFrame: 250,
     };
+    for (const [a, b] of [
+      [[null], [0.93]],
+      [[1.04], [null]],
+      [[1.04], [0.93]],
+      [[1.03144], [1.03067]],
+    ] as const) {
+      const trialView = mapTrial(
+        { ...trial, metrics: { ...trial.metrics, discontentment: { a, b } } },
+        labels,
+      );
+      expect(trialView.series[0]).toMatchObject({
+        id: 'discontentment',
+        marker: 120,
+        summaryBefore: a[0]?.toFixed(4) ?? 'unknown',
+        summaryAfter: b[0]?.toFixed(4) ?? 'unknown',
+      });
+    }
     const view = mapTrial(trial, labels);
+    expect(view.series.map((s) => s.id)).not.toContain('discontentment');
     expect(view.series.map(({ id }) => id)).not.toContain('timeToObjective');
     expect(view.series.map(({ id }) => id)).not.toContain('replans');
     const routed = mapTrial(

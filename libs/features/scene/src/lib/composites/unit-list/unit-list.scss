@@ -87,3 +87,16 @@ button:focus-visible {
   outline: var(--dotln-focus);
   outline-offset: 1px;
 }
+
+[data-needs],
+[data-errand] {
+  font-variant-numeric: tabular-nums;
+  padding-inline-start: var(--dotln-space-4);
+  line-height: 1.45;
+}
+[data-needs] {
+  color: var(--dotln-ink);
+}
+[data-errand] {
+  margin-block-end: var(--dotln-space-2);
+}

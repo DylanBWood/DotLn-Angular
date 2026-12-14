@@ -20,6 +20,33 @@
       />
       {{ 'scene.layers.health' | t }}</label
     >
+    <label
+      ><input
+        #needs
+        type="checkbox"
+        [checked]="enabled().has('needs')"
+        (change)="toggled.emit({ layer: 'needs', shown: needs.checked })"
+      />
+      {{ 'scene.layers.needs' | t }}</label
+    >
+    <label
+      ><input
+        #errands
+        type="checkbox"
+        [checked]="enabled().has('errands')"
+        (change)="toggled.emit({ layer: 'errands', shown: errands.checked })"
+      />
+      {{ 'scene.layers.errands' | t }}</label
+    >
+    <label
+      ><input
+        #figures
+        type="checkbox"
+        [checked]="enabled().has('figures')"
+        (change)="toggled.emit({ layer: 'figures', shown: figures.checked })"
+      />
+      {{ 'scene.layers.figures' | t }}</label
+    >
   </fieldset>
   <fieldset>
     <legend>{{ 'scene.layers.placement' | t }}</legend>

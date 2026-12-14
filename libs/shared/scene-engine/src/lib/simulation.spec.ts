@@ -533,7 +533,10 @@ describe('field steps', () => {
       'no-units',
     );
     for (const kind of fieldKinds)
-      expect(applyStep(start, createTestStep(kind, [])).refusal).toBeNull();
+      expect(
+        applyStep(start, createTestStep(kind, [], kind === 'field.prop' ? { prop: 0 } : {}))
+          .refusal,
+      ).toBeNull();
   });
 
   it('replaces the shape a step names, adds one it does not, and clears one or all', () => {

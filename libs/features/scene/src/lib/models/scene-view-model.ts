@@ -1,7 +1,10 @@
 import type { ToolId } from '@dotln-angular/models';
 import type {
+  Errand,
+  Levels,
   NoRouteReason,
   PreviewArrow,
+  PropKind,
   SceneFrame,
   SearchRecord,
   ShotPreview,
@@ -14,7 +17,7 @@ import type {
 
 import type { SceneUnitStyle } from '../renderers/scene-renderer';
 
-export type RailGroupId = 'move' | 'ways' | 'group' | 'avoid' | 'form' | 'fight';
+export type RailGroupId = 'move' | 'ways' | 'group' | 'avoid' | 'form' | 'fight' | 'mind';
 export type PositionBucket =
   | 'north-west'
   | 'north'
@@ -25,7 +28,7 @@ export type PositionBucket =
   | 'south-west'
   | 'south'
   | 'south-east';
-export type SceneLayerId = 'numbers' | 'health';
+export type SceneLayerId = 'numbers' | 'health' | 'needs' | 'errands' | 'figures';
 export type SpeedBucket = 'still' | 'walking' | 'running';
 export type LabelSet = 'lifecycle' | 'uifa';
 export type InstrumentId =
@@ -42,17 +45,17 @@ export type InstrumentId =
   | 'accuracy'
   | 'downUnits';
 
-/** What a press on the field does: select units, draw a wall or place an obstacle. */
-export type FieldToolId = 'select' | 'wall' | 'obstacle';
+/** What a press on the field does: select units, draw a wall or place an obstacle or prop. */
+export type FieldToolId = 'select' | 'wall' | 'obstacle' | PropKind;
 
 /** Where a unit stands with its route, as its row in the text layer says. */
 export type RouteState = 'on-path' | 'replanning' | 'no-route';
 
 /** The next thing the coach line suggests trying, or how to draw with the chosen field tool. */
-export type CoachStep =
-  'select' | 'tool' | 'apply' | 'send' | 'form' | 'tune' | 'wall' | 'obstacle';
+export type CoachStep = FieldToolId | 'tool' | 'apply' | 'send' | 'form' | 'tune';
 
 interface UnitVitalsView {
+  readonly needs?: Levels;
   readonly health?: { readonly current: number; readonly maximum: number };
   readonly contacts?: readonly {
     readonly tick: number;
@@ -63,6 +66,7 @@ interface UnitVitalsView {
 
 /** One row of the text layer before its words are chosen. */
 export interface UnitRow extends UnitVitalsView {
+  readonly trip?: { readonly errand: Errand; readonly place: number };
   readonly id: UnitId;
   readonly hits: number;
   readonly position: PositionBucket;
@@ -73,6 +77,14 @@ export interface UnitRow extends UnitVitalsView {
 }
 
 export interface UnitRowView extends UnitVitalsView {
+  readonly trip?: {
+    readonly stage: string;
+    readonly prop: string;
+    readonly shape: number;
+    readonly need: string;
+    readonly reason: string;
+    readonly place: number;
+  };
   readonly id: UnitId;
   readonly hits: number;
   readonly label: string;
@@ -85,7 +97,7 @@ export interface UnitRowView extends UnitVitalsView {
   readonly selected: boolean;
 }
 
-/** One number of a wall or an obstacle the geometry list edits, by the field step's name for it. */
+/** One number of a shape the geometry list edits, by the field step's name for it. */
 export interface GeometryValue {
   readonly name: string;
   readonly value: number;
@@ -98,10 +110,15 @@ export interface GeometryValueView extends GeometryValue {
   readonly min: number | null;
 }
 
-/** A wall or an obstacle as a row of the geometry list. */
+/** A numbered shape as a row of the geometry list. */
 export interface GeometryRowView {
   readonly shape: number;
-  readonly kind: 'wall' | 'obstacle';
+  readonly kind: 'wall' | 'obstacle' | PropKind;
+  readonly occupancy?: {
+    readonly taken: number;
+    readonly places: number;
+    readonly waiting: number;
+  };
   readonly values: readonly GeometryValueView[];
 }
 
@@ -315,8 +332,10 @@ export interface LogView {
   readonly canSave: boolean;
 }
 
+export type ComparisonId = InstrumentId | 'discontentment';
+
 export interface TrialSeriesView {
-  readonly id: string;
+  readonly id: ComparisonId;
   readonly label: string;
   readonly before: string;
   readonly after: string;

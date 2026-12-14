@@ -1,0 +1,158 @@
+{
+  "schema": "scene-composition-v0",
+  "composition": {
+    "id": "camp-demo",
+    "title": "Camp",
+    "sceneId": "camp",
+    "seed": 15,
+    "steps": [
+      {
+        "at": 0,
+        "toolId": "field.wall",
+        "kind": "field.wall",
+        "selection": [],
+        "params": {
+          "shape": 1,
+          "x1": 81,
+          "y1": 17,
+          "x2": 81,
+          "y2": 57,
+          "thickness": 1.25
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "field.prop",
+        "kind": "field.prop",
+        "selection": [],
+        "params": {
+          "shape": 2,
+          "prop": 0,
+          "x": 54,
+          "y": 41
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "field.prop",
+        "kind": "field.prop",
+        "selection": [],
+        "params": {
+          "shape": 3,
+          "prop": 1,
+          "x": 99,
+          "y": 28
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "field.prop",
+        "kind": "field.prop",
+        "selection": [],
+        "params": {
+          "shape": 4,
+          "prop": 1,
+          "x": 99,
+          "y": 47
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "field.prop",
+        "kind": "field.prop",
+        "selection": [],
+        "params": {
+          "shape": 5,
+          "prop": 2,
+          "x": 23,
+          "y": 50
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "field.prop",
+        "kind": "field.prop",
+        "selection": [],
+        "params": {
+          "shape": 6,
+          "prop": 3,
+          "x": 63,
+          "y": 12
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:131",
+        "kind": "steer.blend",
+        "selection": [
+          "unit-01",
+          "unit-02",
+          "unit-03",
+          "unit-04",
+          "unit-05",
+          "unit-06",
+          "unit-07",
+          "unit-08",
+          "unit-09",
+          "unit-10",
+          "unit-11",
+          "unit-12"
+        ],
+        "params": {
+          "avoidance-weight": 1,
+          "separation-weight": 2,
+          "threshold": 4,
+          "falloff": 2
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:346",
+        "kind": "mind.goals",
+        "selection": [
+          "unit-01",
+          "unit-02",
+          "unit-03",
+          "unit-04",
+          "unit-05",
+          "unit-06",
+          "unit-07",
+          "unit-08",
+          "unit-09",
+          "unit-10",
+          "unit-11",
+          "unit-12"
+        ],
+        "params": {
+          "food-rate": 6,
+          "rest-rate": 4,
+          "company-rate": 3,
+          "fun-rate": 3,
+          "press-level": 45
+        }
+      },
+      {
+        "at": 0,
+        "toolId": "aifg-a:349",
+        "kind": "mind.select",
+        "selection": [
+          "unit-01",
+          "unit-02",
+          "unit-03",
+          "unit-04",
+          "unit-05",
+          "unit-06",
+          "unit-07",
+          "unit-08",
+          "unit-09",
+          "unit-10",
+          "unit-11",
+          "unit-12"
+        ],
+        "params": {}
+      }
+    ],
+    "note": "",
+    "trials": []
+  }
+}

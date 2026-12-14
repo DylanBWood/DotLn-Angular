@@ -14,6 +14,7 @@ export const railGroupOrder: readonly RailGroupId[] = [
   'avoid',
   'form',
   'fight',
+  'mind',
 ];
 
 // The kinds that find, smooth, follow or weigh a route, read from the engine's own list.
@@ -42,6 +43,7 @@ const paramNames = (tool: SceneTool) => tool.faces.transform.params.map(({ name 
 
 export function railGroupOf(tool: SceneTool): RailGroupId {
   const { kind } = tool.faces.transform;
+  if (kind.startsWith('mind.')) return 'mind';
   if (kind.startsWith('combat.')) return 'fight';
   if (kind === 'formation.twoLevel' || kind === 'formation.fixed') return 'form';
   if (pathKinds.includes(kind)) return 'ways';
@@ -80,7 +82,7 @@ export function patternsOf(tool: SceneTool) {
   return param ? paramChoices(param) : [];
 }
 
-// Ranks, costs and counts of waypoints move in whole steps; everything else in hundredths.
+// Whole counts move in single steps. Rates and powers need tenths for their defaults.
 const wholeUnits = [
   'rank',
   'cost',
@@ -92,8 +94,11 @@ const wholeUnits = [
   'times',
 ];
 
-export const stepSize = (param: ParamSpec) =>
-  wholeUnits.includes(param.unit) ? 1 : (param.max - param.min) / 100;
+export function stepSize(param: ParamSpec) {
+  if (wholeUnits.includes(param.unit)) return 1;
+  if (param.unit === 'points per second' || param.unit === 'power') return 0.1;
+  return (param.max - param.min) / 100;
+}
 
 /** Whether a tool's steering waits on an objective, so it stays silent without one. */
 export const needsObjective = (tool: SceneTool) =>
