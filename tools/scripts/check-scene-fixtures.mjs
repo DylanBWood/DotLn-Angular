@@ -9,14 +9,22 @@ export const sceneFixtureDirectory = resolve(
   'libs/features/scene/src/testing/fixtures',
 );
 
+// File identity and choice of validator are independent checks. Each demo contributes a triplet.
+const demos = {
+  numbers: 'scene-demo-outcome-v1',
+  gauntlet: 'scene-demo-outcome-v1',
+  camp: 'scene-demo-outcome-v2',
+};
+const bundles = new Map(
+  Object.entries(demos).flatMap(([id, outcome]) => [
+    [`scene-${id}.json`, { id, schema: 'scene-v1' }],
+    [`scene-${id}.composition.json`, { id, schema: 'scene-composition-v0' }],
+    [`${id}-known-outcome.json`, { id, schema: outcome }],
+  ]),
+);
 const fixtureNames = [
   'range-known-outcome.json',
-  'scene-numbers.json',
-  'scene-gauntlet.json',
-  'scene-numbers.composition.json',
-  'scene-gauntlet.composition.json',
-  'numbers-known-outcome.json',
-  'gauntlet-known-outcome.json',
+  ...bundles.keys(),
   'scene-twenty.json',
   'cost-table.json',
   'trial-known-outcome.json',
@@ -72,30 +80,33 @@ export function sceneFindings(scene) {
   return findings;
 }
 
-export function checkSceneFixtures() {
+export function checkSceneFixtures(read = readFixture) {
   const legacy = sceneValidator();
   const demo = sceneValidator('scene-v1');
+  const validators = new Map([
+    ['scene-v0', legacy],
+    ['scene-cost-table-v0', legacy],
+    ['scene-known-outcome-v0', legacy],
+    ['scene-v1', demo],
+    ['scene-composition-v0', demo],
+    ['scene-demo-outcome-v1', demo],
+    ['scene-demo-outcome-v2', demo],
+  ]);
   for (const name of fixtureNames) {
-    const fixture = readFixture(name);
-    const id = ['numbers', 'gauntlet'].find((candidate) => name.includes(candidate));
-    const validate = id ? demo : legacy;
+    const fixture = read(name);
+    const validate = validators.get(fixture.schema);
+    if (!validate) throw new Error(name + ': unknown scene fixture schema');
     if (
       name === 'scene-twenty.json' &&
       (fixture.id !== 'the-twenty' || fixture.schema !== 'scene-v0')
     )
       throw new Error('The Twenty must declare its original roster and schema.');
-    if (id) {
-      const expected = name.endsWith('.composition.json')
-        ? 'scene-composition-v0'
-        : name.endsWith('-known-outcome.json')
-          ? 'scene-demo-outcome-v1'
-          : 'scene-v1';
-      if (
-        fixture.schema !== expected ||
-        (fixture.id ?? fixture.sceneId ?? fixture.composition?.sceneId) !== id
-      )
-        throw new Error(`${name}: bundled scene id or schema differs from the definition`);
-    }
+    const expected = bundles.get(name);
+    if (expected) {
+      const id = fixture.id ?? fixture.sceneId ?? fixture.composition?.sceneId;
+      if (expected.schema !== fixture.schema || expected.id !== id)
+        throw new Error(name + ': bundled scene id or schema differs from the definition');
+    } else if (validate !== legacy) throw new Error(name + ': expected original fixture schema');
     if (!validate(fixture)) {
       const locations = validate.errors.map(
         ({ instancePath, keyword }) => `${instancePath}: ${keyword}`,

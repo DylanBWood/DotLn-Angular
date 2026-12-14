@@ -231,11 +231,11 @@ describe('the range known outcome', () => {
 });
 
 function followsDetour(state: SimulationState) {
-  const goal = state.objective?.position;
-  if (!goal || !state.geometry.walls.length) return false;
+  if (!state.geometry.walls.length) return false;
   const wallsOnly = { ...state.geometry, obstacles: [] };
-  return state.units.some(({ route, radius }) => {
-    if (!route || route.status !== 'following') return false;
+  return state.units.some(({ route, radius, errand }) => {
+    const goal = errand?.prop.position ?? state.objective?.position;
+    if (!goal || !route || route.status !== 'following') return false;
     const path = route.waypoints;
     const last = path.at(-1);
     return (
@@ -248,11 +248,32 @@ function followsDetour(state: SimulationState) {
   });
 }
 
-function demoOutcome(id: string) {
+const demos = [
+  { id: 'numbers', frames: 300, requires: 'seed' },
+  { id: 'gauntlet', frames: 800, requires: 'wall' },
+  { id: 'camp', frames: 600, requires: 'queue' },
+] as const;
+
+function visits(states: readonly SimulationState[], waiting: boolean) {
+  return states.flatMap(({ tick, units, props }) =>
+    units.flatMap(({ id, errand }) => {
+      if (!errand) return [];
+      if (waiting) {
+        if (errand.arrived !== tick || errand.began !== null) return [];
+        const prop = props.find((p) => p.shape === errand.prop.shape);
+        const busy = units.filter(
+          (u) => u.errand?.prop === prop && u.errand?.began != null && u.errand.ended === null,
+        );
+        if (!prop || busy.length !== prop.places) return [];
+      } else if (errand.started !== tick) return [];
+      return [{ tick, unitId: id, shape: errand.prop.shape }];
+    }),
+  );
+}
+
+function demoOutcome({ id, frames, requires }: (typeof demos)[number]) {
   const scene: SceneDefinition = readFixture(`scene-${id}.json`);
   const { composition } = readFixture(`scene-${id}.composition.json`);
-  // Gauntlet's first down follows its wall contacts and route by several hundred ticks.
-  const frames = id === 'gauntlet' ? 800 : 300;
   const sampleEvery = 10;
   const states = runBranch({ ...scene, seed: composition.seed }, composition.steps, frames);
   const events = states.flatMap((state) => state.events.filter(({ tick }) => tick === state.tick));
@@ -260,8 +281,7 @@ function demoOutcome(id: string) {
     events
       .filter((event) => event.kind === kind && (event.kind === 'down' || event.critical))
       .map(({ tick, unitId }) => ({ tick, unitId }));
-  return {
-    schema: 'scene-demo-outcome-v1',
+  const sample = {
     sceneId: scene.id,
     seed: composition.seed,
     stepsSha256: createHash('sha256').update(JSON.stringify(composition.steps)).digest('hex'),
@@ -270,6 +290,18 @@ function demoOutcome(id: string) {
     hashes: states
       .filter(({ tick }) => tick % sampleEvery === 0)
       .map((state) => hashFrame(frameOf(state))),
+  };
+  if (requires === 'queue')
+    return {
+      schema: 'scene-demo-outcome-v2',
+      ...sample,
+      errands: visits(states, false),
+      waits: visits(states, true),
+      firstRoute: states.find(followsDetour)?.tick ?? null,
+    };
+  return {
+    schema: 'scene-demo-outcome-v1',
+    ...sample,
     criticalHits: contacts('hit'),
     downs: contacts('down'),
     firstRoute: states.find(followsDetour)?.tick ?? null,
@@ -284,23 +316,75 @@ function demoOutcome(id: string) {
   };
 }
 
-describe.each(['numbers', 'gauntlet'])('the %s demo bundled on the shelf', (id) => {
+describe.each(demos)('the $id demo bundled on the shelf', (demo) => {
+  const { id, requires } = demo;
   const name = `${id}-known-outcome.json`;
   if (process.env['WRITE_SCENE_FIXTURES'] === '1')
-    writeFileSync(resolve(fixtures, name), `${JSON.stringify(demoOutcome(id), null, 2)}\n`);
+    writeFileSync(resolve(fixtures, name), `${JSON.stringify(demoOutcome(demo), null, 2)}\n`);
   it('replays the shipped composition twice to the pinned frames and contacts', () => {
     const pinned = readFixture(name);
-    expect(demoOutcome(id)).toEqual(pinned);
-    expect(demoOutcome(id)).toEqual(pinned);
+    expect(demoOutcome(demo)).toEqual(pinned);
+    expect(demoOutcome(demo)).toEqual(pinned);
+    if (requires === 'queue') {
+      expect(pinned.errands.length).toBeGreaterThan(0);
+      expect(pinned.waits.length).toBeGreaterThan(0);
+      expect(pinned.firstRoute).toBeGreaterThan(0);
+      return;
+    }
     expect(pinned.criticalHits.length).toBeGreaterThan(0);
     expect(pinned.downs.length).toBeGreaterThan(0);
-    if (id === 'numbers') {
+    if (requires === 'seed') {
       expect(pinned.seed).not.toBe(readFixture('scene-numbers.json').seed);
     } else {
       expect(pinned.firstRoute).toBeGreaterThan(0);
       expect(pinned.firstWallMark).toBeGreaterThan(0);
     }
   });
+});
+
+it('lets every Camp traveller take a turn without stepping through a neighbour', () => {
+  const scene: SceneDefinition = readFixture('scene-camp.json');
+  const { composition } = readFixture('scene-camp.composition.json');
+  const states = runBranch({ ...scene, seed: composition.seed }, composition.steps, 3600);
+  const served = new Set<string>();
+  for (const state of states) {
+    for (const u of state.units) if (u.errand?.began === state.tick) served.add(u.id);
+  }
+  expect(served.size).toBe(scene.units.length);
+  expect(states.find((state) => frameOf(state).collisions.length)?.tick).toBeUndefined();
+  const stalledInLine = states.find((state) =>
+    state.units.some(
+      (unit) => unit.errand?.arrived != null && unit.errand.ended === null && unit.stallFrames > 0,
+    ),
+  );
+  expect(stalledInLine?.tick).toBeUndefined();
+});
+
+it('parts inside ten seconds when Camp switches from Simple selection to Overall utility', () => {
+  const scene: SceneDefinition = readFixture('scene-camp.json');
+  const { composition } = readFixture('scene-camp.composition.json');
+  const change = {
+    at: 0,
+    toolId: 'aifg-a:350',
+    selection: scene.units.map((u) => u.id),
+    kind: 'mind.select',
+    params: { 'utility-power': 2 },
+  };
+  const branchA = { label: 'simple', steps: composition.steps };
+  const branchB = { label: 'utility', steps: [...branchA.steps, change] };
+  const start = startRun({ ...scene, seed: composition.seed }, branchB.steps);
+  const { trial } = runTrial({
+    id: 'camp',
+    start,
+    branchA,
+    branchB,
+    frames: 600,
+    sampleEvery: 10,
+    focus: [],
+  });
+  expect(trial.firstDivergenceFrame).toBeGreaterThan(0);
+  expect(trial.firstDivergenceFrame).toBeLessThan(600);
+  expect(trial.metrics.discontentment.a).not.toEqual(trial.metrics.discontentment.b);
 });
 
 // How far inside a wall or an obstacle the deepest unit stands; zero or less means none is.

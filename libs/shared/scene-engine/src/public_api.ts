@@ -19,6 +19,7 @@ export {
   isFieldKind,
   isInterpretedKind,
   isSafeStep,
+  resolveShapeNumbers,
   leastValueOf,
   nextShapeNumber,
   objectiveKind,
@@ -26,6 +27,8 @@ export {
   readsParam,
   refusalOf,
 } from './lib/interpreter';
+export { defaultPress, defaultRates, discontentment, lineAt, needs, stageOf } from './lib/mind';
+export { propKinds, uses } from './lib/props';
 export { measure, metricNames } from './lib/metrics';
 export { impactFrames, unmarkedTarget } from './lib/projectiles';
 export { routesOf } from './lib/path-following';
@@ -38,7 +41,14 @@ export {
   travelWeightParams,
 } from './lib/pathfinding';
 export { assignmentOf, squadOf, unitsFollowingNothing } from './lib/queries';
-export { advanceRun, applyDueSteps, applyToRun, type SceneRun, startRun } from './lib/run';
+export {
+  advanceRun,
+  applyDueSteps,
+  applyToRun,
+  type SceneRun,
+  startRun,
+  visibleRun,
+} from './lib/run';
 export {
   advance,
   createSimulation,
@@ -66,6 +76,13 @@ export {
 export { runBranch, runTrial, type TrialOutcome } from './lib/trial';
 export type {
   BulletState,
+  Errand,
+  Need,
+  Levels,
+  Mind,
+  Prop,
+  PropKind,
+  Rule,
   Composition,
   CompositionStep,
   FormationPattern,

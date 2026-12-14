@@ -46,6 +46,17 @@ export interface Obstacle {
   readonly radius: number;
 }
 
+export type Need = 'food' | 'rest' | 'company' | 'fun';
+export type PropKind = 'cookfire' | 'bunk' | 'bench' | 'dartboard';
+
+export interface Prop {
+  readonly kind: PropKind;
+  readonly position: Vec2;
+  readonly shape: number;
+  readonly places: number;
+  readonly useSeconds: number;
+}
+
 /** What stands on the field, and the size of the cells its tile graph divides it into. */
 export interface SceneGeometry {
   readonly walls: readonly Wall[];
@@ -164,7 +175,34 @@ export interface UnitRoute {
   readonly plannedAt: number;
 }
 
+export type Levels = Readonly<Record<Need, number>>;
+export type Rule = 'simple' | 'utility' | 'timing';
+
+export interface Mind {
+  readonly levels: Levels;
+  readonly rates: Levels;
+  readonly press: number;
+  readonly rule: Rule;
+  readonly power: number;
+  readonly timeWeight: number;
+  readonly retryAt: number;
+}
+
+export interface Errand {
+  /** Keep the original prop through the journey home, even if the field changes. */
+  readonly prop: Prop;
+  readonly need: Need;
+  readonly rule: Rule;
+  readonly started: number;
+  readonly arrived: number | null;
+  readonly began: number | null;
+  readonly ended: number | null;
+}
+
 export interface UnitState {
+  readonly errand: Errand | null;
+  readonly mind: Mind | null;
+  readonly mindSeed: number;
   readonly id: UnitId;
   readonly unitClass: string;
   readonly position: Vec2;
@@ -287,12 +325,14 @@ export interface ObjectiveState {
 }
 
 export interface SimulationState {
+  readonly reconsider: boolean;
   readonly definition: SceneDefinition;
   readonly tick: number;
   readonly units: readonly UnitState[];
   readonly objective: ObjectiveState | null;
   readonly formations: readonly SceneFormation[];
   readonly geometry: SceneGeometry;
+  readonly props: readonly Prop[];
   readonly events: readonly SceneEvent[];
   readonly bullets: readonly BulletState[];
   readonly impacts: readonly Impact[];
@@ -302,6 +342,9 @@ export type UnitActivity =
   'idle' | 'moving' | 'arrived' | 'stalled' | 'formed' | 'blocked' | 'down';
 
 export interface UnitFrame {
+  readonly errand: Errand | null;
+  readonly needs: Levels | null;
+  readonly press: number | null;
   readonly id: UnitId;
   readonly position: Vec2;
   readonly velocity: Vec2;
@@ -343,6 +386,7 @@ export interface SceneFrame {
   readonly collisions: readonly Vec2[];
   readonly objective: Vec2 | null;
   readonly geometry: SceneGeometry;
+  readonly props: readonly Prop[];
   readonly routes: readonly RouteFrame[];
   readonly rays: readonly RayFrame[];
   readonly events: readonly SceneEvent[];
@@ -351,6 +395,7 @@ export interface SceneFrame {
 }
 
 export interface SceneMetrics {
+  readonly discontentment: number | null;
   readonly cohesionRadius: number;
   readonly collisions: number;
   readonly headingVariance: number;

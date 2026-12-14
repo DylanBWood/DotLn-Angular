@@ -1,0 +1,221 @@
+{
+  "schema": "scene-demo-outcome-v2",
+  "sceneId": "camp",
+  "seed": 15,
+  "stepsSha256": "420aa2d29f0d6f2641c2ef11a8f7860de8e1d7819651ff36805893bd84ee88f6",
+  "frames": 600,
+  "sampleEvery": 10,
+  "hashes": [
+    "3aaa7b3466ee7fee",
+    "7591f5805d17d87a",
+    "ffebdd68a94d7582",
+    "fe0ceecbfa10ad41",
+    "3445d160807eab12",
+    "e66c17f29b379a90",
+    "1797b5f6f745b2ec",
+    "dc666bff22a91bb5",
+    "503fd493af3e662d",
+    "11b4dee65b977744",
+    "5f5794dd7081d067",
+    "f1afbd29b64d1627",
+    "26b0046654941914",
+    "b945031c0e2e68ae",
+    "9808789b80aae781",
+    "d8932600bf799b26",
+    "b5116cdaf3f5dd80",
+    "9c8497b376ec1dc9",
+    "44773f1c4858dc36",
+    "6636a5a8391de2fe",
+    "7515d7f12d79316f",
+    "e5fe3eadad912fcb",
+    "f0d68705bbefba67",
+    "73ddaa4ac6716718",
+    "a699f1c22cf4b6f8",
+    "bcb4def2bf5d3104",
+    "5f0a1e2a6845c3a8",
+    "eaee0215d26aeac3",
+    "d1929070f071d562",
+    "6c09f252d024d588",
+    "d0d8633578a581d3",
+    "cf5596d91c43f49f",
+    "c06429aff2f52295",
+    "9c407117eb9c4331",
+    "4129dbcfc5f298ad",
+    "f529fa3594086547",
+    "b36a2d3131ee934b",
+    "334406d3405a6185",
+    "755236ab9c99f279",
+    "3f3b8e62c5be6654",
+    "3c91d84bc0b6a8f1",
+    "071a41519ae497eb",
+    "6d1f59b6c94f4140",
+    "0cf883088d35557a",
+    "c8b614ccf5188266",
+    "13101f0070470f02",
+    "5133822fea6c9389",
+    "1b3cf81c1d193ab2",
+    "db8e82271cbb3a1d",
+    "ea3120475aad9491",
+    "1db13408320ca622",
+    "aa36713f5cb22975",
+    "3a1a6e666a3d1bdc",
+    "b162fc658c75573f",
+    "867ecddad0441938",
+    "67451b54cbb6823e",
+    "65071f8b13962f41",
+    "c1b49a305d9b3722",
+    "512a62a2881c59ac",
+    "e7b2498cd8de8726",
+    "88fd6c822e532bdc"
+  ],
+  "errands": [
+    {
+      "tick": 21,
+      "unitId": "unit-02",
+      "shape": 6
+    },
+    {
+      "tick": 33,
+      "unitId": "unit-01",
+      "shape": 2
+    },
+    {
+      "tick": 37,
+      "unitId": "unit-08",
+      "shape": 2
+    },
+    {
+      "tick": 38,
+      "unitId": "unit-10",
+      "shape": 2
+    },
+    {
+      "tick": 42,
+      "unitId": "unit-05",
+      "shape": 5
+    },
+    {
+      "tick": 52,
+      "unitId": "unit-04",
+      "shape": 5
+    },
+    {
+      "tick": 57,
+      "unitId": "unit-06",
+      "shape": 5
+    },
+    {
+      "tick": 67,
+      "unitId": "unit-07",
+      "shape": 2
+    },
+    {
+      "tick": 135,
+      "unitId": "unit-11",
+      "shape": 2
+    },
+    {
+      "tick": 137,
+      "unitId": "unit-12",
+      "shape": 3
+    },
+    {
+      "tick": 181,
+      "unitId": "unit-09",
+      "shape": 4
+    },
+    {
+      "tick": 240,
+      "unitId": "unit-03",
+      "shape": 2
+    },
+    {
+      "tick": 279,
+      "unitId": "unit-08",
+      "shape": 4
+    },
+    {
+      "tick": 282,
+      "unitId": "unit-07",
+      "shape": 3
+    },
+    {
+      "tick": 283,
+      "unitId": "unit-10",
+      "shape": 6
+    },
+    {
+      "tick": 300,
+      "unitId": "unit-02",
+      "shape": 2
+    },
+    {
+      "tick": 375,
+      "unitId": "unit-06",
+      "shape": 4
+    },
+    {
+      "tick": 377,
+      "unitId": "unit-05",
+      "shape": 2
+    },
+    {
+      "tick": 399,
+      "unitId": "unit-04",
+      "shape": 2
+    },
+    {
+      "tick": 459,
+      "unitId": "unit-01",
+      "shape": 5
+    },
+    {
+      "tick": 462,
+      "unitId": "unit-11",
+      "shape": 5
+    },
+    {
+      "tick": 527,
+      "unitId": "unit-03",
+      "shape": 3
+    },
+    {
+      "tick": 552,
+      "unitId": "unit-10",
+      "shape": 3
+    }
+  ],
+  "waits": [
+    {
+      "tick": 126,
+      "unitId": "unit-01",
+      "shape": 2
+    },
+    {
+      "tick": 199,
+      "unitId": "unit-11",
+      "shape": 2
+    },
+    {
+      "tick": 410,
+      "unitId": "unit-02",
+      "shape": 2
+    },
+    {
+      "tick": 482,
+      "unitId": "unit-05",
+      "shape": 2
+    },
+    {
+      "tick": 486,
+      "unitId": "unit-08",
+      "shape": 4
+    },
+    {
+      "tick": 579,
+      "unitId": "unit-07",
+      "shape": 3
+    }
+  ],
+  "firstRoute": 137
+}

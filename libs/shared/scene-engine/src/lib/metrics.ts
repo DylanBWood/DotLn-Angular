@@ -1,4 +1,5 @@
 import { memberMean, slotPosition } from './formation';
+import { discontentment } from './mind';
 import { remainingLength } from './path-following';
 import { touchingPairs } from './queries';
 import { frameSeconds, stallThreshold } from './simulation';
@@ -28,6 +29,7 @@ export const metricNames: readonly MetricName[] = [
   'hits',
   'accuracy',
   'downUnits',
+  'discontentment',
 ];
 
 // A focus naming nobody in the scene, as an imported step can, reads as the whole scene.
@@ -62,6 +64,7 @@ export function measure(state: SimulationState, focus: readonly UnitId[] = []): 
   const centre = centroid(units.map((unit) => unit.position));
   const { objective } = state;
   const formation = formationFor(state, focusSet);
+  const scores = units.flatMap((unit) => (unit.mind ? [discontentment(unit.mind.levels)] : []));
   const shots = units.reduce((total, unit) => total + unit.shots, 0);
   const hits = units.reduce((total, unit) => total + unit.scored, 0);
   return {
@@ -85,6 +88,9 @@ export function measure(state: SimulationState, focus: readonly UnitId[] = []): 
     pathLength: meanRouteLength(units),
     replans: units.reduce((sum, unit) => sum + (unit.route?.replans ?? 0), 0),
     blockedUnits: units.filter((unit) => unit.route?.status === 'blocked').length,
+    discontentment: scores.length
+      ? scores.reduce((sum, score) => sum + score, 0) / scores.length
+      : null,
     shots,
     hits,
     accuracy: shots > 0 ? hits / shots : null,

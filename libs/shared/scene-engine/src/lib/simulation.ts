@@ -1,14 +1,29 @@
 import { blend, type WeightedSteering } from './blending';
 import { recentEvents } from './events';
 import { advanceFormation, type FormationPlace, placeOf, slotPosition } from './formation';
-import { emptyGeometry, hasShapes, stopAtGeometry } from './geometry';
+import { clearMove, emptyGeometry, hasShapes, nearestOnSegment, stopAtGeometry } from './geometry';
 import {
+  advanceMinds,
+  atDestination,
+  behindQueue,
+  crowdReach,
+  hasWork,
+  stallThreshold,
+} from './mind';
+import {
+  destinationOf,
   followTarget,
+  isBlocked,
+  isDriven,
+  leads,
   lostWay,
+  objectiveDrivers,
   passWaypoints,
   planUnit,
   routeAhead,
+  settingsFor,
   towardAim,
+  weightsOf,
 } from './path-following';
 import { advanceProjectiles, inReach, launcherDefaults } from './projectiles';
 import { touchingPairs } from './queries';
@@ -67,7 +82,7 @@ export const stillSpeed = 0.05;
 // Below this speed a unit is snapped to exact rest, so a settled scene stops changing.
 const restSpeed = 0.01;
 /** Frames a unit must stand still short of its goal before it counts as stalled. */
-export const stallThreshold = 30;
+export { stallThreshold };
 // How far inside the field's edge a free-moving unit starts to turn back.
 const fieldMargin = 8;
 // Velocity matching needs motion to match, so a unit given it marches at this share of its
@@ -83,9 +98,6 @@ const formationTargetRadius = 1;
 const arrivalSpeed = 0.5;
 // A unit coasting to a stop comes to rest a hair short of an exact radius, even one of nothing.
 const reachedSlack = 0.05;
-// A crowd of units this share of a spacing apart, times the root of their number, is about as far
-// as one spreads round a point: packed tight they fill 0.53 of that, and a crowd is looser.
-const crowdShare = 0.8;
 // How long a unit that has planned again reads as replanning, so the text layer can say so.
 const replanningFrames = 30;
 // A push of this share of a unit's maximum acceleration is taken to carry the unit wholly. Measured
@@ -121,6 +133,8 @@ export function createSimulation(definition: SceneDefinition): SimulationState {
     objective: null,
     formations: [],
     geometry: emptyGeometry,
+    props: [],
+    reconsider: false,
     bullets: [],
     impacts: [],
     events: [],
@@ -135,6 +149,9 @@ export function createSimulation(definition: SceneDefinition): SimulationState {
       radius: unit.radius,
       behaviour: idleBehaviour,
       wanderAngle: 0,
+      mind: null,
+      errand: null,
+      mindSeed: (definition.seed ^ Math.imul(index + 1, 0xc2b2ae35)) | 0,
       wanderSeed: (definition.seed + Math.imul(index + 1, 0x9e3779b1)) | 0,
       critSeed: (definition.seed ^ Math.imul(index + 1, 0x85ebca6b)) | 0,
       maxHealth: unit.maxHealth ?? defaultHealth,
@@ -176,33 +193,6 @@ function readGroup(context: FrameContext, group: readonly UnitId[]): GroupReadin
   return reading;
 }
 
-const steersForObjective = ({ seek = 0, arrive = 0 }: UnitBehaviour['weights']) =>
-  seek > 0 || arrive > 0;
-
-const leads = (unit: UnitState, state: SimulationState) =>
-  state.formations.some(({ leader }) => leader === unit.id);
-
-// A formation's leader that nothing is steering for the objective heads there, whenever one is
-// set, so the formation has a lead. It lasts only as long as the unit leads, so nothing is left
-// behind, and a weight set to nothing is an order to stay. A unit given a path tool heads there
-// too, along its route.
-function weightsOf(unit: UnitState, state: SimulationState) {
-  const { weights, path } = unit.behaviour;
-  const unordered = weights.seek === undefined && weights.arrive === undefined;
-  return unordered && (path !== null || leads(unit, state)) ? { ...weights, arrive: 1 } : weights;
-}
-
-const isBlocked = (unit: UnitState) => unit.route?.status === 'blocked';
-
-// Priority steering's seek group falls back on the objective when the unit has no steering of
-// its own, so such a unit is heading for the objective too.
-function isDriven(unit: UnitState, state: SimulationState) {
-  const weights = weightsOf(unit, state);
-  const fallsBack =
-    Object.keys(weights).length === 0 && unit.behaviour.priority?.order.includes('seek') === true;
-  return steersForObjective(weights) || fallsBack;
-}
-
 const wandering = (unit: UnitState) =>
   (unit.behaviour.weights.wander ?? 0) > 0 ||
   (unit.behaviour.priority?.order.includes('wander') ?? false);
@@ -216,9 +206,11 @@ const separationOf = (unit: UnitState, state: SimulationState) =>
 // Seek and arrive head for the objective, or, for a unit following a route, for its aim along
 // the route: on the way they come at it as fast as the next turn allows, and at the route's end
 // each does what it does.
-function towardObjective(term: 'seek' | 'arrive', unit: UnitState, objective: Vec2 | null) {
+function towardObjective(term: 'seek' | 'arrive', unit: UnitState, state: SimulationState) {
+  const objective = destinationOf(unit, state);
   if (objective === null) return zero;
-  const { path, tuning } = unit.behaviour;
+  const { tuning } = unit.behaviour;
+  const path = settingsFor(unit, state);
   const target = path === null || unit.route === null ? null : followTarget(unit, unit.route, path);
   if (target !== null && !target.last) return towardAim(unit, target, tuning.timeToTarget);
   const point = target?.point ?? objective;
@@ -237,7 +229,7 @@ function termOutput(
   switch (term) {
     case 'seek':
     case 'arrive':
-      return towardObjective(term, unit, objective);
+      return towardObjective(term, unit, state);
     case 'flee':
       return objective === null ? zero : flee(unit, objective);
     case 'separation':
@@ -285,13 +277,15 @@ function ownSteering(unit: UnitState, index: number, context: FrameContext): Vec
   const place = placeOf(state.formations, unit.id);
   if (place) return memberSteering(unit, index, place, state.units);
 
-  const weights = weightsOf(unit, state);
+  const carried = weightsOf(unit, state);
+  const weights = unit.errand ? { ...carried, seek: 0, arrive: 1 } : carried;
   const terms: WeightedSteering[] = (Object.keys(weights) as SteeringTerm[]).map((term) => ({
     weight: weights[term] ?? 0,
     acceleration: termOutput(term, unit, index, context),
   }));
   const cruising =
-    (weights.velocityMatch ?? 0) > 0 && !(isDriven(unit, state) && state.objective !== null);
+    (weights.velocityMatch ?? 0) > 0 &&
+    !((unit.errand || isDriven(unit, state)) && destinationOf(unit, state) !== null);
   if (cruising) {
     const cruise = scale(unit.heading, unit.maxSpeed * cruiseShare);
     terms.push({ weight: 1, acceleration: matchVelocity(unit, cruise, cruiseTime) });
@@ -309,8 +303,11 @@ interface GroupOutput {
 function seekGroupOutput(unit: UnitState, index: number, context: FrameContext): Vec2 {
   const { state } = context;
   const own = ownSteering(unit, index, context);
-  if (length(own) > 0 || state.objective === null) return own;
-  return arrive(unit, state.objective.position, unit.behaviour.tuning);
+  const destination = destinationOf(unit, state);
+  if (length(own) > 0 || destination === null || unit.errand) return own;
+  return unit.mind
+    ? towardObjective('arrive', unit, state)
+    : arrive(unit, destination, unit.behaviour.tuning);
 }
 
 /**
@@ -348,9 +345,10 @@ function underSeparation(
   epsilon: number,
 ) {
   const { state } = context;
-  const own = unit.behaviour.priority?.order.includes('seek')
-    ? seekGroupOutput(withoutCarriedSpeed(unit, push), index, context)
-    : zero;
+  const own =
+    unit.errand || unit.behaviour.priority?.order.includes('seek')
+      ? seekGroupOutput(withoutCarriedSpeed(unit, push), index, context)
+      : zero;
   const crowd = neighbourForces(unit, index, state.units, separationOf(unit, state));
   const claimed = epsilon > 0 ? Math.min(1, length(push) / epsilon - 1) : 1;
   return add(own, scale(crowd, claimed));
@@ -398,14 +396,15 @@ function priorityOutput(
 // so it goes on as it was composed once the field gives it a way. For any other unit, the first
 // group in the order that claims it steers it; the groups after are not asked.
 function steeringOf(unit: UnitState, index: number, context: FrameContext): Vec2 {
-  if (unit.down || isBlocked(unit)) return zero;
+  if (unit.down || isBlocked(unit) || (unit.errand?.arrived != null && unit.errand.ended === null))
+    return zero;
   const { priority } = unit.behaviour;
   if (priority === null) return ownSteering(unit, index, context);
   for (const group of priority.order) {
     const output = priorityOutput(group, unit, index, context, priority.epsilon);
     if (output.active) return clipLength(output.acceleration, unit.maxAcceleration);
   }
-  return zero;
+  return unit.errand ? ownSteering(unit, index, context) : zero;
 }
 
 // A unit nothing is steering brakes to a stop: left alone it would coast into the field's edge.
@@ -440,14 +439,20 @@ function goalOf(unit: UnitState, state: SimulationState): Goal | null {
   const place = placeOf(state.formations, unit.id);
   if (place)
     return { position: slotPosition(place.formation, place.slot), radius: slotReachedRadius };
-  if (isDriven(unit, state) && state.objective !== null)
-    return { position: state.objective.position, radius: unit.behaviour.tuning.targetRadius };
+  const position = destinationOf(unit, state);
+  if ((unit.errand || isDriven(unit, state)) && position !== null)
+    return { position, radius: unit.behaviour.tuning.targetRadius };
   return null;
 }
 
 function goalReached(unit: UnitState, state: SimulationState) {
   const goal = goalOf(unit, state);
   if (goal === null) return false;
+  if (unit.errand) {
+    // The line can shrink around someone who already arrived. Their place still holds.
+    if (unit.errand.arrived !== null && unit.errand.ended === null) return true;
+    return atDestination(unit, state);
+  }
   if (state.objective?.arrivedAt != null && placeOf(state.formations, unit.id) === null)
     return true;
   return distance(unit.position, goal.position) <= goal.radius + reachedSlack;
@@ -475,6 +480,7 @@ interface Moved {
 }
 
 function integrate(unit: UnitState, acceleration: Vec2, state: SimulationState): Moved {
+  if (behindQueue(unit, state)) return { unit: { ...unit, velocity: zero }, stopped: false };
   const { field } = state.definition;
   const moved = clipLength(add(unit.velocity, scale(acceleration, frameSeconds)), unit.maxSpeed);
   const wanted = add(unit.position, scale(moved, frameSeconds));
@@ -494,6 +500,53 @@ function integrate(unit: UnitState, acceleration: Vec2, state: SimulationState):
   return { unit: { ...unit, position, velocity, heading }, stopped: met.stopped };
 }
 
+// Each traveller reserves one clear step, in roster order. Check the whole relative
+// motion so fast walkers cannot cross between samples. A later traveller has yet to
+// commit, so leave its starting position free. Nobody has to move to let a walker by.
+function passNeighbours(state: SimulationState, moves: Moved[]) {
+  const walking = state.units.map(
+    ({ errand }) => errand !== null && (errand.arrived === null || errand.ended !== null),
+  );
+  for (const [index, unit] of state.units.entries()) {
+    if (!walking[index]) continue;
+    const move = moves[index];
+    const { velocity } = move.unit;
+    const speed = length(velocity);
+    if (!speed) continue;
+    const obstacle = (to: Vec2) =>
+      state.units.find((other, j) => {
+        if (j === index || other.down) return false;
+        const offset = subtract(other.position, unit.position);
+        const reach = unit.radius + other.radius;
+        const end = walking[j] && j > index ? other.position : moves[j].unit.position;
+        if (length(offset) > reach + frameSeconds * (unit.maxSpeed + other.maxSpeed)) return false;
+        const gap = nearestOnSegment(zero, offset, subtract(end, to));
+        // If a scene starts with touching pieces, let them separate.
+        return length(gap) < Math.min(reach, length(offset)) - 1e-10;
+      });
+    const body = obstacle(move.unit.position);
+    if (!body) continue;
+    const normal = normalize(subtract(body.position, unit.position));
+    const tangent = { x: -normal.y, y: normal.x };
+    const side = dot(tangent, velocity) < 0 ? -1 : 1;
+    let next = { ...unit, velocity: zero };
+    for (const direction of [side, -side]) {
+      const slide = scale(tangent, direction * speed);
+      const position = add(unit.position, scale(slide, frameSeconds));
+      const inside = insideField(position, unit.radius, state.definition.field);
+      if (
+        distance(position, inside) > 0 ||
+        obstacle(position) ||
+        !clearMove(state.geometry, unit.position, position, unit.radius)
+      )
+        continue;
+      next = { ...unit, position, velocity: slide, heading: normalize(slide) };
+      break;
+    }
+    moves[index] = { unit: next, stopped: true };
+  }
+}
+
 // A following unit moves its aim on along its route, and one the geometry has stopped off its way
 // plans again from where it stands.
 function followOn(moved: Moved, state: SimulationState): UnitState {
@@ -511,18 +564,7 @@ function turnWander(unit: UnitState): UnitState {
   };
 }
 
-/**
- * The units whose run the stopwatch times: those steering for the objective themselves, and the
- * members of a two-level formation, whose anchor goes there. A fixed formation's followers only
- * copy their leader, whatever steering they carried in.
- */
-export function objectiveDrivers(state: SimulationState): readonly UnitState[] {
-  return state.units.filter((unit) => {
-    if (unit.down || isBlocked(unit)) return false;
-    const place = placeOf(state.formations, unit.id);
-    return place === null ? isDriven(unit, state) : place.formation.kind === 'two-level';
-  });
-}
+export { objectiveDrivers };
 
 // Seek has no brake and a wanderer never settles, so neither has to slow to have arrived. A
 // formation's members brake at their slots, whatever steering they carried in.
@@ -530,9 +572,6 @@ function brakes(unit: UnitState, state: SimulationState) {
   const { seek = 0, wander = 0 } = unit.behaviour.weights;
   return placeOf(state.formations, unit.id) !== null || (seek === 0 && wander === 0);
 }
-
-const crowdReach = ({ behaviour: { tuning } }: UnitState, crowd: number) =>
-  tuning.targetRadius + crowdShare * tuning.separationThreshold * Math.sqrt(crowd);
 
 const slowed = (units: readonly UnitState[]) =>
   units.every((unit) => length(unit.velocity) < arrivalSpeed);
@@ -589,7 +628,7 @@ function settleObjective(state: SimulationState): ObjectiveState | null {
   return { ...objective, slowSince, arrivedAt: crossed || stopped ? state.tick : null };
 }
 
-/** Moves the scene one fixed step. A unit reads the frame before, so unit order cannot matter. */
+/** Choices see earlier reservations. Steering reads a single shared pose for the whole tick. */
 export function advance(previous: SimulationState): SimulationState {
   const next = advanceMovement(advanceProjectiles(previous, frameSeconds, advanceMovement));
   const events = recentEvents(next.events, next.tick);
@@ -597,11 +636,13 @@ export function advance(previous: SimulationState): SimulationState {
 }
 
 /** One frame of board choreography, also used to record the poses for a shot animation. */
-export function advanceMovement(state: SimulationState): SimulationState {
+export function advanceMovement(previous: SimulationState): SimulationState {
+  const state = advanceMinds(previous, frameSeconds);
   const turned = state.units.map(turnWander);
   const steering = { ...state, units: turned };
   const accelerations = accelerationsOf(steering);
   const moved = turned.map((unit, index) => integrate(unit, accelerations[index], state));
+  if (turned.some((unit) => unit.errand)) passNeighbours(steering, moved);
   const placed = { ...state, tick: state.tick + 1, units: moved.map((step) => step.unit) };
   const units = moved.map((step) => followOn(step, placed));
   const formations = state.formations.map((formation) =>
@@ -622,6 +663,7 @@ export function advanceMovement(state: SimulationState): SimulationState {
 /** True when no unit is moving and nothing would start one moving, a marching anchor included. */
 export function isAtRest(state: SimulationState) {
   if (
+    state.units.some(hasWork) ||
     state.bullets.length ||
     state.impacts.length ||
     state.units.some((unit) => inReach(unit, state))
@@ -630,6 +672,7 @@ export function isAtRest(state: SimulationState) {
   if (state.units.some((unit) => length(unit.velocity) > 0)) return false;
   const next = advance(state);
   return (
+    !next.units.some(hasWork) &&
     next.units.every((unit) => length(unit.velocity) === 0) &&
     next.formations.every(
       ({ anchor }, index) =>
@@ -686,6 +729,9 @@ export function frameOf(state: SimulationState): SceneFrame {
       heading: unit.heading,
       radius: unit.radius,
       activity: activityOf(unit, state),
+      errand: unit.errand,
+      needs: unit.mind?.levels ?? null,
+      press: unit.mind?.press ?? null,
       hits: unit.hits,
       health: unit.health,
       maxHealth: unit.maxHealth,
@@ -699,6 +745,7 @@ export function frameOf(state: SimulationState): SceneFrame {
     collisions: touchingPairs(state.units).map(([a, b]) => midpoint(a.position, b.position)),
     objective: state.objective?.position ?? null,
     geometry: state.geometry,
+    props: state.props,
     routes: state.units.flatMap((unit) => routeFrame(unit, state)),
     rays: state.units.flatMap((unit) => rayFrames(unit, state)),
     bullets: state.bullets,

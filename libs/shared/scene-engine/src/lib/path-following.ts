@@ -1,10 +1,12 @@
-import { clearMove, nearestOnSegment } from './geometry';
+import { placeOf } from './formation';
+import { clearMove, hasShapes, nearestOnSegment } from './geometry';
 import { planRoute } from './pathfinding';
 import { matchVelocity, type SteeringBody } from './steering';
 import type {
   PathSettings,
   RouteReading,
   SimulationState,
+  UnitBehaviour,
   UnitId,
   UnitRoute,
   UnitState,
@@ -22,14 +24,68 @@ export const defaultPathSettings: PathSettings = {
   costs: {},
 };
 
+const steersForObjective = ({ seek = 0, arrive = 0 }: UnitBehaviour['weights']) =>
+  seek > 0 || arrive > 0;
+
+export const leads = (unit: UnitState, state: SimulationState) =>
+  state.formations.some(({ leader }) => leader === unit.id);
+
+// A formation's leader that nothing is steering for the objective heads there, whenever one is
+// set, so the formation has a lead. It lasts only as long as the unit leads, so nothing is left
+// behind, and a weight set to nothing is an order to stay. A unit given a path tool heads there
+// too, along its route.
+export function weightsOf(unit: UnitState, state: SimulationState) {
+  const { weights, path } = unit.behaviour;
+  const unordered = weights.seek === undefined && weights.arrive === undefined;
+  return unordered && (path !== null || leads(unit, state)) ? { ...weights, arrive: 1 } : weights;
+}
+
+export const isBlocked = (unit: UnitState) => unit.route?.status === 'blocked';
+
+// Priority steering's seek group falls back on the objective when the unit has no steering of
+// its own, so such a unit is heading for the objective too.
+export function isDriven(unit: UnitState, state: SimulationState) {
+  const weights = weightsOf(unit, state);
+  const fallsBack =
+    Object.keys(weights).length === 0 && unit.behaviour.priority?.order.includes('seek') === true;
+  return steersForObjective(weights) || fallsBack;
+}
+
+/**
+ * The units whose run the stopwatch times: those steering for the objective themselves, and the
+ * members of a two-level formation, whose anchor goes there. A fixed formation's followers only
+ * copy their leader, whatever steering they carried in.
+ */
+export function objectiveDrivers(state: SimulationState): readonly UnitState[] {
+  return state.units.filter((unit) => {
+    if (unit.down || isBlocked(unit)) return false;
+    // A blocked driver can visit a local prop. A fresh driver can also restart
+    // the clock while another is returning. Only an order calls them back into the group.
+    if (state.objective?.arrivedAt === null && unit.errand) return false;
+    const place = placeOf(state.formations, unit.id);
+    return place === null ? isDriven(unit, state) : place.formation.kind === 'two-level';
+  });
+}
+
+export const destinationOf = (unit: UnitState, state: SimulationState) =>
+  unit.errand && unit.errand.ended === null
+    ? unit.errand.prop.position
+    : (state.objective?.position ?? null);
+
+export function settingsFor(unit: UnitState, state: SimulationState) {
+  if (unit.behaviour.path) return unit.behaviour.path;
+  if (!unit.mind || !hasShapes(state.geometry) || placeOf(state.formations, unit.id)) return null;
+  return unit.errand || isDriven(unit, state) ? defaultPathSettings : null;
+}
+
 /**
  * Plans a route for a unit given a path tool, from where it stands to the objective. A plan made
  * while the unit already had one, after a field or objective step or when the geometry stopped
  * it, counts as planning again; a unit with nothing to head for keeps no route.
  */
 export function planUnit(unit: UnitState, state: SimulationState, again: boolean): UnitState {
-  const settings = unit.behaviour.path;
-  const objective = state.objective?.position ?? null;
+  const settings = settingsFor(unit, state);
+  const objective = destinationOf(unit, state);
   if (settings === null || objective === null)
     return unit.route === null ? unit : { ...unit, route: null };
   const planned = planRoute(
@@ -57,7 +113,7 @@ export function planUnit(unit: UnitState, state: SimulationState, again: boolean
 export const replanAll = (state: SimulationState): SimulationState => ({
   ...state,
   units: state.units.map((unit) =>
-    unit.behaviour.path === null ? unit : planUnit(unit, state, true),
+    unit.route === null && !settingsFor(unit, state) ? unit : planUnit(unit, state, true),
   ),
 });
 
@@ -129,7 +185,7 @@ export function towardAim(body: SteeringBody, target: FollowTarget, timeToTarget
  */
 export function passWaypoints(unit: UnitState, state: SimulationState): UnitState {
   const { route } = unit;
-  const settings = unit.behaviour.path;
+  const settings = settingsFor(unit, state);
   if (route === null || route.status !== 'following' || settings === null) return unit;
   const { waypoints } = route;
   const probe = probeOf(unit, settings);
