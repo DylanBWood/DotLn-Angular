@@ -635,3 +635,32 @@ for (const [width, height] of [
     ).toBe(true);
   });
 }
+
+test('a cookfire placed by hand in The Twenty draws eight minds and props can be added and removed by keyboard', async ({
+  page,
+}) => {
+  await arrived(page);
+  await stepFrames(page, 6);
+  await page.locator('[data-prop-tool]').selectOption('cookfire');
+  const at = await fieldPoint(page, 60, 40);
+  await page.mouse.click(at.x, at.y);
+  const fire = page.locator('[data-shape="1"]');
+  await expect(fire.locator('legend')).toContainText('Cookfire');
+  await expect(fire.locator('[data-value="x"]')).toHaveValue('60');
+  await fieldTool(page, 'select');
+  for (let i = 0; i < 8; i++) await units(page).nth(i).locator('input').click();
+  await tool(page, 'aifg-a:346').click();
+  await apply(page).click();
+  await stepFrames(page, 120);
+  await expect(page.locator('[data-needs]')).toHaveCount(8);
+  await page.locator('[data-add="bench"]').press('Enter');
+  const bench = page.locator('[data-shape="2"]');
+  await expect(bench.locator('legend')).toContainText('Bench');
+  const places = bench.locator('[data-value="places"]');
+  await places.fill('2');
+  await places.press('Tab');
+  await expect(bench.locator('legend')).toContainText('of 2 in use');
+  await bench.locator('[data-remove]').press('Enter');
+  await expect(bench).toHaveCount(0);
+  await expect(fire).toBeVisible();
+});

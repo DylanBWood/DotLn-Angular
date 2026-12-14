@@ -31,6 +31,7 @@ const examples = [
   ['shell-sub-app-menu--with-tools', 'dotln-sub-app-menu'],
   ['scene-page--twenty', 'scene-page'],
   ['scene-page--numbers', 'scene-page'],
+  ['scene-page--camp', 'scene-page'],
   ['scene-page--reduced-motion', 'scene-page'],
   ['scene-page--chrome-column', 'scene-page'],
   ['machinery-arriving-page--default', 'machinery-arriving-page'],
@@ -54,6 +55,13 @@ const examples = [
   ['board-page--unavailable', 'board-page'],
   ['board-page--unsupported-version', 'dotln-unavailable'],
 ];
+
+test('the Camp story opens the twelve travellers and their props', async ({ page }) => {
+  await page.goto(story('scene-page--camp'));
+  await expect(page.locator('scene-demo-shelf summary')).toContainText('Camp');
+  await expect(page.locator('scene-unit-list [data-unit-id]')).toHaveCount(12);
+  await expect(page.locator('[data-shape="2"] legend')).toContainText('Cookfire');
+});
 
 test('the Numbers story opens the eight-piece demo', async ({ page }) => {
   await page.goto(story('scene-page--numbers'));

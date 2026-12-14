@@ -150,23 +150,32 @@ for (const [width, height, minimumFieldHeight] of [
   [2080, 1460, 300],
   [3840, 1620, 300],
 ]) {
-  test(`the field and open shelf fit all three scenes at ${width}px`, async ({ page }) => {
+  test(`the field and open shelf fit all four scenes at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    for (const [id, count] of [
-      ['the-twenty', 20],
-      ['numbers', 8],
-      ['gauntlet', 20],
-    ] as const) {
-      await page.goto(`/scene?scene=${id}`);
-      await expect(page.locator('[data-unit-id]')).toHaveCount(count);
-      await page.locator('scene-demo-shelf summary').click();
-      await page.locator('scene-layer-switches summary').click();
+    const checkFit = async () => {
       const field = await page.locator('scene-canvas canvas').boundingBox();
       expect(field?.height).toBeGreaterThan(minimumFieldHeight);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         width,
       );
-    }
+    };
+    const open = async (id: string, count: number) => {
+      await page.goto(`/scene?scene=${id}`);
+      await expect(page.locator('[data-unit-id]')).toHaveCount(count);
+      await page.locator('scene-demo-shelf summary').click();
+      await page.locator('scene-layer-switches summary').click();
+      await checkFit();
+    };
+    await open('the-twenty', 20);
+    await open('numbers', 8);
+    await open('gauntlet', 20);
+    await open('camp', 12);
+    await stepFrames(page, 215);
+    await expect(page.locator('[data-needs]')).toHaveCount(12);
+    await expect(page.locator('[data-stage="waiting"]').first()).toBeVisible();
+    await page.locator('[data-unit-id="unit-01"] input').click();
+    await expect(page.locator('[data-selected-needs] .level')).toHaveCount(4);
+    await checkFit();
   });
 }
 
@@ -183,4 +192,72 @@ test('the open demo controls and damage text meet the board accessibility thresh
   expect(
     result.violations.filter(({ impact }) => impact === 'serious' || impact === 'critical'),
   ).toEqual([]);
+});
+
+test('Camp opens from the shelf and URL with a queue, a text reading and independent layers', async ({
+  page,
+}) => {
+  await page.goto('/scene');
+  await chooseScene(page, 'Camp');
+  await stepFrames(page, 215);
+  await expect(page.locator('[data-needs]')).toHaveCount(12);
+  const first = page.locator('[data-unit-id="unit-01"]');
+  for (const level of ['Food 63', 'Rest 16', 'Company 39', 'Fun 22'])
+    await expect(first.locator('[data-needs]')).toContainText(level);
+  const trip = first.locator('[data-errand]');
+  await expect(trip).toHaveAttribute('data-stage', 'waiting');
+  for (const fact of [
+    'Place 1',
+    'Cookfire 2',
+    'food',
+    'Simple selection',
+    'most pressing',
+    'reach',
+  ])
+    await expect(trip).toContainText(fact);
+  const occupancy = page.locator('[data-shape="2"] legend');
+  await expect(occupancy).toContainText('3 of 3');
+  await expect(occupancy).toContainText('2 waiting');
+  await first.locator('input').click();
+  const readings = page.locator('[data-selected-needs]');
+  await expect(readings).toContainText('unit-01');
+  await expect(readings.locator('.level')).toHaveCount(4);
+  await expect(readings.locator('.reading').first()).toContainText('63');
+  await first.locator('input').click();
+  await expect(readings).toHaveCount(0);
+  const layers = page.locator('scene-layer-switches');
+  const draw = async () =>
+    page.locator('canvas').evaluate((node: HTMLCanvasElement) => node.toDataURL());
+  await layers.locator('summary').focus();
+  await page.keyboard.press('Enter');
+  const nextSwitch = async (name: string) => {
+    const box = layers.getByRole('checkbox', { name });
+    await page.keyboard.press('Tab');
+    await expect(box).toBeFocused();
+    await expect(box).toBeChecked();
+    return box;
+  };
+  await nextSwitch('Damage numbers');
+  await nextSwitch('Health bars');
+  const campLayers = ['Need marks', 'Errand lines', 'Characters instead of arrows'];
+  for (const name of campLayers) {
+    const box = await nextSwitch(name);
+    const before = await draw();
+    await page.keyboard.press('Space');
+    await expect(box).not.toBeChecked();
+    await expect.poll(async () => (await draw()) !== before).toBe(true);
+  }
+  await page.goto('/scene?scene=camp');
+  await expect(page.locator('scene-demo-shelf summary')).toContainText('Camp');
+  await layers.locator('summary').click();
+  for (const name of campLayers)
+    await expect(layers.getByRole('checkbox', { name })).not.toBeChecked();
+  await stepFrames(page, 215);
+  await expect(first.locator('[data-errand]')).toBeVisible();
+  const audit = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(audit.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
+    [],
+  );
 });
