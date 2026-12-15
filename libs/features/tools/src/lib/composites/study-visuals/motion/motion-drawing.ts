@@ -94,7 +94,7 @@ const trailOf = (
     .flatMap((frame) => frame.bodies.map(scale));
 
 /** Turns a moment of the model into the drawing's coordinates, all derived from the bounds. */
-export function motionDrawing(model: MotionModel, step: number, fontSize = 24): MotionDrawing {
+export function motionDrawing(model: MotionModel, step: number, fontSize?: number): MotionDrawing {
   const { minX, maxX, minY, maxY } = model.bounds;
   const scale = drawingWidth / (maxX - minX);
   const toDrawing = ({ x, y }: StudyPoint) => ({

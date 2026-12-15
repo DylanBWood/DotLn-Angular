@@ -3,15 +3,14 @@ import {
   Component,
   computed,
   input,
-  type OnDestroy,
   output,
-  signal,
   viewChild,
 } from '@angular/core';
 
 import { TPipe } from '@dotln-angular/i18n';
 
 import type { MotionModel, StudyMoment } from '../../../studies/study-model';
+import { ChartLabelSize } from '../../../wrappers/chart-label-size';
 import { StudyScrubber } from '../scrubber/scrubber';
 import { motionDrawing } from './motion-drawing';
 
@@ -24,13 +23,9 @@ import { motionDrawing } from './motion-drawing';
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './motion.html',
   styleUrl: './motion.scss',
-  imports: [TPipe, StudyScrubber],
+  imports: [TPipe, ChartLabelSize, StudyScrubber],
 })
-export class StudyMotion implements OnDestroy {
-  // Match chart-text's font breakpoint so placement reserves the room the glyphs use.
-  readonly #narrowScreen = globalThis.matchMedia?.('(max-width: 600px)');
-  readonly #fontSize = signal(this.#narrowScreen?.matches ? 24 : 15);
-  readonly #resize = () => this.#fontSize.set(this.#narrowScreen?.matches ? 24 : 15);
+export class StudyMotion {
   readonly model = input.required<MotionModel>();
   readonly step = input.required<number>();
   readonly textEquivalent = input.required<string>();
@@ -41,18 +36,13 @@ export class StudyMotion implements OnDestroy {
   readonly stepped = output<number>();
   readonly played = output<boolean>();
   readonly numbersToggled = output<boolean>();
-  readonly drawing = computed(() => motionDrawing(this.model(), this.step(), this.#fontSize()));
+  readonly drawing = computed(() =>
+    motionDrawing(this.model(), this.step(), this.labels()?.size()),
+  );
   readonly lastStep = computed(() => this.model().frames.length - 1);
   readonly seconds = computed(() => this.model().frames[this.step()].seconds.toFixed(1));
+  protected readonly labels = viewChild(ChartLabelSize);
   protected readonly scrubber = viewChild.required(StudyScrubber);
-
-  constructor() {
-    this.#narrowScreen?.addEventListener('change', this.#resize);
-  }
-
-  ngOnDestroy() {
-    this.#narrowScreen?.removeEventListener('change', this.#resize);
-  }
 
   focus() {
     this.scrubber().focus();
