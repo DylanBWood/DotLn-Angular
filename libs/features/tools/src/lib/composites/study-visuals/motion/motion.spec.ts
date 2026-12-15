@@ -31,6 +31,26 @@ it('draws the moment with its text equivalent as the drawing’s name and beside
   expect(element.querySelector('circle.body')).not.toBeNull();
 });
 
+it('places names at the SVG font size when the drawing is mounted on its own', () => {
+  TestBed.configureTestingModule({ providers: [...provideToolsTestKit().providers] });
+  const fixture = TestBed.createComponent(StudyMotion);
+  const element: HTMLElement = fixture.nativeElement;
+  const svg = element.querySelector('svg');
+  if (!svg) throw new Error('The drawing must have an SVG surface.');
+  svg.style.setProperty('--chart-label-size', '15px');
+  fixture.componentRef.setInput('model', {
+    bounds: motionFixture.bounds,
+    frames: [{ seconds: 0, values: {}, bodies: [{ id: 'scout', x: 50, y: 6.5, label: 'Scout' }] }],
+  });
+  fixture.componentRef.setInput('step', 0);
+  fixture.componentRef.setInput('textEquivalent', 'The scout is near the upper edge.');
+  fixture.detectChanges();
+  fixture.detectChanges();
+
+  // The body is at y = 39. The 15px name fits 16 units above it. The 24px fallback moves it below.
+  expect(svg.querySelector('text.label')?.getAttribute('y')).toBe('23');
+});
+
 it('moves only when it is told to, and asks for the next moment by its output', () => {
   const { fixture, element } = render();
   const stepped: number[] = [];

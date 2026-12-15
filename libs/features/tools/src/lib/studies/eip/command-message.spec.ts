@@ -106,7 +106,7 @@ it('returns each result as a message of its own, two of them for one request', (
   expect(heldAt(7, 'store')).toEqual(['b']);
   expect(hopsAt(8)).toEqual(['a on a-result']);
   expect(heldAt(8, 'store')).toEqual(['b', 'a']);
-  expect(stateAt(8, 'store')).toBe('For 7: 2 results');
+  expect(stateAt(8, 'store')).toBe('has 2 for command 7');
   expect(heldAt(8, 'sessionA')).toEqual([]);
   expect(heldAt(8, 'sessionB')).toEqual([]);
 });

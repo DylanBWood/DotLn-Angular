@@ -1,8 +1,21 @@
 import { scale, type Vec2 } from '@dotln-angular/scene-engine';
 
-import type { MotionBody, MotionFrame, MotionMark, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { boundsOfPoints, decimal, vectorText } from './presentation';
+import {
+  boundsOfPoints,
+  decimal,
+  type MotionDrawingParts,
+  motionPoints,
+  vectorText,
+} from './presentation';
 import {
   outputExperiment,
   type OutputParameters,
@@ -10,11 +23,31 @@ import {
   type OutputStep,
 } from './steering-output.simulation';
 
+interface OutputFrame {
+  readonly step: OutputStep;
+  readonly ghost: OutputState;
+  readonly velocityChange: Vec2;
+  readonly experiment: OutputRun;
+}
+
+interface OutputRun {
+  readonly example: OutputParameters;
+  readonly run: readonly OutputStep[];
+  readonly comparison: readonly OutputStep[];
+  readonly seconds: readonly number[];
+  readonly inputValues: StudyValues;
+  readonly final: OutputState;
+  readonly comparisonFinal: OutputState;
+  readonly coast: OutputState;
+  readonly cutoff: number;
+  readonly same: boolean;
+}
+
 function frameWorkedStep(
-  step: OutputStep,
-  example: OutputParameters,
   t: StudyTranslate,
+  { step, experiment }: OutputFrame,
 ): MotionFrame['worked'] {
+  const { example } = experiment;
   const { state, output, next } = step;
   const pulsing = step.seconds < example.pulseSeconds;
 
@@ -65,15 +98,9 @@ function frameWorkedStep(
   };
 }
 
-function frameValues(
-  step: OutputStep,
-  ghost: OutputState,
-  velocityChange: Vec2,
-  example: OutputParameters,
-  experiment: ReturnType<typeof outputExperiment>,
-): MotionFrame['values'] {
+function frameValues({ step, ghost, velocityChange, experiment }: OutputFrame): StudyValues {
   const { state, output } = step;
-  const { inputValues, final, comparisonFinal, run, cutoff, coast } = experiment;
+  const { example, inputValues, final, comparisonFinal, run, cutoff, coast } = experiment;
 
   return {
     ...inputValues,
@@ -95,12 +122,14 @@ function frameValues(
   };
 }
 
-function frameDrawing(
-  ghost: OutputState,
-  state: OutputState,
-  velocityChange: Vec2,
-  example: OutputParameters,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks'> {
+function frameDrawing({
+  ghost,
+  step,
+  velocityChange,
+  experiment,
+}: OutputFrame): MotionDrawingParts {
+  const { state } = step;
+  const { example } = experiment;
   return {
     bodies: [
       { id: 'comparison', ...ghost.position, heading: ghost.heading, tone: 'other' },
@@ -114,38 +143,30 @@ function frameDrawing(
   };
 }
 
-function frameOf(
-  step: OutputStep,
-  index: number,
-  example: OutputParameters,
-  experiment: ReturnType<typeof outputExperiment>,
-  t: StudyTranslate,
-): MotionFrame {
-  const { comparison } = experiment;
-
-  const { state, output } = step;
+function frameOf(t: StudyTranslate, experiment: OutputRun, index: number): MotionFrame {
+  const { example, comparison, run } = experiment;
+  const step = run[index];
   const ghost = comparison[index].state;
-  const velocityChange = scale(output.linear, example.timeStep);
+  const velocityChange = scale(step.output.linear, example.timeStep);
   const pulsing = step.seconds < example.pulseSeconds;
+
+  const frame: OutputFrame = { step, ghost, velocityChange, experiment };
 
   return {
     seconds: step.seconds,
-    ...frameDrawing(ghost, state, velocityChange, example),
-    values: frameValues(step, ghost, velocityChange, example, experiment),
+    ...frameDrawing(frame),
+    values: frameValues(frame),
     note: pulsing
       ? t('studyAifg.steering-output.model.frames.notes.pulseChangesLinearVelocity')
       : t('studyAifg.steering-output.model.frames.notes.bothOutputChannelsNow'),
-    worked: frameWorkedStep(step, example, t),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: OutputParameters,
-  run: readonly OutputStep[],
-  comparison: readonly OutputStep[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { example, run, comparison, seconds }: OutputRun,
+): TimelineModel {
   return {
     title: t('studyAifg.steering-output.model.comparison.timeline.title'),
     xLabel: t('studyAifg.steering-output.model.comparison.timeline.xLabel'),
@@ -179,12 +200,8 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  example: OutputParameters,
-  experiment: ReturnType<typeof outputExperiment>,
-  t: StudyTranslate,
-): NonNullable<MotionStudyModel['comparison']> {
-  const { seconds, run, comparison, same, final, comparisonFinal, cutoff, coast } = experiment;
+function comparisonOf(t: StudyTranslate, experiment: OutputRun): StudyComparison {
+  const { example, seconds, run, same, final, comparisonFinal, cutoff, coast } = experiment;
 
   return {
     title: t('studyAifg.steering-output.model.comparison.title'),
@@ -192,12 +209,12 @@ function comparisonOf(
       linearAccelerationY: decimal(example.linearAccelerationY),
       comparisonLinearAccelerationY: decimal(example.comparisonLinearAccelerationY),
     }),
-    timeline: comparisonTimeline(t, seconds, example, run, comparison),
+    timeline: comparisonTimeline(t, experiment),
     findings: same
       ? [t('studyAifg.steering-output.model.comparison.findings.bothWorldYAccelerations')]
       : [
           t('studyAifg.steering-output.model.comparison.findings.chosenYComparisonY', {
-            secondsSteps: decimal(seconds[example.steps]),
+            duration: decimal(seconds[example.steps]),
             finalPosition: decimal(final.position.y),
             comparisonFinalPosition: decimal(comparisonFinal.position.y),
           }),
@@ -213,9 +230,9 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
+  seconds: readonly number[],
   run: readonly OutputStep[],
-): MotionStudyModel['timeline'] {
+): TimelineModel {
   return {
     title: t('studyAifg.steering-output.model.timeline.title'),
     xLabel: t('studyAifg.steering-output.model.timeline.xLabel'),
@@ -233,16 +250,14 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  frames: readonly MotionFrame[],
-  points: (MotionBody | MotionMark | { x: number; y: number })[],
-  padding: number,
-): MotionStudyModel['motion'] {
-  return {
-    frames,
-    trail: true,
-    bounds: boundsOfPoints(points, padding),
-  };
+function motionOf(frames: readonly MotionFrame[]): MotionModel {
+  const points = motionPoints(frames);
+  const padding = Math.max(
+    1,
+    (Math.max(...points.map(({ x }) => x)) - Math.min(...points.map(({ x }) => x))) / 8,
+    (Math.max(...points.map(({ y }) => y)) - Math.min(...points.map(({ y }) => y))) / 8,
+  );
+  return { frames, trail: true, bounds: boundsOfPoints(points, padding) };
 }
 
 function momentsOf(
@@ -304,34 +319,19 @@ function inputsOf(t: StudyTranslate): MotionStudyModel['inputs'] {
 }
 
 export function presentStudy(example: OutputParameters, t: StudyTranslate): MotionStudyModel {
-  const experiment = outputExperiment(example);
+  const experiment: OutputRun = { ...outputExperiment(example), example };
   const { run, seconds, cutoff } = experiment;
-  const frames: readonly MotionFrame[] = run.map((step, index) =>
-    frameOf(step, index, example, experiment, t),
-  );
-  const points = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.vectors ?? []).flatMap(({ x, y, dx, dy }) => [
-      { x, y },
-      { x: x + dx, y: y + dy },
-    ]),
-  ]);
-  const padding = Math.max(
-    1,
-    (Math.max(...points.map(({ x }) => x)) - Math.min(...points.map(({ x }) => x))) / 8,
-    (Math.max(...points.map(({ y }) => y)) - Math.min(...points.map(({ y }) => y))) / 8,
-  );
+  const frames: readonly MotionFrame[] = run.map((_step, index) => frameOf(t, experiment, index));
 
   return {
     family: 'motion',
-    motion: motionOf(frames, points, padding),
+    motion: motionOf(frames),
     timeline: timelineOf(t, seconds, run),
     initialStep: cutoff,
     moments: momentsOf(t, example, cutoff),
     legend: legendOf(t),
-    caption: t('studyAifg.steering-output.model.caption'),
-    comparison: comparisonOf(example, experiment, t),
+    caption: t('studyAifg.steering-output.model.overview.caption'),
+    comparison: comparisonOf(t, experiment),
     inputs: inputsOf(t),
   };
 }

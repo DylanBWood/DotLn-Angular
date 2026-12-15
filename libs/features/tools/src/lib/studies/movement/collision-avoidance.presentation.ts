@@ -1,23 +1,47 @@
 import { distance, dot, length } from '@dotln-angular/scene-engine';
 
 import type {
-  MotionBody,
   MotionFrame,
-  MotionMark,
+  MotionModel,
   MotionStudyModel,
+  StudyComparison,
+  StudyPoint,
+  StudyValues,
   StudyWorkedStep,
+  TimelineModel,
 } from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
-  calculateCollisionAvoidanceStep,
   type ClosestApproach,
   type CollisionAvoidanceParameters,
+  type CollisionAvoidanceSample,
   collisionAvoidanceSamples,
   type CollisionAvoidanceStep,
   type CollisionState,
   minimumCollisionSeparation,
 } from './collision-avoidance.simulation';
-import { boundsOfPoints, fixed, pair } from './presentation';
+import { boundsOfPoints, fixed, type MotionDrawingParts, motionPoints, pair } from './presentation';
+
+interface CollisionAvoidanceFrame {
+  readonly example: CollisionAvoidanceParameters;
+  readonly seconds: number;
+  readonly state: CollisionState;
+  readonly prediction: ClosestApproach;
+  readonly calculation: CollisionAvoidanceStep;
+}
+
+interface CollisionAvoidanceRun {
+  readonly example: CollisionAvoidanceParameters;
+  readonly seconds: readonly number[];
+  readonly contact: number;
+  readonly separations: readonly number[];
+  readonly predictions: readonly ClosestApproach[];
+  readonly states: readonly CollisionState[];
+  readonly comparison: readonly CollisionState[];
+  readonly cleared: number;
+  readonly nearest: number;
+  readonly passed: number;
+}
 
 function decision(
   state: CollisionState,
@@ -46,11 +70,8 @@ function decision(
 }
 
 function workedStep(
-  state: CollisionState,
-  calculation: CollisionAvoidanceStep,
-  seconds: number,
-  example: CollisionAvoidanceParameters,
   t: StudyTranslate,
+  { state, calculation, seconds, example }: CollisionAvoidanceFrame,
 ): StudyWorkedStep {
   const prediction = calculation.prediction;
   return {
@@ -100,12 +121,9 @@ function workedStep(
 }
 
 function frameValues(
-  example: CollisionAvoidanceParameters,
-  seconds: number,
-  state: CollisionState,
-  calculation: CollisionAvoidanceStep,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { example, seconds, state, calculation }: CollisionAvoidanceFrame,
+): StudyValues {
   const prediction = calculation.prediction;
   const contact = example.courierRadius + example.porterRadius;
   return {
@@ -140,12 +158,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: CollisionState,
   t: StudyTranslate,
-  example: CollisionAvoidanceParameters,
-  prediction: ClosestApproach,
-  calculation: CollisionAvoidanceStep,
-): Pick<MotionFrame, 'bodies' | 'zones' | 'marks' | 'links' | 'vectors'> {
+  { state, example, prediction, calculation }: CollisionAvoidanceFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -198,30 +213,27 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: CollisionState,
-  example: CollisionAvoidanceParameters,
-  seconds: number,
   t: StudyTranslate,
-  calculation: ReturnType<typeof calculateCollisionAvoidanceStep>,
+  example: CollisionAvoidanceParameters,
+  { state, calculation }: CollisionAvoidanceSample,
+  seconds: number,
 ): MotionFrame {
   const prediction = calculation.prediction;
+  const frame: CollisionAvoidanceFrame = { example, seconds, state, prediction, calculation };
+
   return {
-    seconds: seconds,
-    values: frameValues(example, seconds, state, calculation, t),
-    ...frameDrawing(state, t, example, prediction, calculation),
+    seconds,
+    values: frameValues(t, frame),
+    ...frameDrawing(t, frame),
     note: decision(state, calculation, example, t),
-    worked: workedStep(state, calculation, seconds, example, t),
+    worked: workedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  contact: number,
-  example: CollisionAvoidanceParameters,
-  separations: number[],
-  comparison: readonly CollisionState[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, contact, example, separations, comparison }: CollisionAvoidanceRun,
+): TimelineModel {
   return {
     title: t('studyAifg.collision-avoidance.model.comparison.timeline.title'),
     xLabel: t('studyAifg.collision-avoidance.model.comparison.timeline.xLabel'),
@@ -249,15 +261,9 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: CollisionAvoidanceParameters,
-  seconds: number[],
-  states: readonly CollisionState[],
-  separations: number[],
-  comparison: readonly CollisionState[],
-): NonNullable<MotionStudyModel['comparison']> {
-  const contact = example.courierRadius + example.porterRadius;
+function comparisonOf(t: StudyTranslate, run: CollisionAvoidanceRun): StudyComparison {
+  const { example, states, comparison, contact } = run;
+
   const mainMinimum = minimumCollisionSeparation(states);
   const otherMinimum = minimumCollisionSeparation(comparison);
   return {
@@ -266,7 +272,7 @@ function comparisonOf(
       porterStartY: example.porterStartY,
       comparisonPorterY: example.comparisonPorterY,
     }),
-    timeline: comparisonTimeline(t, seconds, contact, example, separations, comparison),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t('studyAifg.collision-avoidance.model.comparison.findings.mainRunMinimumGap', {
         mainMinimum: fixed(mainMinimum),
@@ -289,11 +295,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  contact: number,
-  separations: number[],
-  predictions: ClosestApproach[],
-): MotionStudyModel['timeline'] {
+  { seconds, contact, separations, predictions }: CollisionAvoidanceRun,
+): TimelineModel {
   return {
     title: t('studyAifg.collision-avoidance.model.timeline.title'),
     xLabel: t('studyAifg.collision-avoidance.model.timeline.xLabel'),
@@ -318,17 +321,10 @@ function timelineOf(
 }
 
 function motionOf(
-  points: (
-    | MotionBody
-    | MotionMark
-    | {
-        x: number;
-        y: number;
-      }
-  )[],
+  points: readonly StudyPoint[],
   padding: number,
   frames: readonly MotionFrame[],
-): MotionStudyModel['motion'] {
+): MotionModel {
   return {
     bounds: boundsOfPoints(points, padding),
     frames,
@@ -338,10 +334,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  cleared: number,
-  nearest: number,
-  passed: number,
-  states: readonly CollisionState[],
+  { cleared, nearest, passed, states }: CollisionAvoidanceRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.collision-avoidance.model.moments.labels.predictThreat'), step: 0 },
@@ -409,8 +402,8 @@ export function presentStudy(
   example: CollisionAvoidanceParameters,
   t: StudyTranslate,
 ): MotionStudyModel {
-  const statesSamples = collisionAvoidanceSamples(example);
-  const states = statesSamples.map(({ state }) => state);
+  const samples = collisionAvoidanceSamples(example);
+  const states = samples.map(({ state }) => state);
   const comparisonSamples = collisionAvoidanceSamples(example, example.comparisonPorterY);
   const comparison = comparisonSamples.map(({ state }) => state);
   const contact = example.courierRadius + example.porterRadius;
@@ -418,18 +411,11 @@ export function presentStudy(
   const separations = states.map((state) =>
     distance(state.courier.position, state.porter.position),
   );
-  const predictions = statesSamples.map(({ calculation }) => calculation.prediction);
-  const frames: readonly MotionFrame[] = states.map((state, index) =>
-    frameOf(state, example, seconds[index], t, statesSamples[index].calculation),
+  const predictions = samples.map(({ calculation }) => calculation.prediction);
+  const frames: readonly MotionFrame[] = samples.map((sample, index) =>
+    frameOf(t, example, sample, seconds[index]),
   );
-  const points = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.vectors ?? []).map((vector) => ({
-      x: vector.x + vector.dx,
-      y: vector.y + vector.dy,
-    })),
-  ]);
+  const points = motionPoints(frames);
   const padding = 3 * Math.max(example.courierRadius, example.porterRadius);
   const nearest = separations.indexOf(Math.min(...separations));
   const cleared = predictions.findIndex(
@@ -438,15 +424,28 @@ export function presentStudy(
   const passed = predictions.findIndex(
     (prediction) => prediction.time !== null && prediction.time <= 0,
   );
+  const run: CollisionAvoidanceRun = {
+    example,
+    seconds,
+    contact,
+    separations,
+    predictions,
+    states,
+    comparison,
+    cleared,
+    nearest,
+    passed,
+  };
+
   return {
     family: 'motion',
     initialStep: 0,
     motion: motionOf(points, padding, frames),
-    timeline: timelineOf(t, seconds, contact, separations, predictions),
-    moments: momentsOf(t, cleared, nearest, passed, states),
+    timeline: timelineOf(t, run),
+    moments: momentsOf(t, run),
     legend: legendOf(t, example),
-    caption: t('studyAifg.collision-avoidance.model.caption'),
-    comparison: comparisonOf(t, example, seconds, states, separations, comparison),
+    caption: t('studyAifg.collision-avoidance.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

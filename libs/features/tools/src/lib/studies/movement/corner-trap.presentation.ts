@@ -1,33 +1,63 @@
 import { length, type Vec2 } from '@dotln-angular/scene-engine';
 
-import type { MotionFrame, MotionStudyModel, StudyPoint } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyPoint,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
-  calculateCornerStep,
   type CornerParameters,
   type CornerRay,
+  type CornerSample,
   cornerSamples,
   type CornerState,
   type CornerStep,
   wallsOf,
 } from './corner-trap.simulation';
-import { boundsOfPoints, decimal, vectorText } from './presentation';
+import {
+  boundsOfPoints,
+  decimal,
+  linkPoints,
+  type MotionDrawingParts,
+  motionPoints,
+  vectorText,
+} from './presentation';
+
+interface CornerFrame {
+  readonly example: CornerParameters;
+  readonly step: number;
+  readonly state: CornerState;
+  readonly upper: CornerRay;
+  readonly lower: CornerRay;
+  readonly calculation: CornerStep;
+}
+
+interface CornerRun {
+  readonly example: CornerParameters;
+  readonly seconds: readonly number[];
+  readonly upper: readonly number[];
+  readonly lower: readonly number[];
+  readonly samples: readonly CornerSample[];
+  readonly states: readonly CornerState[];
+  readonly recovery: readonly CornerState[];
+  readonly end: CornerState;
+}
 
 // The example uses positive y upwards; screen coordinates increase downwards.
 const drawnPoint = ({ x, y }: Vec2): Vec2 => ({ x, y: -y });
 
 function frameWorkedStep(
   t: StudyTranslate,
-  step: number,
-  example: CornerParameters,
-  state: CornerState,
-  upper: CornerRay,
-  lower: CornerRay,
-  calculation: CornerStep,
+  { step, example, state, upper, lower, calculation }: CornerFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.corner-trap.model.frame.worked.title', {
-      timeStep: decimal(step * example.timeStep, 2, 0.000005),
+      seconds: decimal(step * example.timeStep, 2, 0.000005),
     }),
     lines: [
       t('studyAifg.corner-trap.model.frame.worked.steps.castSegmentIntersections', {
@@ -70,12 +100,9 @@ function frameWorkedStep(
 }
 
 function frameValues(
-  step: number,
-  example: CornerParameters,
-  state: CornerState,
-  calculation: CornerStep,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { step, example, state, calculation }: CornerFrame,
+): StudyValues {
   const [upper, lower] = calculation.rays;
   const parameterValues = Object.fromEntries(
     Object.entries(example).map(([key, value]) => [key, String(value)]),
@@ -103,13 +130,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: CornerState,
   t: StudyTranslate,
-  example: CornerParameters,
-  upper: CornerRay,
-  lower: CornerRay,
-  calculation: CornerStep,
-): Pick<MotionFrame, 'bodies' | 'links' | 'marks' | 'vectors'> {
+  { state, example, upper, lower, calculation }: CornerFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -181,30 +204,29 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: CornerState,
-  step: number,
-  example: CornerParameters,
   t: StudyTranslate,
-  calculation: ReturnType<typeof calculateCornerStep>,
+  example: CornerParameters,
+  { state, calculation }: CornerSample,
+  step: number,
 ): MotionFrame {
   const [upper, lower] = calculation.rays;
+  const frame: CornerFrame = { example, step, state, upper, lower, calculation };
+
   return {
     seconds: step * example.timeStep,
-    ...frameDrawing(state, t, example, upper, lower, calculation),
-    values: frameValues(step, example, state, calculation, t),
+    ...frameDrawing(t, frame),
+    values: frameValues(t, frame),
     note: calculation.stalled
       ? t('studyAifg.corner-trap.model.frame.notes.bothWhiskersReallyHit')
       : t('studyAifg.corner-trap.model.frame.notes.rayHitsDetermineWhich'),
-    worked: frameWorkedStep(t, step, example, state, upper, lower, calculation),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  states: readonly CornerState[],
-  recovery: readonly CornerState[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, states, recovery }: CornerRun,
+): TimelineModel {
   return {
     title: t('studyAifg.corner-trap.model.comparison.timeline.title'),
     xLabel: t('studyAifg.corner-trap.model.comparison.timeline.xLabel'),
@@ -230,25 +252,20 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: CornerParameters,
-  seconds: number[],
-  states: readonly CornerState[],
-  recovery: readonly CornerState[],
-  end: CornerState,
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: CornerRun): StudyComparison {
+  const { example, states, end } = run;
+
   return {
     title: t('studyAifg.corner-trap.model.comparison.title'),
     intro: t('studyAifg.corner-trap.model.comparison.intro', {
       timeStep: decimal(example.timeStep, 2, 0.000005),
     }),
-    timeline: comparisonTimeline(t, seconds, states, recovery),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t('studyAifg.corner-trap.model.comparison.findings.combiningBothHitsLeaves', {
         statesPosition: vectorText(states[states.length - 1].position, 2, 0.000005),
         endPosition: vectorText(end.position, 2, 0.000005),
-        stepsTimeStep: decimal(example.steps * example.timeStep, 2, 0.000005),
+        duration: decimal(example.steps * example.timeStep, 2, 0.000005),
       }),
       t('studyAifg.corner-trap.model.comparison.findings.secondRunBreaksSymmetry'),
     ],
@@ -257,11 +274,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  upper: number[],
-  lower: number[],
-  statesSamples: ReturnType<typeof cornerSamples>,
-): MotionStudyModel['timeline'] {
+  { seconds, upper, lower, samples }: CornerRun,
+): TimelineModel {
   return {
     title: t('studyAifg.corner-trap.model.timeline.title'),
     xLabel: t('studyAifg.corner-trap.model.timeline.xLabel'),
@@ -285,13 +299,13 @@ function timelineOf(
         id: 'net',
         label: t('studyAifg.corner-trap.model.timeline.series.labels.netSidewaysAcceleration'),
         tone: 'actual',
-        values: statesSamples.map(({ calculation }) => calculation.acceleration.y),
+        values: samples.map(({ calculation }) => calculation.acceleration.y),
       },
     ],
   };
 }
 
-function motionOf(points: StudyPoint[], frames: MotionFrame[]): MotionStudyModel['motion'] {
+function motionOf(points: StudyPoint[], frames: MotionFrame[]): MotionModel {
   return {
     bounds: boundsOfPoints(points, 2),
     frames,
@@ -325,31 +339,26 @@ function legendOf(t: StudyTranslate): MotionStudyModel['legend'] {
 }
 
 export function presentStudy(example: CornerParameters, t: StudyTranslate): MotionStudyModel {
-  const statesSamples = cornerSamples(example);
-  const states = statesSamples.map(({ state }) => state);
+  const samples = cornerSamples(example);
+  const states = samples.map(({ state }) => state);
   const recoverySamples = cornerSamples({ ...example, winnerRay: 1 });
   const recovery = recoverySamples.map(({ state }) => state);
-  const frames = states.map((state, step) =>
-    frameOf(state, step, example, t, statesSamples[step].calculation),
-  );
+  const frames = samples.map((sample, step) => frameOf(t, example, sample, step));
   const seconds = frames.map((frame) => frame.seconds);
-  const points = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.links ?? []).flatMap(({ from, to }) => [from, to]),
-    ...(frame.vectors ?? []).map(({ x, y, dx, dy }) => ({ x: x + dx, y: y + dy })),
-  ]);
-  const upper = statesSamples.map(({ calculation }) => calculation.rays[0].correction.y);
-  const lower = statesSamples.map(({ calculation }) => calculation.rays[1].correction.y);
+  const points = [...motionPoints(frames), ...linkPoints(frames)];
+  const upper = samples.map(({ calculation }) => calculation.rays[0].correction.y);
+  const lower = samples.map(({ calculation }) => calculation.rays[1].correction.y);
   const end = recovery[recovery.length - 1];
+  const run: CornerRun = { example, seconds, upper, lower, samples, states, recovery, end };
+
   return {
     family: 'motion',
     motion: motionOf(points, frames),
-    timeline: timelineOf(t, seconds, upper, lower, statesSamples),
+    timeline: timelineOf(t, run),
     initialStep: 0,
     moments: momentsOf(t, example),
     legend: legendOf(t),
-    caption: t('studyAifg.corner-trap.model.caption'),
-    comparison: comparisonOf(t, example, seconds, states, recovery, end),
+    caption: t('studyAifg.corner-trap.model.overview.caption'),
+    comparison: comparisonOf(t, run),
   };
 }

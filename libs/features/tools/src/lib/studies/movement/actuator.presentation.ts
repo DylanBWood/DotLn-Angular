@@ -1,25 +1,52 @@
-import type { MotionFrame, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   type ActuatorParameters,
+  type ActuatorSample,
   actuatorSamples,
   type ActuatorState,
   type ActuatorStep,
-  actuatorStep,
 } from './actuator.simulation';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
+
+interface ActuatorFrame {
+  readonly example: ActuatorParameters;
+  readonly seconds: number;
+  readonly state: ActuatorState;
+  readonly markerPosition: number;
+  readonly calculation: ActuatorStep;
+  readonly left: number;
+  readonly right: number;
+  readonly speedGap: number;
+}
+
+interface ActuatorRun {
+  readonly example: ActuatorParameters;
+  readonly seconds: readonly number[];
+  readonly states: readonly ActuatorState[];
+  readonly calculations: readonly ActuatorStep[];
+  readonly alternative: readonly ActuatorState[];
+  readonly left: number;
+  readonly right: number;
+  readonly samples: readonly ActuatorSample[];
+  readonly transition: number;
+}
 
 function frameWorkedStep(
   t: StudyTranslate,
-  seconds: number,
-  example: ActuatorParameters,
-  calculation: ActuatorStep,
-  state: ActuatorState,
+  { seconds, example, calculation, state }: ActuatorFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.actuator.model.frame.worked.title', {
       seconds: decimal(seconds),
-      secondsTimeStep: decimal(seconds + example.timeStep),
+      nextSeconds: decimal(seconds + example.timeStep),
     }),
     lines: [
       t('studyAifg.actuator.model.frame.worked.steps.readAgreedVelocityChannel', {
@@ -57,14 +84,14 @@ function frameWorkedStep(
   };
 }
 
-function frameValues(
-  seconds: number,
-  example: ActuatorParameters,
-  state: ActuatorState,
-  markerPosition: number,
-  calculation: ActuatorStep,
-  speedGap: number,
-): MotionFrame['values'] {
+function frameValues({
+  seconds,
+  example,
+  state,
+  markerPosition,
+  calculation,
+  speedGap,
+}: ActuatorFrame): StudyValues {
   return {
     elapsed: decimal(seconds),
     duration: decimal(example.steps * example.timeStep),
@@ -87,13 +114,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: ActuatorState,
   t: StudyTranslate,
-  markerPosition: number,
-  calculation: ActuatorStep,
-  left: number,
-  right: number,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'links'> {
+  { state, markerPosition, calculation, left, right }: ActuatorFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -125,38 +148,44 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: ActuatorState,
-  step: number,
-  example: ActuatorParameters,
-  left: number,
-  right: number,
   t: StudyTranslate,
-  calculation: ReturnType<typeof actuatorStep>,
+  run: ActuatorRun,
+  { state, calculation }: ActuatorSample,
+  step: number,
 ): MotionFrame {
+  const { example, left, right } = run;
   const seconds = step * example.timeStep;
   const markerPosition = example.beltSpeed * seconds;
   const speedGap = example.beltSpeed - state.velocity;
+  const frame: ActuatorFrame = {
+    example,
+    seconds,
+    state,
+    markerPosition,
+    calculation,
+    left,
+    right,
+    speedGap,
+  };
+
   return {
     seconds,
-    ...frameDrawing(state, t, markerPosition, calculation, left, right),
-    values: frameValues(seconds, example, state, markerPosition, calculation, speedGap),
+    ...frameDrawing(t, frame),
+    values: frameValues(frame),
     note:
       example.beltSpeed > example.maxSpeed
         ? t('studyAifg.actuator.model.frame.notes.agreedBeltVelocityExceeds')
         : Math.abs(speedGap) <= 0.01
           ? t('studyAifg.actuator.model.frame.notes.speedGapBelowDisplayed')
           : t('studyAifg.actuator.model.frame.notes.actuatorReadsAgreedVelocity'),
-    worked: frameWorkedStep(t, seconds, example, calculation, state),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: ActuatorParameters,
-  states: readonly ActuatorState[],
-  alternative: readonly ActuatorState[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, example, states, alternative }: ActuatorRun,
+): TimelineModel {
   return {
     title: t('studyAifg.actuator.model.comparison.timeline.title'),
     xLabel: t('studyAifg.actuator.model.comparison.timeline.xLabel'),
@@ -201,13 +230,9 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: ActuatorParameters,
-  seconds: number[],
-  states: readonly ActuatorState[],
-  alternative: readonly ActuatorState[],
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: ActuatorRun): StudyComparison {
+  const { example, states, alternative } = run;
+
   const last = states[states.length - 1];
   const otherLast = alternative[alternative.length - 1];
   const alternativeGap = example.impossibleSpeed - otherLast.velocity;
@@ -220,10 +245,10 @@ function comparisonOf(
       maxSpeed: decimal(example.maxSpeed),
       maxAcceleration: decimal(example.maxAcceleration),
     }),
-    timeline: comparisonTimeline(t, seconds, example, states, alternative),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t('studyAifg.actuator.model.comparison.findings.originalRunReachesAgreed', {
-        stepsTimeStep: decimal(example.steps * example.timeStep),
+        duration: decimal(example.steps * example.timeStep),
         lastVelocity: decimal(last.velocity),
         beltSpeedLastVelocity: decimal(example.beltSpeed - last.velocity),
       }),
@@ -245,11 +270,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  example: ActuatorParameters,
-  states: readonly ActuatorState[],
-  calculations: ActuatorStep[],
-): MotionStudyModel['timeline'] {
+  { seconds, example, states, calculations }: ActuatorRun,
+): TimelineModel {
   return {
     title: t('studyAifg.actuator.model.timeline.title'),
     xLabel: t('studyAifg.actuator.model.timeline.xLabel'),
@@ -279,27 +301,18 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  left: -2,
-  right: number,
-  statesSamples: ReturnType<typeof actuatorSamples>,
-  example: ActuatorParameters,
-  t: StudyTranslate,
-): MotionStudyModel['motion'] {
-  const states = statesSamples.map(({ state }) => state);
+function motionOf(t: StudyTranslate, run: ActuatorRun): MotionModel {
+  const { left, right, samples } = run;
   return {
     bounds: { minX: left - 8, maxX: right + 8, minY: -11, maxY: 11 },
-    frames: states.map((state, step) =>
-      frameOf(state, step, example, left, right, t, statesSamples[step].calculation),
-    ),
+    frames: samples.map((sample, step) => frameOf(t, run, sample, step)),
     trail: true,
   };
 }
 
 function momentsOf(
   t: StudyTranslate,
-  transition: number,
-  example: ActuatorParameters,
+  { transition, example }: ActuatorRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.actuator.model.moments.labels.readGoal'), step: 0 },
@@ -346,12 +359,12 @@ function inputsOf(t: StudyTranslate): MotionStudyModel['inputs'] {
 }
 
 export function presentStudy(example: ActuatorParameters, t: StudyTranslate): MotionStudyModel {
-  const statesSamples = actuatorSamples(example);
-  const states = statesSamples.map(({ state }) => state);
+  const samples = actuatorSamples(example);
+  const states = samples.map(({ state }) => state);
   const alternativeSamples = actuatorSamples(example, example.impossibleSpeed);
   const alternative = alternativeSamples.map(({ state }) => state);
   const seconds = states.map((_state, step) => step * example.timeStep);
-  const calculations = statesSamples.map(({ calculation }) => calculation);
+  const calculations = samples.map(({ calculation }) => calculation);
   const left = -2;
   const right =
     Math.max(
@@ -363,15 +376,27 @@ export function presentStudy(example: ActuatorParameters, t: StudyTranslate): Mo
     ({ rawAcceleration }) => Math.abs(rawAcceleration) < example.maxAcceleration,
   );
   const transition = uncapped < 0 ? example.steps : uncapped;
+  const run: ActuatorRun = {
+    example,
+    seconds,
+    states,
+    calculations,
+    alternative,
+    left,
+    right,
+    samples,
+    transition,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(left, right, statesSamples, example, t),
-    timeline: timelineOf(t, seconds, example, states, calculations),
+    motion: motionOf(t, run),
+    timeline: timelineOf(t, run),
     initialStep: 0,
-    moments: momentsOf(t, transition, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.actuator.model.caption'),
-    comparison: comparisonOf(t, example, seconds, states, alternative),
+    caption: t('studyAifg.actuator.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

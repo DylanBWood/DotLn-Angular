@@ -66,7 +66,7 @@ function workedStep(t: StudyTranslate, frame: VelocityFrameDescription): StudyWo
 
   return {
     title: t('studyAifg.velocity-matching.model.worked.miraNextUpdate', {
-      step: decimal(step * example.timeStep),
+      seconds: decimal(step * example.timeStep),
     }),
     lines: [
       t('studyAifg.velocity-matching.model.worked.readCartVelocityNot', {

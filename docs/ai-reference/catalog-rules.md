@@ -156,9 +156,10 @@
   requires an entry for every id and kind. Join every list with `listOf`, read an on/off input as a
   boolean with `booleanParameter`, and carry a comparison's runs in the run description. Keep each
   function whole around one job and exported model composition small. The 80-line guard is a
-  ceiling, not a design target. Critics read
-  the actual code, including reused shapes; a dedicated standards pass reads each landed batch
-  and the code added since the preceding pass.
+  ceiling. Critics read the actual code, including reused shapes. During planning, read the
+  code landed since the previous pass and file a standards pass where it has measured residue.
+  A batch that lands as data through a family builder needs no pass of its own. The builder
+  owns the shared presentation. Only a batch that would copy the code being reshaped waits.
 - `MessageCatalog` loads only the work’s messages and shared narration. A failed code or message
   load remains retryable. The translator is bound to its loaded language; a superseded response
   must not replace the current reading.

@@ -1,6 +1,15 @@
-import type { MotionFrame, MotionLink, MotionStudyModel, StudyWorkedStep } from '../study-model';
+import type {
+  MotionFrame,
+  MotionLink,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  StudyWorkedStep,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
 import {
   type FiringArc,
   firingFrame,
@@ -12,14 +21,38 @@ import {
   solveFiringSolution,
 } from './the-firing-solution.simulation';
 
+interface FiringFrame {
+  readonly example: FiringParameters;
+  readonly seconds: number;
+  readonly solution: FiringSolution;
+  readonly paths: readonly MotionLink[];
+  readonly projection: ArcPositions;
+}
+
+interface FiringRun {
+  readonly example: FiringParameters;
+  readonly solution: FiringSolution;
+  readonly times: readonly number[];
+  readonly positions: readonly FiringPosition[];
+  readonly paths: readonly MotionLink[];
+  readonly low: FiringArc;
+  readonly nearest: (seconds: number) => number;
+  readonly initialStep: number;
+  readonly high: FiringArc;
+}
+
+interface ArcPositions {
+  readonly low: FiringArc | undefined;
+  readonly high: FiringArc | undefined;
+  readonly lowPosition: FiringPosition | null;
+  readonly highPosition: FiringPosition | null;
+}
+
 function workedStep(
-  example: FiringParameters,
-  solution: FiringSolution,
-  seconds: number,
   t: StudyTranslate,
+  { example, solution, seconds, projection }: FiringFrame,
 ): StudyWorkedStep {
-  const low = solution.arcs[0];
-  const high = solution.arcs[1];
+  const { low, high, lowPosition: position } = projection;
   const speedSquared = example.launchSpeed ** 2;
   const lines = [
     t('studyAifg.the-firing-solution.model.workedStep.steps.horizontalOffsetDHeight', {
@@ -40,7 +73,7 @@ function workedStep(
     }),
   ];
 
-  if (!low)
+  if (!low || !position)
     return {
       title: t('studyAifg.the-firing-solution.model.workedStep.titles.noLaunchDirection'),
       lines: [
@@ -52,7 +85,6 @@ function workedStep(
       note: t('studyAifg.the-firing-solution.model.workedStep.notes.emptySolutionSetResult'),
     };
 
-  const position = firingPositionAt(example, low, seconds);
   return {
     title: t('studyAifg.the-firing-solution.model.workedStep.titles.solveOnceInspectSeconds', {
       seconds: decimal(seconds),
@@ -93,12 +125,9 @@ function workedStep(
 }
 
 function frameValues(
-  seconds: number,
-  example: FiringParameters,
-  solution: FiringSolution,
-  projection: ReturnType<typeof firingFrame>,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { seconds, example, solution, projection }: FiringFrame,
+): StudyValues {
   const { low, high, lowPosition, highPosition } = projection;
 
   return {
@@ -153,15 +182,16 @@ function frameValues(
 }
 
 function frameDrawing(
-  solution: FiringSolution,
-  example: FiringParameters,
-  seconds: number,
   t: StudyTranslate,
-  paths: readonly MotionLink[],
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks' | 'links'> {
+  { projection, example, seconds, paths }: FiringFrame,
+): MotionDrawingParts {
+  const { low, high, lowPosition, highPosition } = projection;
+  const samples = [
+    ...(low && lowPosition ? [{ arc: low, position: lowPosition }] : []),
+    ...(high && highPosition ? [{ arc: high, position: highPosition }] : []),
+  ];
   return {
-    bodies: solution.arcs.flatMap((arc) => {
-      const position = firingPositionAt(example, arc, seconds);
+    bodies: samples.flatMap(({ arc, position }) => {
       if (position.landed) return [];
       return [
         {
@@ -170,7 +200,7 @@ function frameDrawing(
           y: -position.height,
           tone: arc.name === 'low' ? ('actual' as const) : ('desired' as const),
           label:
-            seconds === 0 || position.landed
+            seconds === 0
               ? undefined
               : arc.name === 'low'
                 ? t('studyAifg.the-firing-solution.model.frame.bodies.labels.chosenLowArc')
@@ -178,8 +208,7 @@ function frameDrawing(
         },
       ];
     }),
-    vectors: solution.arcs.flatMap((arc) => {
-      const position = firingPositionAt(example, arc, seconds);
+    vectors: samples.flatMap(({ arc, position }) => {
       return position.landed
         ? []
         : [
@@ -193,8 +222,7 @@ function frameDrawing(
           ];
     }),
     marks: [
-      ...solution.arcs.flatMap((arc) => {
-        const position = firingPositionAt(example, arc, seconds);
+      ...samples.flatMap(({ arc, position }) => {
         return position.landed
           ? [
               {
@@ -225,20 +253,18 @@ function frameDrawing(
   };
 }
 
-function frameOf(
-  example: FiringParameters,
-  solution: FiringSolution,
-  seconds: number,
-  paths: readonly MotionLink[],
-  t: StudyTranslate,
-): MotionFrame {
+function frameOf(t: StudyTranslate, run: FiringRun, seconds: number): MotionFrame {
+  const { example, solution, paths } = run;
+
   const projection = firingFrame(example, solution, seconds);
   const { low, high, lowPosition, highPosition } = projection;
 
+  const frame: FiringFrame = { example, seconds, solution, paths, projection };
+
   return {
     seconds,
-    ...frameDrawing(solution, example, seconds, t, paths),
-    values: frameValues(seconds, example, solution, projection, t),
+    ...frameDrawing(t, frame),
+    values: frameValues(t, frame),
     note: !low
       ? t('studyAifg.the-firing-solution.model.frame.notes.targetHasNoAdmitted')
       : lowPosition?.landed && highPosition && !highPosition.landed
@@ -250,7 +276,7 @@ function frameOf(
             : high
               ? t('studyAifg.the-firing-solution.model.frame.notes.greenSelectedShotAmber')
               : t('studyAifg.the-firing-solution.model.frame.notes.twoRootsCoincideGreen'),
-    worked: workedStep(example, solution, seconds, t),
+    worked: workedStep(t, frame),
   };
 }
 
@@ -258,7 +284,7 @@ function outOfRange(
   example: FiringParameters,
   t: StudyTranslate,
   original: FiringSolution,
-): NonNullable<MotionStudyModel['comparison']> {
+): StudyComparison {
   const changed = solveFiringSolution(example, example.unreachableTargetX);
   const seconds = Array.from(
     { length: example.steps + 1 },
@@ -330,12 +356,9 @@ function outOfRange(
 }
 
 function timelineOf(
-  solution: FiringSolution,
   t: StudyTranslate,
-  times: readonly number[],
-  example: FiringParameters,
-  positions: FiringPosition[],
-): MotionStudyModel['timeline'] {
+  { solution, times, example, positions }: FiringRun,
+): TimelineModel | null {
   return solution.arcs.length === 0
     ? null
     : {
@@ -367,14 +390,8 @@ function timelineOf(
       };
 }
 
-function motionOf(
-  example: FiringParameters,
-  positions: FiringPosition[],
-  times: readonly number[],
-  solution: FiringSolution,
-  paths: MotionLink[],
-  t: StudyTranslate,
-): MotionStudyModel['motion'] {
+function motionOf(t: StudyTranslate, run: FiringRun): MotionModel {
+  const { example, positions, times } = run;
   return {
     bounds: {
       minX: Math.min(example.startX, example.targetX, ...positions.map(({ x }) => x)) - 5,
@@ -392,19 +409,14 @@ function motionOf(
         example.launchSpeed * example.timeStep,
       maxY: 5 + example.launchSpeed * example.timeStep,
     },
-    frames: times.map((seconds) => frameOf(example, solution, seconds, paths, t)),
+    frames: times.map((seconds) => frameOf(t, run, seconds)),
     trail: false,
   };
 }
 
 function momentsOf(
-  low: FiringArc,
   t: StudyTranslate,
-  example: FiringParameters,
-  times: readonly number[],
-  nearest: (seconds: number) => number,
-  initialStep: number,
-  high: FiringArc,
+  { low, example, times, nearest, initialStep, high }: FiringRun,
 ): MotionStudyModel['moments'] {
   return low
     ? [
@@ -501,14 +513,26 @@ export function presentStudy(example: FiringParameters, t: StudyTranslate): Moti
   const high = solution.arcs[1];
   const initialStep = low ? nearest(low.targetTime) : 0;
 
+  const run: FiringRun = {
+    example,
+    solution,
+    times,
+    positions,
+    paths,
+    low,
+    nearest,
+    initialStep,
+    high,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(example, positions, times, solution, paths, t),
-    timeline: timelineOf(solution, t, times, example, positions),
+    motion: motionOf(t, run),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(low, t, example, times, nearest, initialStep, high),
+    moments: momentsOf(t, run),
     legend: legendOf(t, high),
-    caption: t('studyAifg.the-firing-solution.model.caption'),
+    caption: t('studyAifg.the-firing-solution.model.overview.caption'),
     comparison: outOfRange(example, t, solution),
   };
 }

@@ -32,7 +32,7 @@ import {
   rosterStates,
   rosterTargetGap,
 } from './formation-pattern-interface.simulation';
-import { boundsOfPoints, type PresentationMember } from './presentation';
+import { boundsOfPoints, motionPoints, type PresentationMember, rounded } from './presentation';
 
 interface RosterTarget {
   readonly id: string;
@@ -134,7 +134,7 @@ function frameValues(t: StudyTranslate, description: RosterFrame): StudyValues {
       Object.entries(example).map(([name, value]) => [
         name,
         typeof value === 'number'
-          ? String(Number(decimal(value)))
+          ? rounded(value)
           : name === 'pattern'
             ? t('studyAifg.formation-pattern-interface.record.parameters.pattern')
             : value,
@@ -450,7 +450,7 @@ function compareRuns(t: StudyTranslate, run: RosterDescription): StudyComparison
     },
     findings: [
       t('studyAifg.formation-pattern-interface.model.comparison.actualCentreGapCorrection', {
-        exampleSteps: decimal(example.steps * example.timeStep),
+        duration: decimal(example.steps * example.timeStep),
         correctedGap: decimal(rosterCentreGap(last)),
         uncorrectedGap: decimal(rosterCentreGap(lastUncorrected)),
       }),
@@ -558,11 +558,7 @@ export const present = (
 ): MotionStudyModel => {
   const run = describeRun(example, statesSamples);
   const rawFrames = statesSamples.map((sample) => frameOf(t, describeFrame(t, sample, example)));
-  const points = rawFrames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.vectors ?? []).map(({ x, y, dx, dy }) => ({ x: x + dx, y: y + dy })),
-  ]);
+  const points = motionPoints(rawFrames);
   const bounds: MotionBounds = boundsOfPoints(points, example.spacing / 2);
   const frames = rawFrames.map((frame) => withSpacedLabels(frame, bounds, 'marks'));
   return {
@@ -598,11 +594,11 @@ export const present = (
 function escortName(t: StudyTranslate, value: string): string {
   switch (value) {
     case 'lookout':
-      return t('studyAifg.formation-pattern-interface.model.names.escortNamelookout');
+      return t('studyAifg.formation-pattern-interface.model.names.lookout');
     case 'port':
-      return t('studyAifg.formation-pattern-interface.model.names.escortNameport');
+      return t('studyAifg.formation-pattern-interface.model.names.port');
     case 'starboard':
-      return t('studyAifg.formation-pattern-interface.model.names.escortNamestarboard');
+      return t('studyAifg.formation-pattern-interface.model.names.starboard');
     default:
       return value;
   }

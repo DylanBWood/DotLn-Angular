@@ -95,13 +95,21 @@ export function combineRequests(
   };
 }
 
-export function calculateCombinationStep(
-  state: CombinationState,
-  seconds: number,
-  example: CombinationParameters,
-  policy: 'blend' | 'priority',
+export interface CombinationStepInput {
+  readonly state: CombinationState;
+  readonly seconds: number;
+  readonly example: CombinationParameters;
+  readonly policy: 'blend' | 'priority';
+  readonly marshalWeight?: number;
+}
+
+export function calculateCombinationStep({
+  state,
+  seconds,
+  example,
+  policy,
   marshalWeight = example.marshalWeight,
-): CombinationStep {
+}: CombinationStepInput): CombinationStep {
   const body: SteeringBody = {
     position: { x: state.position, y: 0 },
     velocity: { x: state.velocity, y: 0 },
@@ -133,7 +141,7 @@ export function calculateCombinationStep(
 /** Retain the controller result used to advance each displayed state. */
 export interface CombinationSample {
   readonly state: CombinationState;
-  readonly calculation: ReturnType<typeof calculateCombinationStep>;
+  readonly calculation: CombinationStep;
   readonly next: CombinationState;
 }
 
@@ -145,13 +153,13 @@ export function combinationSamples(
   const samples: CombinationSample[] = [];
   let state: CombinationState = { position: example.startX, velocity: 0 };
   for (let step = 0; step <= example.steps; step++) {
-    const calculation = calculateCombinationStep(
+    const calculation = calculateCombinationStep({
       state,
-      step * example.timeStep,
+      seconds: step * example.timeStep,
       example,
       policy,
       marshalWeight,
-    );
+    });
     const next = calculation.next;
     samples.push({ state, calculation, next });
     state = next;

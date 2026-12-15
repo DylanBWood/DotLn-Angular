@@ -16,7 +16,7 @@ import {
   type EquilibriumStep,
   equilibriumSteps,
 } from './equilibrium-fallback.simulation';
-import { boundsOfPoints } from './presentation';
+import { boundsOfPoints, rounded } from './presentation';
 
 interface EquilibriumDescription {
   readonly example: EquilibriumParameters;
@@ -108,7 +108,7 @@ function describeRun(
       ? t('studyAifg.equilibrium-fallback.model.labels.noriStaysRestBecause')
       : t('studyAifg.equilibrium-fallback.model.labels.noriLeavesBalanceNeither');
   const inputValues = Object.fromEntries(
-    Object.entries(example).map(([name, value]) => [name, String(Number(fixed(value)))]),
+    Object.entries(example).map(([name, value]) => [name, rounded(value)]),
   );
   return {
     example,

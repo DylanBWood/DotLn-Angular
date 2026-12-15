@@ -97,7 +97,7 @@ function workedStep(t: StudyTranslate, frame: WanderFrameDescription): StudyWork
 
   return {
     title: t('studyAifg.wander.model.worked.niaNextUpdate', {
-      step: decimal(step * example.timeStep),
+      seconds: decimal(step * example.timeStep),
     }),
     lines: [
       t('studyAifg.wander.model.worked.readTapePair', {
@@ -330,7 +330,7 @@ function narrowCircleComparison(
     },
     findings: [
       t('studyAifg.wander.model.comparison.overSidewaysRangeChosen', {
-        exampleSteps: decimal(example.steps * example.timeStep),
+        duration: decimal(example.steps * example.timeStep),
         selectedRange: decimal(spread(states)),
         narrowRange: decimal(spread(narrow)),
       }),

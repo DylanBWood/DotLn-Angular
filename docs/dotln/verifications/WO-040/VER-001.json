@@ -1,0 +1,143 @@
+{
+  "schemaVersion": "phase-result-v1",
+  "kind": "verification",
+  "workOrderId": "WO-040",
+  "id": "VER-001",
+  "verdict": "pass",
+  "subject": {
+    "tree": "168aba625529dbd0d1429da4219b13d1e38cde72",
+    "codeIdentity": "4d258eb419970f49bfd2f1c4799abea06df9d76686577b7e137f8c4da47b7f27"
+  },
+  "actor": {
+    "harness": "claude-code",
+    "harnessVersion": "2.1.347",
+    "model": "claude-opus-5-5",
+    "effort": "max",
+    "source": "claude-session-readback"
+  },
+  "cost": {
+    "entry": 119568,
+    "handoff": 74127928,
+    "source": "claude-transcript-message-usage"
+  },
+  "criteria": [
+    {
+      "id": "1",
+      "judgment": "met",
+      "evidence": [
+        "Three second-batch modules drawn at random at 2026-12-15T14:54:53.633Z, before any was opened: collision-avoidance, the-firing-solution, projectile-trajectory. All 35 functions read top to bottom; VER-001 says what each takes and returns.",
+        "Control bus and Projectile trajectory were found by search and stepped through every step of a fresh production build (main-T3OUPCDC.js) at 2080 by 1460, 3840 by 1620, 1440 by 900, 768 by 1024 and 360 by 780, 15:28:03 to 15:29:10 UTC on 2026-12-15. Every step completed, with no page error, console error, failed request or sideways scroll.",
+        "Control bus's sentence now reads 'Work queue: holds 1 record' and, from step 10, 'Work queue: holds 2 records', where main said 'Work queue: Records: 1'. 21 frames are under docs/evidence/WO-040/walkthrough/ver-001."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "2",
+      "judgment": "met",
+      "evidence": [
+        "shape-audit.mjs run again on both trees gives the filed before and after files exactly. After: 0 functions over four parameters in either batch, the shared group or rxjs/marbles.ts; 0 numbered placeholders; 0 flat keys; frameOf 3, studyOf 2, marbleFrames 3, eventsOf 3. Before: 39 at six or more, 1 at eight, 104 over four, 21 flat keys, 2 placeholders, builders 9, 5, 5 and 5.",
+        "The control raises frameOf from 3 to 4. An independent parser (ver-001/signature-audit.mjs) gives the same counts. All 28 movement functions of 70 lines or more have a README judgment, and all 28 were read and agreed with."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "3",
+      "judgment": "met",
+      "evidence": [
+        "The filed comparison comes out the same when run again: 7,523 frames, 909,307 text nodes with 133 changed inside the nineteen sentences, 357,402 shapes with 0 changed. Fresh captures of main and of the candidate equal the filed dom-before and dom-after files in everything but the capture time.",
+        "Independent comparisons of fresh builds: 116 study models, 190,722 sampled movement frames and 50,819 rendered frames differ only in the nineteen sentences. The text, coordinate and cursor controls each exit 1.",
+        "Specs keep their assertions: one line pinned 'For 7: 2 results' and now pins 'has 2 for command 7'. Run afresh with Nx's cache off: npx nx e2e dotln-e2e 239 passed; the visual suite 61 passed against main's 64 images, none of which is in the diff; the Tools project 1,369 passed in 151 files."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "4",
+      "judgment": "met",
+      "evidence": [
+        "time-placeholders.mjs lists 0 placeholders at the candidate; tools/i18n-copies.test.mjs passes 4 tests; the criterion's grep of studyAifg/en.json for escortName or roleName prints 0 and the nine names are keyed names.<id>.",
+        "grep -l motionPoints lists formation-pattern-interface, group-movement and two-level-formation-steering; grep -c 'String(Number(' prints 0 for all four named presentations."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "5",
+      "judgment": "met",
+      "evidence": [
+        "grep -c globalThis.matchMedia on motion.ts prints 0. The breakpoint and both sizes are declared once, in the chart-text mixin of _tones.scss, named in WO-040-D003; the browser regression compares the painted name with that declaration at 360 and after a resize.",
+        "The label sweep run again on a fresh build equals the filed one row for row: 200 rows, 17,375 frames, 0 cut and 0 overprinted at 360, 768, 1440, 2080 by 1460 and 3840 by 1620. The new component test and the new browser test fail when the drawing ignores the measured size; the browser test also fails when the size is not read again after a resize and when the stylesheet paints an undeclared size (ver-001/mutate-label-size.json)."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "6",
+      "judgment": "met",
+      "evidence": [
+        "Exactly nineteen messages of studyEip/en.json changed, in the seven studies the order names, under the one choice in WO-040-D004. Each was read in the served page after its node's name and is an English sentence.",
+        "The specs that pin composed text pass. None of the 486 model messages of studyRxjs or the 1,022 of studyEip begins with a placeholder."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "7",
+      "judgment": "met",
+      "evidence": [
+        "grep -c 'both movement batches' docs/dev-reference/architecture/catalog.md prints 2, and the passage says the presentations of both movement batches and the enterprise batch follow the shape."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "8",
+      "judgment": "met",
+      "evidence": [
+        "The review row target-gate:7a1787ae-cbd1-4867-ab72-29d02d9baad8 (2026-12-15T05:16:37.650Z) passed all eight commands at target tree 74ac5f0200a0bfb7382560b77cc0cc0fa7d838c8 with no tracked-byte mutation.",
+        "WO-040-D008 records the whole Preflight passing before the gates; Nx's task history confirms that its lint and test tasks ran from 04:13 and again from 05:05, before the first full gate at about 05:13. npm run test:docs passes at the candidate tree with this report filed."
+      ],
+      "receipts": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "Fifteen message placeholders in seven second-batch studies still end in a 2, such as velocity2 in kinematic-wander; the order counts only the two valueN, which are gone (WO-040-D011)."
+    },
+    {
+      "id": "F2",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "Three of the new state sentences drop the noun they count or use another word for it, such as Message Store's 'has 2 rows' beside 'down: 3 lost; 2 entries' (WO-040-D010)."
+    },
+    {
+      "id": "F3",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "Four of the 28 reasons in the evidence README describe something their function does not do: separation compareRuns, pursue comparison, seek present and two-level-formation-steering escortWorkedLines (WO-040-D013)."
+    },
+    {
+      "id": "F4",
+      "route": "follow-up",
+      "class": "new-scope",
+      "summary": "The kinds of residue this order cleared also stand in places it did not name, such as hand-built drawing points in four first-batch presentations (WO-040-D012)."
+    },
+    {
+      "id": "F5",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "No test notices if the ChartLabelSize wrapper stops removing its resize listener; it does remove it today (WO-040-D014)."
+    },
+    {
+      "id": "F6",
+      "route": "follow-up",
+      "class": "new-scope",
+      "summary": "Two tight spots main shows too: Content-Based Router's channel name fills the gap between its boxes, and a focused input slider's ring covers the bottom of its label (WO-040-D015)."
+    }
+  ],
+  "unread": [
+    "Only Chromium is installed for the target's Playwright, so Firefox and WebKit were not tried.",
+    "libs/features/tools/testing/src/lib/study-en.json was not read as a diff; tools/i18n-copies.test.mjs compares it with the catalogs.",
+    "The forty RxJS and messaging study modules were compared by their output and not read for shape, as the order decides.",
+    "No screen reader was run; the readings were read as text."
+  ],
+  "report": "docs/verifications/WO-040/VER-001.md"
+}

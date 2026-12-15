@@ -487,11 +487,11 @@ function guardName(t: StudyTranslate, value: string): string {
 function roleName(t: StudyTranslate, value: string): string {
   switch (value) {
     case 'front':
-      return t('studyAifg.slot-assignment.model.names.roleNamefront');
+      return t('studyAifg.slot-assignment.model.names.front');
     case 'flank':
-      return t('studyAifg.slot-assignment.model.names.roleNameflank');
+      return t('studyAifg.slot-assignment.model.names.flank');
     case 'rear':
-      return t('studyAifg.slot-assignment.model.names.roleNamerear');
+      return t('studyAifg.slot-assignment.model.names.rear');
     default:
       return value;
   }

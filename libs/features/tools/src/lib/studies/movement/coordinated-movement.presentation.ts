@@ -1,18 +1,51 @@
 import { slotPosition } from '@dotln-angular/scene-engine';
 
-import type { MotionBody, MotionFrame, MotionMark, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   assignedTarget,
-  cameraReadout,
   coordinatedMovementFrames,
   type CoordinatedMovementParameters,
+  type CoordinatedMovementSample,
   coordinatedMovementSamples,
   type CoordinatedMovementState,
   coordinationErrors,
   crew,
 } from './coordinated-movement.simulation';
-import { boundsOfPoints, decimal, vectorText } from './presentation';
+import {
+  boundsOfPoints,
+  decimal,
+  type MotionDrawingParts,
+  motionPoints,
+  vectorText,
+} from './presentation';
+
+type CameraReadout = CoordinatedMovementSample['readout'];
+
+interface CoordinatedMovementFrame {
+  readonly example: CoordinatedMovementParameters;
+  readonly seconds: number;
+  readonly state: CoordinatedMovementState;
+  readonly errors: CameraReadout['errors'];
+  readonly readout: CameraReadout;
+}
+
+interface CoordinatedMovementRun {
+  readonly example: CoordinatedMovementParameters;
+  readonly seconds: readonly number[];
+  readonly errors: readonly CameraReadout['errors'][];
+  readonly normalPeak: number;
+  readonly slowPeak: number;
+  readonly slowErrors: readonly CameraReadout['errors'][];
+  readonly initialStep: number;
+}
 
 function crewLabel(id: string, t: StudyTranslate): string {
   switch (id) {
@@ -28,10 +61,8 @@ function crewLabel(id: string, t: StudyTranslate): string {
 }
 
 function frameWorkedStep(
-  state: CoordinatedMovementState,
-  example: CoordinatedMovementParameters,
-  readout: ReturnType<typeof cameraReadout>,
   t: StudyTranslate,
+  { state, example, readout }: CoordinatedMovementFrame,
 ): MotionFrame['worked'] {
   const {
     seconds,
@@ -51,7 +82,7 @@ function frameWorkedStep(
   return {
     title: t('studyAifg.coordinated-movement.model.frame.worked.titles.cameraFollowsMovedSlot', {
       seconds: decimal(seconds, 4),
-      secondsTimeStep: decimal(seconds + example.timeStep, 4),
+      nextSeconds: decimal(seconds + example.timeStep, 4),
     }),
     lines: [
       t(
@@ -99,10 +130,7 @@ function frameWorkedStep(
   };
 }
 
-function samplingEnd(
-  { seconds, errors }: ReturnType<typeof cameraReadout>,
-  t: StudyTranslate,
-): MotionFrame['worked'] {
+function samplingEnd({ seconds, errors }: CameraReadout, t: StudyTranslate): MotionFrame['worked'] {
   return {
     title: t('studyAifg.coordinated-movement.model.frame.worked.titles.surveySamplingEnds', {
       seconds: decimal(seconds, 4),
@@ -115,12 +143,9 @@ function samplingEnd(
 }
 
 function frameValues(
-  example: CoordinatedMovementParameters,
-  state: CoordinatedMovementState,
-  seconds: number,
-  errors: { camera: number; mean: number; anchorLag: number },
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { example, state, seconds, errors }: CoordinatedMovementFrame,
+): StudyValues {
   return {
     ...Object.fromEntries(Object.entries(example).map(([key, value]) => [key, String(value)])),
     ...Object.fromEntries(
@@ -155,10 +180,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: CoordinatedMovementState,
-  example: CoordinatedMovementParameters,
   t: StudyTranslate,
-): Pick<MotionFrame, 'bodies' | 'marks' | 'links'> {
+  { state, example }: CoordinatedMovementFrame,
+): MotionDrawingParts {
   return {
     bodies: state.members.map((member) => ({
       id: member.id,
@@ -191,34 +215,30 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: CoordinatedMovementState,
-  step: number,
-  example: CoordinatedMovementParameters,
   t: StudyTranslate,
-  readout: ReturnType<typeof cameraReadout>,
+  example: CoordinatedMovementParameters,
+  { state, readout }: CoordinatedMovementSample,
+  step: number,
 ): MotionFrame {
   const { seconds, errors } = readout;
+  const frame: CoordinatedMovementFrame = { example, seconds, state, errors, readout };
+
   return {
     seconds,
-    ...frameDrawing(state, example, t),
-    values: frameValues(example, state, seconds, errors, t),
+    ...frameDrawing(t, frame),
+    values: frameValues(t, frame),
     note:
       step === 0
         ? t('studyAifg.coordinated-movement.model.frame.notes.everyRobotOwnsDistinct')
         : t('studyAifg.coordinated-movement.model.frame.notes.ringsMoveAnchorRobots'),
-    worked: frameWorkedStep(state, example, readout, t),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  normalPeak: number,
-  slowPeak: number,
-  example: CoordinatedMovementParameters,
-  errors: { camera: number; mean: number; anchorLag: number }[],
-  slowErrors: { camera: number; mean: number; anchorLag: number }[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, normalPeak, slowPeak, example, errors, slowErrors }: CoordinatedMovementRun,
+): TimelineModel {
   return {
     title: t('studyAifg.coordinated-movement.model.comparison.timeline.title'),
     xLabel: t('studyAifg.coordinated-movement.model.comparison.timeline.xLabel'),
@@ -250,15 +270,9 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: CoordinatedMovementParameters,
-  seconds: number[],
-  normalPeak: number,
-  slowPeak: number,
-  errors: { camera: number; mean: number; anchorLag: number }[],
-  slowErrors: { camera: number; mean: number; anchorLag: number }[],
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: CoordinatedMovementRun): StudyComparison {
+  const { example, normalPeak, slowPeak, errors, slowErrors } = run;
+
   return {
     title: t('studyAifg.coordinated-movement.model.comparison.title'),
     intro: t('studyAifg.coordinated-movement.model.comparison.intro', {
@@ -266,7 +280,7 @@ function comparisonOf(
       failureCameraSpeed: example.failureCameraSpeed,
       timeStep: example.timeStep,
     }),
-    timeline: comparisonTimeline(t, seconds, normalPeak, slowPeak, example, errors, slowErrors),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t('studyAifg.coordinated-movement.model.comparison.findings.cameraPeakSlotErrors', {
         normalPeak: decimal(normalPeak, 4),
@@ -282,11 +296,7 @@ function comparisonOf(
   };
 }
 
-function timelineOf(
-  t: StudyTranslate,
-  seconds: number[],
-  errors: { camera: number; mean: number; anchorLag: number }[],
-): MotionStudyModel['timeline'] {
+function timelineOf(t: StudyTranslate, { seconds, errors }: CoordinatedMovementRun): TimelineModel {
   return {
     title: t('studyAifg.coordinated-movement.model.timeline.title'),
     xLabel: t('studyAifg.coordinated-movement.model.timeline.xLabel'),
@@ -312,21 +322,16 @@ function timelineOf(
 }
 
 function motionOf(
-  points: (MotionBody | MotionMark)[],
-  padding: number,
-  frames: MotionFrame[],
-): MotionStudyModel['motion'] {
-  return {
-    bounds: boundsOfPoints(points, padding),
-    frames,
-    trail: true,
-  };
+  frames: readonly MotionFrame[],
+  example: CoordinatedMovementParameters,
+): MotionModel {
+  const padding = Math.max(example.spacing, 1);
+  return { frames, trail: true, bounds: boundsOfPoints(motionPoints(frames), padding) };
 }
 
 function momentsOf(
   t: StudyTranslate,
-  initialStep: number,
-  example: CoordinatedMovementParameters,
+  { initialStep, example }: CoordinatedMovementRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.coordinated-movement.model.moments.labels.assignedAbreast'), step: 0 },
@@ -392,26 +397,32 @@ export function presentStudy(
   const samples = coordinatedMovementSamples(example);
   const states = samples.map(({ state }) => state);
   const slow = coordinatedMovementFrames({ ...example, cameraSpeed: example.failureCameraSpeed });
-  const frames = states.map((state, step) =>
-    frameOf(state, step, example, t, samples[step].readout),
-  );
+  const frames = samples.map((sample, step) => frameOf(t, example, sample, step));
   const seconds = frames.map(({ seconds: time }) => time);
   const errors = states.map(coordinationErrors);
   const slowErrors = slow.map(coordinationErrors);
   const normalPeak = Math.max(...errors.map(({ camera }) => camera));
   const slowPeak = Math.max(...slowErrors.map(({ camera }) => camera));
-  const points = frames.flatMap((frame) => [...frame.bodies, ...(frame.marks ?? [])]);
-  const padding = Math.max(example.spacing, 1);
   const initialStep = Math.floor(example.steps / 3);
+  const run: CoordinatedMovementRun = {
+    example,
+    seconds,
+    errors,
+    normalPeak,
+    slowPeak,
+    slowErrors,
+    initialStep,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(points, padding, frames),
-    timeline: timelineOf(t, seconds, errors),
+    motion: motionOf(frames, example),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(t, initialStep, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.coordinated-movement.model.caption'),
-    comparison: comparisonOf(t, example, seconds, normalPeak, slowPeak, errors, slowErrors),
+    caption: t('studyAifg.coordinated-movement.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

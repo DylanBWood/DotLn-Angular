@@ -1,16 +1,49 @@
 import { length } from '@dotln-angular/scene-engine';
 
-import type { MotionFrame, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
-  calculateCombinationStep,
   type CombinationParameters,
+  type CombinationSample,
   combinationSamples,
   type CombinationState,
   type CombinationStep,
   heavierPriority,
 } from './blending-versus-arbitration.simulation';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
+
+interface CombinationPair {
+  readonly blended: CombinationSample;
+  readonly priority: CombinationSample;
+  readonly step: number;
+}
+
+interface CombinationFrame {
+  readonly example: CombinationParameters;
+  readonly seconds: number;
+  readonly blended: CombinationState;
+  readonly priority: CombinationState;
+  readonly blendStep: CombinationStep;
+  readonly priorityStep: CombinationStep;
+  readonly parameterValues: StudyValues;
+}
+
+interface CombinationRun {
+  readonly example: CombinationParameters;
+  readonly seconds: readonly number[];
+  readonly blendAccelerations: readonly number[];
+  readonly priorityAccelerations: readonly number[];
+  readonly heavierAccelerations: readonly number[];
+  readonly disagree: number;
+  readonly release: number;
+}
 
 function winnerLabel(winner: CombinationStep['winner'], t: StudyTranslate): string {
   switch (winner) {
@@ -29,12 +62,7 @@ const priorityLane = 5;
 
 function frameWorkedStep(
   t: StudyTranslate,
-  seconds: number,
-  example: CombinationParameters,
-  a: CombinationStep,
-  b: CombinationStep,
-  blended: CombinationState,
-  priority: CombinationState,
+  { seconds, example, blendStep, priorityStep, blended, priority }: CombinationFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.blending-versus-arbitration.model.frame.worked.title', {
@@ -45,44 +73,44 @@ function frameWorkedStep(
         seconds: decimal(seconds, 2, 0.000005),
         holdSeconds: decimal(example.holdSeconds, 2, 0.000005),
         fadeSeconds: decimal(example.fadeSeconds, 2, 0.000005),
-        aSignal: decimal(a.signal, 2, 0.000005),
-        aMarshal: decimal(a.marshal.x, 2, 0.000005),
-        aGoal: decimal(a.goal.x, 2, 0.000005),
+        aSignal: decimal(blendStep.signal, 2, 0.000005),
+        aMarshal: decimal(blendStep.marshal.x, 2, 0.000005),
+        aGoal: decimal(blendStep.goal.x, 2, 0.000005),
       }),
       t('studyAifg.blending-versus-arbitration.model.frame.worked.steps.blendClip', {
         marshalWeight: decimal(example.marshalWeight, 2, 0.000005),
-        aMarshal: decimal(a.marshal.x, 2, 0.000005),
+        aMarshal: decimal(blendStep.marshal.x, 2, 0.000005),
         goalWeight: decimal(example.goalWeight, 2, 0.000005),
-        aGoal: decimal(a.goal.x, 2, 0.000005),
+        aGoal: decimal(blendStep.goal.x, 2, 0.000005),
         maxAcceleration: decimal(example.maxAcceleration, 2, 0.000005),
-        aBlended: decimal(a.blended.x, 2, 0.000005),
+        aBlended: decimal(blendStep.blended.x, 2, 0.000005),
       }),
       t(
         'studyAifg.blending-versus-arbitration.model.frame.worked.steps.priorityTestsCappedMarshal',
         {
-          bMarshalGroup: decimal(b.marshalGroup.x, 2, 0.000005),
+          bMarshalGroup: decimal(priorityStep.marshalGroup.x, 2, 0.000005),
           epsilon: decimal(example.epsilon, 2, 0.000005),
-          bWinner: winnerLabel(b.winner, t),
-          bArbitrated: decimal(b.arbitrated.x, 2, 0.000005),
+          bWinner: winnerLabel(priorityStep.winner, t),
+          bArbitrated: decimal(priorityStep.arbitrated.x, 2, 0.000005),
         },
       ),
       t('studyAifg.blending-versus-arbitration.model.frame.worked.steps.blendVClipX', {
         blendedVelocity: decimal(blended.velocity, 2, 0.000005),
-        aBlended: decimal(a.blended.x, 2, 0.000005),
+        aBlended: decimal(blendStep.blended.x, 2, 0.000005),
         timeStep: decimal(example.timeStep, 2, 0.000005),
         maxSpeed: decimal(example.maxSpeed, 2, 0.000005),
-        aNextVelocity: decimal(a.next.velocity, 2, 0.000005),
+        aNextVelocity: decimal(blendStep.next.velocity, 2, 0.000005),
         blendedPosition: decimal(blended.position, 2, 0.000005),
-        aNextPosition: decimal(a.next.position, 2, 0.000005),
+        aNextPosition: decimal(blendStep.next.position, 2, 0.000005),
       }),
       t('studyAifg.blending-versus-arbitration.model.frame.worked.steps.priorityVClipX', {
         priorityVelocity: decimal(priority.velocity, 2, 0.000005),
-        bArbitrated: decimal(b.arbitrated.x, 2, 0.000005),
+        bArbitrated: decimal(priorityStep.arbitrated.x, 2, 0.000005),
         timeStep: decimal(example.timeStep, 2, 0.000005),
         maxSpeed: decimal(example.maxSpeed, 2, 0.000005),
-        bNextVelocity: decimal(b.next.velocity, 2, 0.000005),
+        bNextVelocity: decimal(priorityStep.next.velocity, 2, 0.000005),
         priorityPosition: decimal(priority.position, 2, 0.000005),
-        bNextPosition: decimal(b.next.position, 2, 0.000005),
+        bNextPosition: decimal(priorityStep.next.position, 2, 0.000005),
       }),
     ],
     note: t('studyAifg.blending-versus-arbitration.model.frame.worked.note'),
@@ -90,40 +118,29 @@ function frameWorkedStep(
 }
 
 function frameValues(
-  parameterValues: {
-    [k: string]: string;
-  },
-  seconds: number,
-  a: CombinationStep,
-  blended: CombinationState,
-  priority: CombinationState,
-  b: CombinationStep,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { parameterValues, seconds, blendStep, blended, priority, priorityStep }: CombinationFrame,
+): StudyValues {
   return {
     ...parameterValues,
     elapsed: decimal(seconds, 2, 0.000005),
-    signal: decimal(a.signal, 2, 0.000005),
-    marshalRequest: decimal(a.marshal.x, 2, 0.000005),
-    goalRequest: decimal(a.goal.x, 2, 0.000005),
+    signal: decimal(blendStep.signal, 2, 0.000005),
+    marshalRequest: decimal(blendStep.marshal.x, 2, 0.000005),
+    goalRequest: decimal(blendStep.goal.x, 2, 0.000005),
     blendX: decimal(blended.position, 2, 0.000005),
     blendSpeed: decimal(blended.velocity, 2, 0.000005),
     priorityX: decimal(priority.position, 2, 0.000005),
     prioritySpeed: decimal(priority.velocity, 2, 0.000005),
-    blendAcceleration: decimal(a.blended.x, 2, 0.000005),
-    priorityAcceleration: decimal(b.arbitrated.x, 2, 0.000005),
-    winner: winnerLabel(b.winner, t),
+    blendAcceleration: decimal(blendStep.blended.x, 2, 0.000005),
+    priorityAcceleration: decimal(priorityStep.arbitrated.x, 2, 0.000005),
+    winner: winnerLabel(priorityStep.winner, t),
   };
 }
 
 function frameDrawing(
-  blended: CombinationState,
   t: StudyTranslate,
-  priority: CombinationState,
-  example: CombinationParameters,
-  a: CombinationStep,
-  b: CombinationStep,
-): Pick<MotionFrame, 'bodies' | 'marks' | 'links' | 'vectors'> {
+  { blended, priority, example, blendStep, priorityStep }: CombinationFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -163,50 +180,79 @@ function frameDrawing(
       tone: 'muted',
     })),
     vectors: [
-      { x: blended.position, y: blendLane - 1.5, dx: a.goalGroup.x, dy: 0, tone: 'target' },
-      { x: blended.position, y: blendLane + 1.5, dx: a.marshalGroup.x, dy: 0, tone: 'other' },
-      { x: blended.position, y: blendLane, dx: a.blended.x, dy: 0, tone: 'actual' },
-      { x: priority.position, y: priorityLane - 1.5, dx: b.goalGroup.x, dy: 0, tone: 'target' },
-      { x: priority.position, y: priorityLane + 1.5, dx: b.marshalGroup.x, dy: 0, tone: 'other' },
-      { x: priority.position, y: priorityLane, dx: b.arbitrated.x, dy: 0, tone: 'desired' },
+      { x: blended.position, y: blendLane - 1.5, dx: blendStep.goalGroup.x, dy: 0, tone: 'target' },
+      {
+        x: blended.position,
+        y: blendLane + 1.5,
+        dx: blendStep.marshalGroup.x,
+        dy: 0,
+        tone: 'other',
+      },
+      { x: blended.position, y: blendLane, dx: blendStep.blended.x, dy: 0, tone: 'actual' },
+      {
+        x: priority.position,
+        y: priorityLane - 1.5,
+        dx: priorityStep.goalGroup.x,
+        dy: 0,
+        tone: 'target',
+      },
+      {
+        x: priority.position,
+        y: priorityLane + 1.5,
+        dx: priorityStep.marshalGroup.x,
+        dy: 0,
+        tone: 'other',
+      },
+      {
+        x: priority.position,
+        y: priorityLane,
+        dx: priorityStep.arbitrated.x,
+        dy: 0,
+        tone: 'desired',
+      },
     ],
   };
 }
 
 function frameOf(
-  blended: CombinationState,
-  priority: CombinationState,
-  step: number,
-  example: CombinationParameters,
   t: StudyTranslate,
-  a: ReturnType<typeof calculateCombinationStep>,
-  b: ReturnType<typeof calculateCombinationStep>,
+  example: CombinationParameters,
+  { blended: blendSample, priority: prioritySample, step }: CombinationPair,
 ): MotionFrame {
+  const { state: blended, calculation: blendStep } = blendSample;
+  const { state: priority, calculation: priorityStep } = prioritySample;
   const seconds = step * example.timeStep;
   const parameterValues = Object.fromEntries(
     Object.entries(example).map(([key, value]) => [key, String(value)]),
   );
+  const frame: CombinationFrame = {
+    example,
+    seconds,
+    blended,
+    priority,
+    blendStep,
+    priorityStep,
+    parameterValues,
+  };
+
   return {
     seconds,
-    ...frameDrawing(blended, t, priority, example, a, b),
-    values: frameValues(parameterValues, seconds, a, blended, priority, b, t),
+    ...frameDrawing(t, frame),
+    values: frameValues(t, frame),
     note:
-      a.signal === 1 && length(a.blended) <= example.epsilon
+      blendStep.signal === 1 && length(blendStep.blended) <= example.epsilon
         ? t('studyAifg.blending-versus-arbitration.model.frame.notes.bothDestinationMarshalRequest')
-        : b.winner === 'marshal'
+        : priorityStep.winner === 'marshal'
           ? t('studyAifg.blending-versus-arbitration.model.frame.notes.fadingMarshalStillWins')
           : t('studyAifg.blending-versus-arbitration.model.frame.notes.marshalNoLongerClears'),
-    worked: frameWorkedStep(t, seconds, example, a, b, blended, priority),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: CombinationParameters,
-  blendAccelerations: number[],
-  heavierAccelerations: number[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, example, blendAccelerations, heavierAccelerations }: CombinationRun,
+): TimelineModel {
   return {
     title: t('studyAifg.blending-versus-arbitration.model.comparison.timeline.title'),
     xLabel: t('studyAifg.blending-versus-arbitration.model.comparison.timeline.xLabel'),
@@ -239,21 +285,16 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: CombinationParameters,
-  seconds: number[],
-  blendAccelerations: number[],
-  heavierAccelerations: number[],
-  disagree: number,
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: CombinationRun): StudyComparison {
+  const { example, seconds, blendAccelerations, heavierAccelerations, disagree } = run;
+
   return {
     title: t('studyAifg.blending-versus-arbitration.model.comparison.title'),
     intro: t('studyAifg.blending-versus-arbitration.model.comparison.intro', {
       marshalWeight: decimal(example.marshalWeight, 2, 0.000005),
       heavierWeight: decimal(example.heavierWeight, 2, 0.000005),
     }),
-    timeline: comparisonTimeline(t, seconds, example, blendAccelerations, heavierAccelerations),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t(
         'studyAifg.blending-versus-arbitration.model.comparison.findings.startingBlendedAccelerationChanges',
@@ -267,7 +308,7 @@ function comparisonOf(
         : t(
             'studyAifg.blending-versus-arbitration.model.comparison.findings.heavierBlendPointsRight',
             {
-              secondsDisagree: decimal(seconds[disagree], 2, 0.000005),
+              disagreementSeconds: decimal(seconds[disagree], 2, 0.000005),
               heavierAccelerationsDisagree: decimal(heavierAccelerations[disagree], 2, 0.000005),
             },
           ),
@@ -277,11 +318,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  example: CombinationParameters,
-  blendAccelerations: number[],
-  priorityAccelerations: number[],
-): MotionStudyModel['timeline'] {
+  { seconds, example, blendAccelerations, priorityAccelerations }: CombinationRun,
+): TimelineModel {
   return {
     title: t('studyAifg.blending-versus-arbitration.model.timeline.title'),
     xLabel: t('studyAifg.blending-versus-arbitration.model.timeline.xLabel'),
@@ -314,7 +352,7 @@ function motionOf(
   example: CombinationParameters,
   xPositions: number[],
   frames: MotionFrame[],
-): MotionStudyModel['motion'] {
+): MotionModel {
   return {
     bounds: {
       minX: Math.min(example.marshalX, ...xPositions) - 3,
@@ -329,8 +367,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  example: CombinationParameters,
-  release: number,
+  { example, release }: CombinationRun,
 ): MotionStudyModel['moments'] {
   return [
     {
@@ -385,20 +422,10 @@ function legendOf(t: StudyTranslate): MotionStudyModel['legend'] {
 
 export function presentStudy(example: CombinationParameters, t: StudyTranslate): MotionStudyModel {
   const blendedSamples = combinationSamples(example, 'blend');
-  const blended = blendedSamples.map(({ state }) => state);
   const prioritySamples = combinationSamples(example, 'priority');
-  const priority = prioritySamples.map(({ state }) => state);
   const heavierSamples = combinationSamples(example, 'blend', example.heavierWeight);
-  const frames = blended.map((state, step) =>
-    frameOf(
-      state,
-      priority[step],
-      step,
-      example,
-      t,
-      blendedSamples[step].calculation,
-      prioritySamples[step].calculation,
-    ),
+  const frames = blendedSamples.map((sample, step) =>
+    frameOf(t, example, { blended: sample, priority: prioritySamples[step], step }),
   );
   const seconds = frames.map((frame) => frame.seconds);
   const blendAccelerations = blendedSamples.map(({ calculation }) => calculation.acceleration);
@@ -415,21 +442,24 @@ export function presentStudy(example: CombinationParameters, t: StudyTranslate):
     ...frame.bodies.map(({ x }) => x),
     ...(frame.vectors ?? []).map(({ x, dx }) => x + dx),
   ]);
+  const run: CombinationRun = {
+    example,
+    seconds,
+    blendAccelerations,
+    priorityAccelerations,
+    heavierAccelerations,
+    disagree,
+    release,
+  };
+
   return {
     family: 'motion',
     motion: motionOf(example, xPositions, frames),
-    timeline: timelineOf(t, seconds, example, blendAccelerations, priorityAccelerations),
+    timeline: timelineOf(t, run),
     initialStep: release,
-    moments: momentsOf(t, example, release),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.blending-versus-arbitration.model.caption'),
-    comparison: comparisonOf(
-      t,
-      example,
-      seconds,
-      blendAccelerations,
-      heavierAccelerations,
-      disagree,
-    ),
+    caption: t('studyAifg.blending-versus-arbitration.model.overview.caption'),
+    comparison: comparisonOf(t, run),
   };
 }

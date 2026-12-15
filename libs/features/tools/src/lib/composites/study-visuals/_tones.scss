@@ -68,15 +68,19 @@
 }
 
 // Labels inside a drawing shrink with it, so a narrow screen draws them larger.
+$narrow-chart: 600px;
+
 @mixin chart-text {
+  // The drawing reads both properties from the SVG to place the labels.
+  --chart-narrow-query: (max-width: #{$narrow-chart});
+  --chart-label-size: 15px;
+  @media (max-width: $narrow-chart) {
+    --chart-label-size: 24px;
+  }
+
   text {
     fill: var(--dotln-muted);
-    font: 15px var(--dotln-font);
-  }
-  @media (max-width: 600px) {
-    text {
-      font-size: 24px;
-    }
+    font: var(--chart-label-size) var(--dotln-font);
   }
 }
 

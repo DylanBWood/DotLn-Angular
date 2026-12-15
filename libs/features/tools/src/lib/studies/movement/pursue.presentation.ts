@@ -234,7 +234,7 @@ function comparison(t: StudyTranslate, example: PursueParameters): StudyComparis
       exampleTurnAt: fixed(example.turnAt),
       changedTurnAt: fixed(changed.turnAt),
       exampleMaxPrediction: fixed(example.maxPrediction),
-      exampleSteps: fixed(example.steps * example.timeStep),
+      duration: fixed(example.steps * example.timeStep),
     }),
     timeline: {
       title: t('studyAifg.pursue.model.comparison.forecastMissChosenFuture'),

@@ -1,17 +1,51 @@
-import { length, type Vec2 } from '@dotln-angular/scene-engine';
+import { length } from '@dotln-angular/scene-engine';
 
-import type { MotionFrame, MotionLink, MotionStudyModel, StudyPoint } from '../study-model';
+import type {
+  MotionFrame,
+  MotionLink,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyPoint,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { boundsOfPoints, decimal } from './presentation';
 import {
-  calculateCourierStep,
+  boundsOfPoints,
+  decimal,
+  linkPoints,
+  type MotionDrawingParts,
+  motionPoints,
+} from './presentation';
+import {
   concourseHeight,
+  type CourierSample,
   courierSamples,
   type CourierState,
   degrees,
   type HalfDimensionsParameters,
   targetOf,
 } from './two-and-a-half-dimensions.simulation';
+
+interface HalfDimensionsFrame {
+  readonly example: HalfDimensionsParameters;
+  readonly seconds: number;
+  readonly state: CourierState;
+  readonly profile: StudyPoint;
+  readonly base: number;
+  readonly calculation: CourierSample['calculation'];
+  readonly next: CourierState;
+}
+
+interface HalfDimensionsRun {
+  readonly example: HalfDimensionsParameters;
+  readonly seconds: readonly number[];
+  readonly states: readonly CourierState[];
+  readonly ledge: readonly CourierState[];
+  readonly peak: (run: readonly CourierState[]) => number;
+  readonly initialStep: number;
+}
 
 // The two views use the same distance scale; only the profile has a vertical offset.
 const profileBase = (example: HalfDimensionsParameters) =>
@@ -32,16 +66,7 @@ function surfaceLinks(example: HalfDimensionsParameters): readonly MotionLink[] 
 
 function frameWorkedStep(
   t: StudyTranslate,
-  seconds: number,
-  state: CourierState,
-  example: HalfDimensionsParameters,
-  calculation: {
-    acceleration: Vec2;
-    candidateVelocity: Vec2;
-    reached: boolean;
-    next: CourierState;
-  },
-  next: CourierState,
+  { seconds, state, example, calculation, next }: HalfDimensionsFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.two-and-a-half-dimensions.model.frame.worked.title', {
@@ -95,11 +120,7 @@ function frameWorkedStep(
   };
 }
 
-function frameValues(
-  seconds: number,
-  state: CourierState,
-  example: HalfDimensionsParameters,
-): MotionFrame['values'] {
+function frameValues({ seconds, state, example }: HalfDimensionsFrame): StudyValues {
   return {
     seconds: decimal(seconds),
     x: decimal(state.x),
@@ -123,15 +144,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: CourierState,
   t: StudyTranslate,
-  profile: {
-    x: number;
-    y: number;
-  },
-  example: HalfDimensionsParameters,
-  base: number,
-): Pick<MotionFrame, 'bodies' | 'marks' | 'links' | 'vectors'> {
+  { state, profile, example, base }: HalfDimensionsFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -169,37 +184,35 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: CourierState,
-  step: number,
-  example: HalfDimensionsParameters,
   t: StudyTranslate,
-  calculation: ReturnType<typeof calculateCourierStep>,
+  example: HalfDimensionsParameters,
+  { state, calculation }: CourierSample,
+  step: number,
 ): MotionFrame {
   const next = calculation.next;
   const base = profileBase(example);
   const seconds = step * example.timeStep;
   const profile = { x: state.x, y: base - state.height };
+  const frame: HalfDimensionsFrame = { example, seconds, state, profile, base, calculation, next };
+
   return {
     seconds,
-    ...frameDrawing(state, t, profile, example, base),
-    values: frameValues(seconds, state, example),
+    ...frameDrawing(t, frame),
+    values: frameValues(frame),
     note:
       state.height > 0 && state.height < example.rise
         ? t('studyAifg.two-and-a-half-dimensions.model.frame.notes.profileClimbsWhilePlan')
         : calculation.reached
           ? t('studyAifg.two-and-a-half-dimensions.model.frame.notes.nextPlanStepClamped')
           : t('studyAifg.two-and-a-half-dimensions.model.frame.notes.planSteeringChoosesX'),
-    worked: frameWorkedStep(t, seconds, state, example, calculation, next),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: HalfDimensionsParameters,
-  states: readonly CourierState[],
-  ledge: readonly CourierState[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, example, states, ledge }: HalfDimensionsRun,
+): TimelineModel {
   return {
     title: t('studyAifg.two-and-a-half-dimensions.model.comparison.timeline.title'),
     xLabel: t('studyAifg.two-and-a-half-dimensions.model.comparison.timeline.xLabel'),
@@ -231,21 +244,16 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: HalfDimensionsParameters,
-  seconds: number[],
-  states: readonly CourierState[],
-  ledge: readonly CourierState[],
-  peak: (run: readonly CourierState[]) => number,
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: HalfDimensionsRun): StudyComparison {
+  const { example, states, ledge, peak } = run;
+
   return {
     title: t('studyAifg.two-and-a-half-dimensions.model.comparison.title'),
     intro: t('studyAifg.two-and-a-half-dimensions.model.comparison.intro', {
       rampRun: decimal(example.rampRun),
       ledgeRun: decimal(example.ledgeRun),
     }),
-    timeline: comparisonTimeline(t, seconds, example, states, ledge),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t('studyAifg.two-and-a-half-dimensions.model.comparison.findings.rampRunProducesPeak', {
         peak: decimal(peak(states)),
@@ -261,10 +269,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  example: HalfDimensionsParameters,
-  states: readonly CourierState[],
-): MotionStudyModel['timeline'] {
+  { seconds, example, states }: HalfDimensionsRun,
+): TimelineModel {
   return {
     title: t('studyAifg.two-and-a-half-dimensions.model.timeline.title'),
     xLabel: t('studyAifg.two-and-a-half-dimensions.model.timeline.xLabel'),
@@ -288,7 +294,7 @@ function motionOf(
   points: StudyPoint[],
   example: HalfDimensionsParameters,
   frames: MotionFrame[],
-): MotionStudyModel['motion'] {
+): MotionModel {
   return {
     bounds: boundsOfPoints(points, example.bodyHeight * 2),
     frames,
@@ -298,8 +304,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  initialStep: number,
-  example: HalfDimensionsParameters,
+  { initialStep, example }: HalfDimensionsRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.two-and-a-half-dimensions.model.moments.labels.lowerLevel'), step: 0 },
@@ -364,33 +369,28 @@ export function presentStudy(
   example: HalfDimensionsParameters,
   t: StudyTranslate,
 ): MotionStudyModel {
-  const statesSamples = courierSamples(example);
-  const states = statesSamples.map(({ state }) => state);
+  const samples = courierSamples(example);
+  const states = samples.map(({ state }) => state);
   const ledgeSamples = courierSamples(example, example.ledgeRun);
   const ledge = ledgeSamples.map(({ state }) => state);
-  const frames = states.map((state, step) =>
-    frameOf(state, step, example, t, statesSamples[step].calculation),
-  );
+  const frames = samples.map((sample, step) => frameOf(t, example, sample, step));
   const seconds = frames.map(({ seconds }) => seconds);
-  const points = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.links ?? []).flatMap(({ from, to }) => [from, to]),
-    ...(frame.vectors ?? []).map(({ x, y, dx, dy }) => ({ x: x + dx, y: y + dy })),
-  ]);
+  const points = [...motionPoints(frames), ...linkPoints(frames)];
   const peak = (run: readonly CourierState[]) =>
     Math.max(...run.map(({ verticalSpeed }) => Math.abs(verticalSpeed)));
   const climbing = states.findIndex((state) => state.height > 0 && state.height < example.rise);
   const initialStep = climbing < 0 ? 0 : climbing;
+  const run: HalfDimensionsRun = { example, seconds, states, ledge, peak, initialStep };
+
   return {
     family: 'motion',
     motion: motionOf(points, example, frames),
-    timeline: timelineOf(t, seconds, example, states),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(t, initialStep, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.two-and-a-half-dimensions.model.caption'),
-    comparison: comparisonOf(t, example, seconds, states, ledge, peak),
+    caption: t('studyAifg.two-and-a-half-dimensions.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

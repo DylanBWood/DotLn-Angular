@@ -124,6 +124,24 @@ export function boundsOfPoints(points: readonly Vec2[], padding: number): Motion
   };
 }
 
+export type MotionDrawingParts = Pick<
+  MotionFrame,
+  'bodies' | 'marks' | 'links' | 'vectors' | 'zones'
+>;
+
+/** Include the endpoints of walls and guides in a study's bounds. */
+export const linkPoints = (frames: readonly MotionFrame[]): readonly Vec2[] =>
+  frames.flatMap(({ links }) => (links ?? []).flatMap(({ from, to }) => [from, to]));
+
+/** Include the bounding corners of every circular zone. */
+export const zonePoints = (frames: readonly MotionFrame[]): readonly Vec2[] =>
+  frames.flatMap(({ zones }) =>
+    (zones ?? []).flatMap(({ x, y, radius }) => [
+      { x: x - radius, y: y - radius },
+      { x: x + radius, y: y + radius },
+    ]),
+  );
+
 /** The ordinary motion bounds use bodies, marks and arrow tips at each sample. */
 export const motionPoints = (frames: readonly MotionFrame[]): readonly Vec2[] =>
   frames.flatMap((frame) => [

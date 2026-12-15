@@ -53,7 +53,7 @@ it('attaches the record to the Control Bus row and draws its flow from this modu
   for (const frame of flow.frames)
     for (const name of names) expect(frame.values[name], name).toBeDefined();
   expect(fillValues(record.visual.textEquivalent, flow.frames[9].values)).toBe(
-    'At step 9, on the work queue and the control bus, p (analysis:) moves from Control bus to Verifier. Now Operator: sent the pause; Executor: works on order 33; Work queue: Records: 1; Verifier: paused; Work queue holds 32; Verifier holds 31.',
+    'At step 9, on the work queue and the control bus, p (analysis:) moves from Control bus to Verifier. Now Operator: sent the pause; Executor: works on order 33; Work queue: holds 1 record; Verifier: paused; Work queue holds 32; Verifier holds 31.',
   );
 });
 
@@ -122,6 +122,7 @@ it('delivers the pause to the verifier while evidence 32 still waits in the work
   expect(pause.values['moves']).toBe('p (analysis:) moves from Control bus to Verifier');
   expect(heldBy(pause, 'queue')).toEqual(['32']);
   expect(heldBy(pause, 'verifier')).toEqual(['31']);
+  expect(pause.states['queue']).toBe('holds 1 record');
   expect(pause.states['verifier']).toBe('paused');
 });
 
@@ -140,6 +141,7 @@ it('lets the backlog grow while the verifier is paused, and loses nothing when i
     1,
   );
   const last = flow.frames[flow.frames.length - 1];
+  expect(last.states['queue']).toBe('holds 2 records');
   expect(last.step).toBe(12);
   expect(hopsAt(last)).toEqual(['to-verifier g']);
   expect(last.states['verifier']).toBe('checking 31 again');

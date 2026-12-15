@@ -132,12 +132,16 @@ function asRunMode<T>(parse: () => T): T {
   }
 }
 
-/** Read the scheduler's letters and payloads together, keeping subscription boundaries intact. */
+interface MarbleWindow {
+  readonly offset: number;
+  readonly from: number;
+  readonly until: number;
+}
+
+/** Offset relative frames before testing the inclusive subscription window. */
 function eventsOf(
   stream: MarbleString,
-  from: number,
-  until: number,
-  heard: (frame: number) => boolean,
+  { offset, from, until }: MarbleWindow,
   t: StudyTranslate,
 ): readonly MarbleEvent[] {
   const letters = asRunMode(() =>
@@ -147,7 +151,7 @@ function eventsOf(
     TestScheduler.parseMarbles(stream.marbles, stream.values, stream.error, false, true),
   );
   return letters.map(({ frame, notification }, index) => {
-    const at = frame + from;
+    const at = frame + offset;
     const rich = values[index].notification;
     const event = (): Pick<MarbleEvent, 'kind' | 'key' | 'value'> => {
       if (notification.kind === 'N') {
@@ -166,7 +170,7 @@ function eventsOf(
         value: t('studyCommon.marbles.complete'),
       };
     };
-    return { frame: at, ...event(), delivered: heard(at) && at <= until };
+    return { frame: at, ...event(), delivered: at >= from && at <= until };
   });
 }
 
@@ -182,7 +186,7 @@ const inputLines = (example: MarbleExample, t: StudyTranslate): readonly MarbleL
   Object.entries(example.inputs).map(([id, input]) => {
     const log = subscription(input.subscriptions);
     const until = log?.unsubscribedFrame ?? Infinity;
-    const events = eventsOf(input, 0, until, (frame) => frame >= 0, t);
+    const events = eventsOf(input, { offset: 0, from: 0, until }, t);
     return {
       id,
       label: studyMessage(t, input.label),
@@ -200,7 +204,7 @@ const innerLines = (example: MarbleExample, t: StudyTranslate): readonly MarbleL
     const log = subscription(stream.subscriptions);
     const from = log?.subscribedFrame ?? 0;
     const until = log?.unsubscribedFrame ?? Infinity;
-    const events = eventsOf(stream, from, until, () => true, t);
+    const events = eventsOf(stream, { offset: from, from: -Infinity, until }, t);
     return {
       id,
       label: studyMessage(t, stream.label),
@@ -244,7 +248,7 @@ const outputLines = (
     const log = subscription(output.subscriptions);
     const from = log?.subscribedFrame ?? 0;
     const until = log?.unsubscribedFrame ?? Infinity;
-    const events = eventsOf(output, 0, until, (frame) => frame >= from, t).map((event) => {
+    const events = eventsOf(output, { offset: 0, from, until }, t).map((event) => {
       const origin =
         event.kind === 'next' && event.delivered
           ? originAt(example, sources, event.frame)

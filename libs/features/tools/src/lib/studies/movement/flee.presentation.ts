@@ -1,13 +1,40 @@
-import type { MotionFrame, MotionStudyModel, StudyWorkedStep } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  StudyWorkedStep,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
-  calculateFleeStep,
   type FleeParameters,
+  type FleeSample,
   fleeSamples,
   type FleeState,
   type FleeStep,
 } from './flee.simulation';
-import { fixed } from './presentation';
+import { fixed, type MotionDrawingParts } from './presentation';
+
+interface FleeFrame {
+  readonly example: FleeParameters;
+  readonly step: number;
+  readonly state: FleeState;
+  readonly calculation: FleeStep;
+  readonly motionState: string;
+}
+
+interface FleeRun {
+  readonly example: FleeParameters;
+  readonly frames: readonly MotionFrame[];
+  readonly gaps: readonly number[];
+  readonly ends: readonly number[];
+  readonly extentY: number;
+  readonly outside: number;
+  readonly telling: number;
+  readonly states: readonly FleeState[];
+}
 
 function relationOf(
   state: FleeState,
@@ -54,14 +81,11 @@ function relationOf(
 }
 
 function workedStep(
-  state: FleeState,
-  step: number,
-  calculation: FleeStep,
-  example: FleeParameters,
   t: StudyTranslate,
+  { state, step, calculation, example }: FleeFrame,
 ): StudyWorkedStep {
   return {
-    title: t('studyAifg.flee.model.workedStep.title', { timeStep: fixed(step * example.timeStep) }),
+    title: t('studyAifg.flee.model.workedStep.title', { seconds: fixed(step * example.timeStep) }),
     lines: [
       t('studyAifg.flee.model.workedStep.steps.pipMinusBeaconDistance', {
         position: fixed(state.position),
@@ -106,13 +130,7 @@ function workedStep(
   };
 }
 
-function frameValues(
-  step: number,
-  example: FleeParameters,
-  state: FleeState,
-  calculation: FleeStep,
-  motionState: string,
-): MotionFrame['values'] {
+function frameValues({ step, example, state, calculation, motionState }: FleeFrame): StudyValues {
   return {
     seconds: fixed(step * example.timeStep),
     start: fixed(example.start),
@@ -138,11 +156,7 @@ function frameValues(
   };
 }
 
-function frameDrawing(
-  state: FleeState,
-  example: FleeParameters,
-  calculation: FleeStep,
-): Pick<MotionFrame, 'bodies' | 'marks' | 'zones' | 'links' | 'vectors'> {
+function frameDrawing({ state, example, calculation }: FleeFrame): MotionDrawingParts {
   return {
     bodies: [{ id: 'pip', x: state.position, y: 0, tone: 'subject' }],
     marks: [{ x: example.threat, y: 0, shape: 'cross', tone: 'target' }],
@@ -174,27 +188,24 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: FleeState,
-  step: number,
-  example: FleeParameters,
   t: StudyTranslate,
-  calculation: ReturnType<typeof calculateFleeStep>,
+  example: FleeParameters,
+  { state, calculation }: FleeSample,
+  step: number,
 ): MotionFrame {
   const relation = relationOf(state, calculation, t);
+  const frame: FleeFrame = { example, step, state, calculation, motionState: relation.state };
+
   return {
     seconds: step * example.timeStep,
-    ...frameDrawing(state, example, calculation),
-    values: frameValues(step, example, state, calculation, relation.state),
+    ...frameDrawing(frame),
+    values: frameValues(frame),
     note: relation.note,
-    worked: workedStep(state, step, calculation, example, t),
+    worked: workedStep(t, frame),
   };
 }
 
-function coincidentComparison(
-  states: readonly FleeState[],
-  example: FleeParameters,
-  t: StudyTranslate,
-): NonNullable<MotionStudyModel['comparison']> {
+function coincidentComparison(t: StudyTranslate, { states, example }: FleeRun): StudyComparison {
   const changed = { ...example, start: example.threat };
   const coincidentSamples = fleeSamples(changed);
   const coincident = coincidentSamples.map(({ state }) => state);
@@ -243,7 +254,7 @@ function coincidentComparison(
       atRest
         ? t('studyAifg.flee.model.coincidentComparison.findings.coincidenceNoInitialMotion', {
             coincidentGaps: fixed(coincidentGaps[coincidentGaps.length - 1]),
-            stepsTimeStep: fixed(example.steps * example.timeStep),
+            duration: fixed(example.steps * example.timeStep),
           })
         : t('studyAifg.flee.model.coincidentComparison.findings.coincidenceFirstPushZero', {
             initialVelocity: fixed(example.initialVelocity),
@@ -259,12 +270,7 @@ function coincidentComparison(
   };
 }
 
-function timelineOf(
-  t: StudyTranslate,
-  frames: MotionFrame[],
-  example: FleeParameters,
-  gaps: number[],
-): MotionStudyModel['timeline'] {
+function timelineOf(t: StudyTranslate, { frames, example, gaps }: FleeRun): TimelineModel {
   return {
     title: t('studyAifg.flee.model.timeline.title'),
     xLabel: t('studyAifg.flee.model.timeline.xLabel'),
@@ -283,12 +289,7 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  example: FleeParameters,
-  ends: number[],
-  extentY: number,
-  frames: MotionFrame[],
-): MotionStudyModel['motion'] {
+function motionOf({ example, ends, extentY, frames }: FleeRun): MotionModel {
   return {
     bounds: {
       minX: Math.min(example.threat - example.engineRadius, ...ends) - example.padding,
@@ -303,9 +304,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  outside: number,
-  telling: number,
-  example: FleeParameters,
+  { outside, telling, example }: FleeRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.flee.model.moments.labels.readDisplacement'), step: 0 },
@@ -353,11 +352,9 @@ function inputsOf(t: StudyTranslate): MotionStudyModel['inputs'] {
 }
 
 export function presentStudy(example: FleeParameters, t: StudyTranslate): MotionStudyModel {
-  const statesSamples = fleeSamples(example);
-  const states = statesSamples.map(({ state }) => state);
-  const frames = states.map((state, step) =>
-    frameOf(state, step, example, t, statesSamples[step].calculation),
-  );
+  const samples = fleeSamples(example);
+  const states = samples.map(({ state }) => state);
+  const frames = samples.map((sample, step) => frameOf(t, example, sample, step));
   const ends = frames.flatMap((frame) => [
     ...frame.bodies.map(({ x }) => x),
     ...(frame.vectors ?? []).flatMap(({ x, dx }) => [x, x + dx]),
@@ -368,19 +365,21 @@ export function presentStudy(example: FleeParameters, t: StudyTranslate): Motion
   const telling = outside >= 0 ? outside : Math.floor(example.steps / 2);
   const gaps = states.map(({ position }) => Math.abs(position - example.threat));
   const extentY = Math.max(example.engineRadius, example.arrowLane) + example.padding;
+  const run: FleeRun = { example, frames, gaps, ends, extentY, outside, telling, states };
+
   return {
     family: 'motion',
-    motion: motionOf(example, ends, extentY, frames),
-    timeline: timelineOf(t, frames, example, gaps),
+    motion: motionOf(run),
+    timeline: timelineOf(t, run),
     initialStep: telling,
-    moments: momentsOf(t, outside, telling, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.flee.model.caption', {
+    caption: t('studyAifg.flee.model.overview.caption', {
       engineRadius: fixed(example.engineRadius),
       velocitySeconds: fixed(example.velocitySeconds),
       accelerationSecondsSquared: fixed(example.accelerationSecondsSquared),
     }),
-    comparison: coincidentComparison(states, example, t),
+    comparison: coincidentComparison(t, run),
     inputs: inputsOf(t),
   };
 }

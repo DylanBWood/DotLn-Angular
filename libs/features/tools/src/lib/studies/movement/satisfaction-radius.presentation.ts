@@ -1,21 +1,44 @@
-import type { MotionFrame, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
 import {
   type SatisfactionRadiusParameters,
   type SatisfactionRadiusSample,
   satisfactionRadiusSamples,
 } from './satisfaction-radius.simulation';
 
+interface SatisfactionRadiusFrame {
+  readonly example: SatisfactionRadiusParameters;
+  readonly step: number;
+  readonly sample: SatisfactionRadiusSample;
+}
+
+interface SatisfactionRadiusRun {
+  readonly example: SatisfactionRadiusParameters;
+  readonly seconds: readonly number[];
+  readonly samples: readonly SatisfactionRadiusSample[];
+  readonly compared: readonly SatisfactionRadiusSample[];
+  readonly same: boolean;
+  readonly positions: readonly number[];
+  readonly reach: number;
+  readonly selected: number;
+  readonly firstAccepted: number;
+}
+
 function frameWorkedStep(
   t: StudyTranslate,
-  step: number,
-  example: SatisfactionRadiusParameters,
-  sample: SatisfactionRadiusSample,
+  { step, example, sample }: SatisfactionRadiusFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.satisfaction-radius.model.frame.worked.title', {
-      timeStep: decimal(step * example.timeStep, 3),
+      seconds: decimal(step * example.timeStep, 3),
     }),
     lines: [
       t('studyAifg.satisfaction-radius.model.frame.worked.steps.distanceTarget', {
@@ -48,11 +71,7 @@ function frameWorkedStep(
   };
 }
 
-function frameValues(
-  example: SatisfactionRadiusParameters,
-  sample: SatisfactionRadiusSample,
-  t: StudyTranslate,
-): MotionFrame['values'] {
+function frameValues(t: StudyTranslate, { example, sample }: SatisfactionRadiusFrame): StudyValues {
   return {
     start: decimal(example.start, 3),
     target: decimal(example.target, 3),
@@ -74,10 +93,7 @@ function frameValues(
   };
 }
 
-function frameDrawing(
-  sample: SatisfactionRadiusSample,
-  example: SatisfactionRadiusParameters,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks' | 'zones'> {
+function frameDrawing({ sample, example }: SatisfactionRadiusFrame): MotionDrawingParts {
   return {
     bodies: [{ id: 'shelf-runner', x: sample.position, y: 0 }],
     vectors: [
@@ -100,14 +116,16 @@ function frameOf(
   example: SatisfactionRadiusParameters,
   t: StudyTranslate,
 ): MotionFrame {
+  const frame: SatisfactionRadiusFrame = { example, step, sample };
+
   return {
     seconds: step * example.timeStep,
-    ...frameDrawing(sample, example),
-    values: frameValues(example, sample, t),
+    ...frameDrawing(frame),
+    values: frameValues(t, frame),
     note: sample.accepted
       ? t('studyAifg.satisfaction-radius.model.frame.notes.runnerAcceptedRegionIncluding')
       : t('studyAifg.satisfaction-radius.model.frame.notes.runnerOutsideRegionTakes'),
-    worked: frameWorkedStep(t, step, example, sample),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
@@ -127,11 +145,8 @@ function summaryOf(samples: readonly SatisfactionRadiusSample[], t: StudyTransla
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: SatisfactionRadiusParameters,
-  samples: readonly SatisfactionRadiusSample[],
-  compared: readonly SatisfactionRadiusSample[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, example, samples, compared }: SatisfactionRadiusRun,
+): TimelineModel {
   return {
     title: t('studyAifg.satisfaction-radius.model.comparison.timeline.title'),
     xLabel: t('studyAifg.satisfaction-radius.model.comparison.timeline.xLabel'),
@@ -163,22 +178,17 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: SatisfactionRadiusParameters,
-  seconds: number[],
-  samples: readonly SatisfactionRadiusSample[],
-  compared: readonly SatisfactionRadiusSample[],
-  same: boolean,
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: SatisfactionRadiusRun): StudyComparison {
+  const { example, samples, compared, same } = run;
+
   return {
     title: t('studyAifg.satisfaction-radius.model.comparison.title'),
     intro: t('studyAifg.satisfaction-radius.model.comparison.intro', {
       satisfactionRadius: decimal(example.satisfactionRadius, 3),
       comparisonRadius: decimal(example.comparisonRadius, 3),
-      speedTimeStep: decimal(example.speed * example.timeStep, 3),
+      stride: decimal(example.speed * example.timeStep, 3),
     }),
-    timeline: comparisonTimeline(t, seconds, example, samples, compared),
+    timeline: comparisonTimeline(t, run),
     findings: same
       ? [t('studyAifg.satisfaction-radius.model.comparison.findings.bothRadiiEqualSo')]
       : [
@@ -194,10 +204,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  example: SatisfactionRadiusParameters,
-  samples: readonly SatisfactionRadiusSample[],
-): MotionStudyModel['timeline'] {
+  { seconds, example, samples }: SatisfactionRadiusRun,
+): TimelineModel {
   return {
     title: t('studyAifg.satisfaction-radius.model.timeline.title'),
     xLabel: t('studyAifg.satisfaction-radius.model.timeline.xLabel'),
@@ -230,12 +238,9 @@ function timelineOf(
 }
 
 function motionOf(
-  positions: number[],
-  example: SatisfactionRadiusParameters,
-  reach: number,
-  samples: readonly SatisfactionRadiusSample[],
   t: StudyTranslate,
-): MotionStudyModel['motion'] {
+  { positions, example, reach, samples }: SatisfactionRadiusRun,
+): MotionModel {
   return {
     bounds: {
       minX: Math.min(...positions, example.target - reach) - 1,
@@ -250,9 +255,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  selected: number,
-  firstAccepted: number,
-  example: SatisfactionRadiusParameters,
+  { selected, firstAccepted, example }: SatisfactionRadiusRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.satisfaction-radius.model.moments.labels.start'), step: 0 },
@@ -322,15 +325,27 @@ export function presentStudy(
   const reach = Math.max(example.satisfactionRadius, 1);
   const same = example.satisfactionRadius === example.comparisonRadius;
 
+  const run: SatisfactionRadiusRun = {
+    example,
+    seconds,
+    samples,
+    compared,
+    same,
+    positions,
+    reach,
+    selected,
+    firstAccepted,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(positions, example, reach, samples, t),
-    timeline: timelineOf(t, seconds, example, samples),
+    motion: motionOf(t, run),
+    timeline: timelineOf(t, run),
     initialStep: selected,
-    moments: momentsOf(t, selected, firstAccepted, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.satisfaction-radius.model.caption'),
-    comparison: comparisonOf(t, example, seconds, samples, compared, same),
+    caption: t('studyAifg.satisfaction-radius.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

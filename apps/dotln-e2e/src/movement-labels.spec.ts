@@ -171,3 +171,32 @@ test('a wide drawing keeps a fitting trolley name at its authored offset', async
   expect(placement.preferredTop).toBeGreaterThanOrEqual(0);
   expect(placement.actual).toBeCloseTo(placement.preferred, 4);
 });
+
+test('motion labels follow the chart type size across the narrow breakpoint', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto('/tools/catalog/aifg-a:149');
+  const motion = page.locator('tools-study-motion');
+  await motion.getByRole('slider').fill('0');
+  const svg = motion.locator('svg');
+  await expect(svg).toHaveAttribute('data-step', '0');
+  await page.evaluate(() => document.fonts.ready);
+
+  const label = svg.locator('text.label').filter({ hasText: 'Trolley' });
+  const size = () =>
+    svg.evaluate((drawing) =>
+      getComputedStyle(drawing).getPropertyValue('--chart-label-size').trim(),
+    );
+  const labelY = () => label.evaluate((node) => Number(node.getAttribute('y')));
+  const narrow = await size();
+  expect(narrow).toBe('24px');
+  await expect(label).toHaveCSS('font-size', narrow);
+  const narrowY = await labelY();
+
+  await page.setViewportSize({ width: 2080, height: 1460 });
+  await expect(label).toHaveCSS('font-size', '15px');
+  expect(await size()).not.toBe(narrow);
+  await expect.poll(labelY).toBeLessThan(narrowY);
+  await page.setViewportSize({ width: 360, height: 900 });
+  await expect(label).toHaveCSS('font-size', narrow);
+  await expect.poll(labelY).toBe(narrowY);
+});

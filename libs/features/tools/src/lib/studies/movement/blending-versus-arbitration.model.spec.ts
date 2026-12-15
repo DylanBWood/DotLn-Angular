@@ -36,8 +36,13 @@ it('attaches these parameters to the Blending versus arbitration row', async () 
 });
 
 it('runs the same opposing engine seek requests through both public combiners', () => {
-  const blend = calculateCombinationStep(initial, 0, example, 'blend');
-  const priority = calculateCombinationStep(initial, 0, example, 'priority');
+  const blend = calculateCombinationStep({ state: initial, seconds: 0, example, policy: 'blend' });
+  const priority = calculateCombinationStep({
+    state: initial,
+    seconds: 0,
+    example,
+    policy: 'priority',
+  });
   expect(blend.marshal).toEqual({ x: -6, y: 0 });
   expect(blend.goal).toEqual({ x: 6, y: 0 });
   expect(blend.blended).toEqual({ x: 0, y: 0 });
@@ -54,8 +59,18 @@ it('shows a continuous sampled fade and an abrupt acceleration handover at its e
   expect(marshalSignal(2.75, example)).toBe(0.125);
   expect(marshalSignal(3, example)).toBe(0);
   expect(marshalSignal(5, example)).toBe(0);
-  const before = calculateCombinationStep(initial, 2.75, example, 'priority');
-  const after = calculateCombinationStep(initial, 3, example, 'priority');
+  const before = calculateCombinationStep({
+    state: initial,
+    seconds: 2.75,
+    example,
+    policy: 'priority',
+  });
+  const after = calculateCombinationStep({
+    state: initial,
+    seconds: 3,
+    example,
+    policy: 'priority',
+  });
   expect(before.blended.x).toBe(5.25);
   expect(before.arbitrated.x).toBe(-0.75);
   expect(before.winner).toBe('marshal');
@@ -77,12 +92,29 @@ it('uses a strict epsilon test and silence when neither capped group qualifies',
 });
 
 it('demonstrates that a larger weight changes balance without granting precedence', () => {
-  const original = calculateCombinationStep(initial, 0, example, 'blend');
-  const heavier = calculateCombinationStep(initial, 0, example, 'blend', 2);
+  const original = calculateCombinationStep({
+    state: initial,
+    seconds: 0,
+    example,
+    policy: 'blend',
+  });
+  const heavier = calculateCombinationStep({
+    state: initial,
+    seconds: 0,
+    example,
+    policy: 'blend',
+    marshalWeight: 2,
+  });
   expect(original.acceleration).toBe(0);
   expect(heavier.acceleration).toBe(-6);
   expect(heavier.marshalGroup.x).toBe(-6);
-  const fading = calculateCombinationStep(initial, 2.25, example, 'blend', 2);
+  const fading = calculateCombinationStep({
+    state: initial,
+    seconds: 2.25,
+    example,
+    policy: 'blend',
+    marshalWeight: 2,
+  });
   expect(fading.signal).toBe(0.375);
   expect(fading.marshal.x).toBe(-2.25);
   expect(fading.marshalGroup.x).toBe(-4.5);
@@ -104,7 +136,12 @@ it('keeps velocity continuous through a winner change and respects both motion c
   for (const policy of ['blend', 'priority'] as const) {
     const states = combinationStates(example, policy);
     for (const [step, state] of states.entries()) {
-      const calculation = calculateCombinationStep(state, step * example.timeStep, example, policy);
+      const calculation = calculateCombinationStep({
+        state,
+        seconds: step * example.timeStep,
+        example,
+        policy,
+      });
       expect(Math.abs(calculation.acceleration)).toBeLessThanOrEqual(6);
       expect(Math.abs(state.velocity)).toBeLessThanOrEqual(4 + 1e-10);
       if (step > 0)

@@ -250,7 +250,7 @@ function comparison(t: StudyTranslate, run: FixedFormationDescription): StudyCom
         {
           id: 'normal',
           label: t('studyAifg.fixed-formations.model.comparison.solidGreenTurnOver', {
-            exampleTurnSteps: fixed(example.turnSteps * example.timeStep),
+            turnSeconds: fixed(example.turnSteps * example.timeStep),
           }),
           tone: 'actual',
           values: normal.map(({ requiredSpeed }) => requiredSpeed),
@@ -258,7 +258,7 @@ function comparison(t: StudyTranslate, run: FixedFormationDescription): StudyCom
         {
           id: 'fast',
           label: t('studyAifg.fixed-formations.model.comparison.dashedAmberTurnOver', {
-            exampleFastTurnSteps: fixed(example.fastTurnSteps * example.timeStep),
+            fastTurnSeconds: fixed(example.fastTurnSteps * example.timeStep),
           }),
           tone: 'desired',
           values: fast.map(({ requiredSpeed }) => requiredSpeed),

@@ -31,7 +31,7 @@ import {
   memberIds,
   slotErrors,
 } from './group-movement.simulation';
-import { boundsOfPoints, type PresentationMember } from './presentation';
+import { boundsOfPoints, motionPoints, type PresentationMember } from './presentation';
 
 function describeFrame(
   t: StudyTranslate,
@@ -139,7 +139,7 @@ const arrivalSummary = (
   const times = steps
     .map(
       (step, index) =>
-        `${memberName(t, index)} ${step === null ? t('studyAifg.group-movement.model.labels.notYet') : t('studyAifg.group-movement.model.labels.arrivalSummaryS', { step: fixed(step * example.timeStep) })}`,
+        `${memberName(t, index)} ${step === null ? t('studyAifg.group-movement.model.labels.notYet') : t('studyAifg.group-movement.model.labels.arrivalSummaryS', { seconds: fixed(step * example.timeStep) })}`,
     )
     .join('; ');
   const reached = steps.filter((step): step is number => step !== null);
@@ -606,11 +606,7 @@ export const present = (
   const frames = statesSamples.map((sample, step) =>
     frameOf(t, describeFrame(t, reading, sample, step)),
   );
-  const positions = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.vectors ?? []).map(({ x, y, dx, dy }) => ({ x: x + dx, y: y + dy })),
-  ]);
+  const positions = motionPoints(frames);
   return {
     family: 'motion',
     motion: {

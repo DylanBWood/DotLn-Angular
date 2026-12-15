@@ -4,8 +4,12 @@ import type {
   MotionFrame,
   MotionLink,
   MotionMark,
+  MotionModel,
   MotionStudyModel,
+  StudyComparison,
   StudyPoint,
+  StudyValues,
+  TimelineModel,
 } from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
@@ -20,7 +24,24 @@ import {
   type WallRayHit,
   wallStart,
 } from './obstacle-and-wall-avoidance.simulation';
-import { boundsOfPoints, fixed, pair } from './presentation';
+import {
+  boundsOfPoints,
+  fixed,
+  linkPoints,
+  type MotionDrawingParts,
+  motionPoints,
+  pair,
+} from './presentation';
+
+interface WallAvoidanceFrame {
+  readonly example: WallAvoidanceParameters;
+  readonly seconds: number;
+  readonly state: WallAvoidanceState;
+  readonly marks: readonly MotionMark[];
+  readonly links: readonly MotionLink[];
+  readonly calculation: WallAvoidanceStep;
+  readonly hit: WallRayHit | null;
+}
 
 interface WallRunDescription {
   readonly example: WallAvoidanceParameters;
@@ -82,11 +103,8 @@ function decision(state: WallAvoidanceState, calculation: WallAvoidanceStep, t: 
 }
 
 function frameWorkedStep(
-  example: WallAvoidanceParameters,
-  seconds: number,
-  state: WallAvoidanceState,
-  calculation: WallAvoidanceStep,
   t: StudyTranslate,
+  { example, seconds, state, calculation }: WallAvoidanceFrame,
 ): MotionFrame['worked'] {
   const hit = calculation.hit;
   const target = calculation.avoidanceTarget;
@@ -153,12 +171,9 @@ function frameWorkedStep(
 }
 
 function frameValues(
-  example: WallAvoidanceParameters,
-  seconds: number,
-  state: WallAvoidanceState,
-  calculation: WallAvoidanceStep,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { example, seconds, state, calculation }: WallAvoidanceFrame,
+): StudyValues {
   const hit = calculation.hit;
   const target = calculation.avoidanceTarget;
   return {
@@ -196,14 +211,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: WallAvoidanceState,
   t: StudyTranslate,
-  example: WallAvoidanceParameters,
-  marks: readonly MotionMark[],
-  links: readonly MotionLink[],
-  calculation: WallAvoidanceStep,
-  hit: WallRayHit | null,
-): Pick<MotionFrame, 'bodies' | 'zones' | 'marks' | 'links' | 'vectors'> {
+  { state, example, marks, links, calculation, hit }: WallAvoidanceFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -245,15 +255,9 @@ function frameDrawing(
   };
 }
 
-function frameOf(
-  calculations: WallAvoidanceStep[],
-  index: number,
-  example: WallAvoidanceParameters,
-  state: WallAvoidanceState,
-  t: StudyTranslate,
-  seconds: readonly number[],
-): MotionFrame {
-  const calculation = calculations[index];
+function frameOf(t: StudyTranslate, run: WallRunDescription, index: number): MotionFrame {
+  const { example, seconds } = run;
+  const { calculation, state } = run.samples[index];
   const hit = calculation.hit;
   const target = calculation.avoidanceTarget;
   const links: readonly MotionLink[] = [
@@ -282,19 +286,26 @@ function frameOf(
         ]),
     ...(target === null ? [] : [{ ...target, shape: 'cross' as const, tone: 'desired' as const }]),
   ];
+  const frame: WallAvoidanceFrame = {
+    example,
+    seconds: seconds[index],
+    state,
+    marks,
+    links,
+    calculation,
+    hit,
+  };
+
   return {
     seconds: seconds[index],
-    values: frameValues(example, seconds[index], state, calculation, t),
-    ...frameDrawing(state, t, example, marks, links, calculation, hit),
+    values: frameValues(t, frame),
+    ...frameDrawing(t, frame),
     note: decision(state, calculation, t),
-    worked: frameWorkedStep(example, seconds[index], state, calculation, t),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  run: WallRunDescription,
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: WallRunDescription): StudyComparison {
   const { example, comparison, clearances, comparedClearances, seconds } = run;
   const hitFrames = run.samples.filter(({ calculation }) => calculation.hit !== null).length;
   const shortHitFrames = comparison.filter(({ calculation }) => calculation.hit !== null).length;
@@ -357,7 +368,7 @@ function timelineOf(
   t: StudyTranslate,
   seconds: readonly number[],
   clearances: readonly number[],
-): MotionStudyModel['timeline'] {
+): TimelineModel {
   return {
     title: t('studyAifg.obstacle-and-wall-avoidance.model.timeline.title'),
     xLabel: t('studyAifg.obstacle-and-wall-avoidance.model.timeline.xLabel'),
@@ -381,7 +392,7 @@ function motionOf(
   points: StudyPoint[],
   padding: number,
   frames: readonly MotionFrame[],
-): MotionStudyModel['motion'] {
+): MotionModel {
   return {
     bounds: boundsOfPoints(points, padding),
     frames,
@@ -478,20 +489,11 @@ export function presentStudy(
   t: StudyTranslate,
 ): MotionStudyModel {
   const run = describeRun(example);
-  const calculations = run.samples.map(({ calculation }) => calculation);
-  const frames: readonly MotionFrame[] = run.samples.map(({ state }, index) => {
-    const frame = frameOf(calculations, index, example, state, t, run.seconds);
+  const frames: readonly MotionFrame[] = run.samples.map((_sample, index) => {
+    const frame = frameOf(t, run, index);
     return { ...frame, values: { ...frame.values, longRayOverlap: fixed(run.longRayOverlap) } };
   });
-  const points = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.links ?? []).flatMap((link) => [link.from, link.to]),
-    ...(frame.vectors ?? []).map((vector) => ({
-      x: vector.x + vector.dx,
-      y: vector.y + vector.dy,
-    })),
-  ]);
+  const points = [...motionPoints(frames), ...linkPoints(frames)];
   const padding = example.radius * 3;
   return {
     family: 'motion',
@@ -500,7 +502,7 @@ export function presentStudy(
     timeline: timelineOf(t, run.seconds, run.clearances),
     moments: momentsOf(t, run),
     legend: legendOf(t, example),
-    caption: t('studyAifg.obstacle-and-wall-avoidance.model.caption'),
+    caption: t('studyAifg.obstacle-and-wall-avoidance.model.overview.caption'),
     comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
