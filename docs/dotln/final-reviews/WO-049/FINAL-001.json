@@ -1,0 +1,169 @@
+{
+  "schemaVersion": "phase-result-v1",
+  "kind": "final-review",
+  "workOrderId": "WO-049",
+  "id": "FINAL-001",
+  "verdict": "pass",
+  "subject": {
+    "tree": "e50bc0836d863815b62a780d12c39abb77a5dfed",
+    "codeIdentity": "4d258eb419970f49bfd2f1c4799abea06df9d76686577b7e137f8c4da47b7f27"
+  },
+  "actor": {
+    "harness": "claude-code",
+    "harnessVersion": "2.1.347",
+    "model": "claude-fable-5-2",
+    "effort": "max",
+    "source": "claude-session-readback"
+  },
+  "cost": {
+    "entry": 108091,
+    "handoff": 136251029,
+    "source": "claude-transcript-message-usage"
+  },
+  "criteria": [
+    {
+      "id": "1",
+      "judgment": "met",
+      "evidence": [
+        "The reviewer performed the order's session itself in a headless Chromium it launched, on the served production build, with no page error, console error or warning, or failed request: steps 1 to 4 at 2080 by 1460 and 3840 by 1620 from 23:14 to 23:18 UTC on 2026-12-14 on the verified tree's build (main-JXJ75PCN.js) and again from 23:47 to 23:49 on the reviewed tree's build (main-OB4RF222.js), and steps 5 to 10 at 2080 by 1460 from 23:24 to 23:27 on the verified tree's build. Every step completed.",
+        "First figure beaten: Open ground's house 12.89, by Separation weight from 1 to 3.15 (9.07), then 8.31 at 2.9. The curve under that knob held 17 samples with its lowest at 9.07 and three gaps. The curve under Seek's start on Two needles read 109.62 at once and its lowest sample 39.63 at 6.5 s, and a walk by half seconds found 36.76 at 5.5 s. Marks: Open ground 1, The door 1, Two needles 1 and 2, Under fire 1 and 2, and a rolled course's one. Six workers, all worker-L6GLRRI6.js.",
+        "Rule 28: a dragged knob changed the figure in a median 34 ms with the pointer down, the field redrew at a held tick at each of eight settings, and 100 key repeats in 190 ms came to rest on the last value in 636 ms. Rule 29: the one UI issue found at the operator's sizes, the playhead's focus ring through its end label, is repaired (WO-049-D020) and held by a browser case at five sizes; the field's shift of 8 to 10 px while the line of failed starts shows is boarded as no failing issue (WO-049-D022).",
+        "Still wanted at the end: Open ground's second mark (8.20 against a best of 8.31), Two needles' third (26.30) and Under fire's third (13.10). The session's steps 5 to 10 ran on tree b0db18397e213377c928d39121da9264101ff111; the reviewed tree e09475168b3cad7e4fbd120f97e9ce982229412b differs by the review's six files, and steps 1 to 4, the ring's measures and the worker probes ran on its build. VER-001 carries the dated walkthrough at five sizes and the verifier's own statement."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "2",
+      "judgment": "met",
+      "evidence": [
+        "At the reviewed tree every git row prints nothing: the engine differs from the base by the three modules, their specs and its export list, with no export removed and no untracked file; the fixtures differ by the two new files; the twelve earlier scene baselines keep their bytes; and sub-apps, catalog and study-messages specs are unchanged.",
+        "The review gate's unit, lint, browser and visual commands passed (target-gate:b43debf2-bda0-4b98-aa65-7df1ceca7eed). In the reviewer's session The Twenty stood with twenty units at /scene?scene=the-twenty, Numbers, Gauntlet and Camp played, and ?tool=aifg-a:145 opened free play with Flocking chosen. The free-play inspector, its mappers and the free-play page are byte for byte the base's."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "3",
+      "judgment": "met",
+      "evidence": [
+        "The gate's unit command passed, with attempt.spec.ts and course.spec.ts. On the page the parts add up to the figure (11.49 + 1.4 = 12.89 on Open ground; 11.28 + 0.4 + 5.8 x 5 = 40.68 on Under fire), a blocked start has no figure and names what its runners are doing, and one seed and set-up gave one result on every visit and at both sizes."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "4",
+      "judgment": "met",
+      "evidence": [
+        "The gate's unit command and its lint command, which runs the fixture check and the tooling tests, passed. On the page each course's house figure is the ladder file's (12.89, 16.64, 16.45, 21.00, none, 40.68), Two needles' house is blocked on every start, Seek at once costs 109.62 against 37.80 at 8 s, and Under fire's house loses 5.8 of twelve."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "5",
+      "judgment": "met",
+      "evidence": [
+        "The gate's unit and browser commands passed. In the reviewer's session the figure, its parts, each start, the paths and the curve followed a drag before release, and six workers answered. The four grep and git rows print nothing at the reviewed tree.",
+        "With the worker's script request aborted, answered 404 or throwing, and with the Worker constructor throwing, the reviewed tree's production build showed Open ground at 12.89 over 5 of 5 starts with its paths and the link to free play, ten arrow steps gave 10.42, and no error left the page (docs/evidence/WO-049/walkthrough/fin-001/probes-worker-failing.json)."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "6",
+      "judgment": "met",
+      "evidence": [
+        "The gate's unit command, with the seventh-course case, and its lint and browser commands passed. In the reviewer's session a card was added from the hand, removed and restored by undo, and a drag was one entry of the history. The grep for tool ids and course names over the ten paths prints nothing at the reviewed tree."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "7",
+      "judgment": "met",
+      "evidence": [
+        "The gate's unit and browser commands passed. In the reviewer's session the playhead held tick 240 through eight settings of a knob, whole paths stayed drawn at every tick, the ghost was the best's and Race best hid it, and under reduced motion nothing played until Play.",
+        "On the reviewed tree the second start chosen with the playhead at tick 669 showed that start's last frame, moved the end mark to tick 598 and left the playhead's tick; and a knob pressed while the attempt played stopped the play at tick 43 and left it there through the release (docs/evidence/WO-049/walkthrough/fin-001/probes-start-chip-edit-while-playing.json)."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "8",
+      "judgment": "met",
+      "evidence": [
+        "The gate's unit and browser commands passed. In the reviewer's session a figure became the best only on release, a reload showed the four bests as figures to confirm before lighting their marks, and / reopened the course last open. Planted unknown-version, malformed and forged stored values were left unread or judged again as the criterion says, the stored bytes of an unreadable value were untouched after a commit and a reload, and nothing threw."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "9",
+      "judgment": "met",
+      "evidence": [
+        "The gate's unit and browser commands passed. Roll opened seed 1418412123 at a house figure of 22.43 and Roll again seed 162292865 at 19.59; the first address opened afresh gave the same canvas, house figure and five start figures; ?roll=-3 opened its own course; and a seed that is no whole number opened the first course with a notice."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "10",
+      "judgment": "met",
+      "evidence": [
+        "The gate's browser and visual commands passed, with the five course baselines, two of them regenerated for WO-049-D020 and all five read as images. The field, the figure and the focused card measured inside the viewport at 2080 by 1460 and 3840 by 1620 at every stop of the session, its commits were made by arrow key, and the playhead's focus ring clears its label, the viewport and its neighbours at 360, 1440, 2080 and 3840 wide."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "11",
+      "judgment": "met",
+      "evidence": [
+        "docs/evidence/WO-049/design/comparisons.md records four pairs with captures at 2080 by 1460, 360 and 3840 by 1620. WO-049-D005, D009 and D010 keep the operator's three picks and D013 the fourth pair, open at handoff, with when it was presented. At the reviewed tree the layout directory holds the kept layout alone, and the four removed layouts' names print nothing."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "12",
+      "judgment": "met",
+      "evidence": [
+        "The review gate's row passes all eight declared commands at tree e09475168b3cad7e4fbd120f97e9ce982229412b with no tracked-byte change (target-gate:b43debf2-bda0-4b98-aa65-7df1ceca7eed, recorded 2026-12-15T00:16:23Z, 842970 ms). package.json and its lockfile are unchanged from the base, so the dependencies keys are the base's.",
+        "WO-049-D016 records the eleven preflight commands passing before the first full gate. controls.json holds both arms of 29 planted faults for criteria 2 to 10, with criterion 11's five removal controls and criterion 12's planted dependency. The launchpad's document gate runs after this record is written, and the completion consumes its row."
+      ],
+      "receipts": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "The playhead's keyboard focus ring ran through its end label at every size, the operator's two included; repaired in review as the one bounded edit, with a case at five sizes (WO-049-D020)."
+    },
+    {
+      "id": "F2",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "The field is redrawn 8 to 10 px shorter while the board shows its line of failed starts, so it shifts at the edge of a figure; judged no failing UI issue and boarded (WO-049-D022)."
+    },
+    {
+      "id": "F3",
+      "route": "follow-up",
+      "class": "new-scope",
+      "summary": "A stored value the page cannot read is never replaced and the page offers no way to start over (WO-049-D023)."
+    },
+    {
+      "id": "F4",
+      "route": "follow-up",
+      "class": "new-scope",
+      "summary": "Five small departures from the repository's standards in files the change adds or touches, for the next coding-standards pass (WO-049-D024)."
+    },
+    {
+      "id": "F5",
+      "route": "follow-up",
+      "class": "new-scope",
+      "summary": "The target gate has no time ceiling and the executor's recorded plain selection ran past the planning receipt's condition; the figure and a ceiling go to the next planning pass (WO-049-D025)."
+    }
+  ],
+  "unread": [
+    "The JSON forms of the nine review reports and their lists of files read; each report's findings, rechecks, traced consumers and closing were read.",
+    "The executor's 120 walkthrough captures were not opened one by one; the table that indexes them was read, and the review's own captures cover the session.",
+    "Steps 5 to 10 of the session and the stored-record, two-tab and address probes ran on the verified tree's build and were not repeated on the reviewed tree's, which differs by a focus rule, a row gap under 48rem and two comments.",
+    "The session and probes ran in Chromium only, headless, on one macOS arm64 host.",
+    "The gate's unit and lint commands replayed the task cache for the tasks whose inputs the review's edits did not change; their case counts were not printed, and the count of 238 browser cases comes from the runner's list.",
+    "The planning cost table was not regenerated; it is a planning pass's command (WO-049-D025)."
+  ],
+  "report": "docs/final-reviews/WO-049/FINAL-001.md"
+}
