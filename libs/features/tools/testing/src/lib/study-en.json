@@ -11480,14 +11480,14 @@
             "6": {
               "states": {
                 "sessionB": "done with 7",
-                "store": "For 7: {{results}} result"
+                "store": "has {{results}} for command 7"
               },
               "note": "Session B sends its result, b, to the event store. It names command 7, so it can be matched to the request that asked for it."
             },
             "7": {
               "states": {
                 "sessionA": "done with 7",
-                "store": "For 7: {{results}} results"
+                "store": "has {{results}} for command 7"
               },
               "note": "Session A sends its result, a, to the event store, also naming 7. The id shows that both answer one request, so a reader can keep one, but nothing undoes the second verification."
             }
@@ -11986,14 +11986,14 @@
           },
           "states": {
             "0": {
-              "verifier": "To file: {{remaining}} findings",
+              "verifier": "must file {{remaining}} findings",
               "router": "blocking, then operator, else follow-up",
               "executor": "blocking: none yet",
               "operator": "operator: none yet",
               "board": "follow-up: none yet"
             },
             "1": {
-              "verifier": "To file: {{remaining}}",
+              "verifier": "must file {{remaining}}",
               "router": "F1: unmet criterion, so blocking"
             },
             "2": {
@@ -12001,7 +12001,7 @@
               "executor": "blocking: F1"
             },
             "3": {
-              "verifier": "To file: {{remaining}}",
+              "verifier": "must file {{remaining}}",
               "router": "F2: no rule fits, so follow-up"
             },
             "4": {
@@ -12009,7 +12009,7 @@
               "board": "follow-up: F2"
             },
             "5": {
-              "verifier": "To file: {{remaining}}",
+              "verifier": "must file {{remaining}}",
               "router": "F3: a decision, so operator"
             },
             "6": {
@@ -12017,7 +12017,7 @@
               "operator": "operator: F3"
             },
             "7": {
-              "verifier": "To file: {{remaining}}",
+              "verifier": "must file {{remaining}}",
               "router": "F4: a regression, so blocking"
             },
             "8": {
@@ -12188,7 +12188,7 @@
             "0": {
               "states": {
                 "executor": "works on order 32",
-                "queue": "Records: {{count}}"
+                "queue": "holds {{count}} record"
               },
               "note": "The executor puts 31, the evidence of order 31, on the work queue."
             },
@@ -12202,7 +12202,7 @@
             "2": {
               "states": {
                 "executor": "works on order 33",
-                "queue": "Records: {{count}}"
+                "queue": "holds {{count}} record"
               },
               "note": "The executor puts 32 on the work queue. The verifier is busy with 31, so 32 waits in the queue."
             },
@@ -12239,7 +12239,7 @@
             "9": {
               "states": {
                 "executor": "works on order 34",
-                "queue": "Records: {{count}}"
+                "queue": "holds {{count}} records"
               },
               "note": "The pause was addressed to the verifier alone, so the executor puts 33 on the work queue as usual. It joins 32, and the backlog grows while the verifier is paused."
             },
@@ -12506,7 +12506,7 @@
           },
           "states": {
             "0": {
-              "kernel": "To send: {{pending}}",
+              "kernel": "has {{pending}} left",
               "worker1": "idle",
               "worker2": "idle",
               "worker3": "idle",
@@ -12516,12 +12516,12 @@
               "await3": "not open"
             },
             "1": {
-              "kernel": "To send: {{pending}}",
+              "kernel": "has {{pending}} left",
               "worker1": "running cmd_1",
               "await1": "waits for cmd_1"
             },
             "2": {
-              "kernel": "To send: {{pending}}",
+              "kernel": "has {{pending}} left",
               "worker2": "running cmd_2",
               "await2": "waits for cmd_2"
             },
@@ -13445,7 +13445,7 @@
           },
           "states": {
             "0": {
-              "operator": "To send: {{requests}} requests",
+              "operator": "has {{requests}} requests left",
               "queue": "empty",
               "verifier": "free",
               "dead": "empty"
@@ -13627,7 +13627,7 @@
               "states": {
                 "executor": "works on order 32",
                 "verifier": "checking 31",
-                "log": "Entries: {{count}}"
+                "log": "has {{count}} row"
               },
               "note": "The executor sends e, evidence 31, to the verifier and at the same moment fires 1, its envelope, at the control log: which record, on which channel, at which step. The hand-over does not wait for the log."
             },
@@ -13635,7 +13635,7 @@
               "states": {
                 "verifier": "waiting",
                 "reviewer": "reviewing 31",
-                "log": "Entries: {{count}}"
+                "log": "has {{count}} rows"
               },
               "note": "The verifier sends r, its report on order 31, to the reviewer and fires 2, a copy of the whole report, at the log. A report is short and its verdict matters later, so its copy keeps it all."
             },
@@ -14642,7 +14642,7 @@
             },
             "3": {
               "list": "siblings: A, B",
-              "record": "Entries: {{entries}}",
+              "record": "has {{entries}} entry",
               "a": "v0.95.0",
               "b": "v0.95.0"
             },
@@ -14652,7 +14652,7 @@
             },
             "5": {
               "list": "siblings: A, B",
-              "record": "Entries: {{entries}}"
+              "record": "has {{entries}} entries"
             },
             "6": {
               "declared": "A, B and C",
@@ -14666,7 +14666,7 @@
             "8": {
               "close": "all {{closes}} closed",
               "list": "siblings: A, B, C",
-              "record": "Entries: {{entries}}",
+              "record": "has {{entries}} entries",
               "a": "v0.96.0",
               "b": "v0.96.0",
               "c": "v0.96.0, first"

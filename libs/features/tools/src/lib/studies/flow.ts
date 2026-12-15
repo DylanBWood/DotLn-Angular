@@ -182,15 +182,19 @@ const heldSentence = (
     )
     .join(t('studyCommon.flow.sentenceSeparator')) || t('studyCommon.flow.nothingHeld');
 
+interface FlowFrameDescription {
+  readonly step: number;
+  readonly hops: FlowFrame['hops'];
+  readonly states: FlowFrame['states'];
+  readonly held: FlowFrame['held'];
+  readonly extra: FlowFrame['values'];
+  readonly note?: string;
+  readonly worked?: StudyWorkedStep;
+}
+
 function frameOf(
   shape: RenderedFlowShape,
-  step: number,
-  hops: readonly FlowHop[],
-  states: Readonly<Record<string, string>>,
-  held: Readonly<Record<string, readonly FlowToken[]>>,
-  extra: Readonly<Record<string, string>>,
-  note: string | undefined,
-  worked: StudyWorkedStep | undefined,
+  { step, hops, states, held, extra, note, worked }: FlowFrameDescription,
   t: StudyTranslate,
 ): FlowFrame {
   const moves = movesSentence(shape, hops, t);
@@ -244,11 +248,15 @@ const workedStep = (
         note: worked.note === undefined ? undefined : studyMessage(t, worked.note),
       };
 
+interface FlowStudyDescription {
+  readonly shape: RenderedFlowShape;
+  readonly frames: readonly FlowFrame[];
+  readonly moments: readonly StudyMoment[];
+  readonly diagram: FlowStudyModel['diagram'];
+}
+
 function studyOf(
-  shape: RenderedFlowShape,
-  frames: readonly FlowFrame[],
-  moments: readonly StudyMoment[],
-  diagram: FlowStudyModel['diagram'],
+  { shape, frames, moments, diagram }: FlowStudyDescription,
   t: StudyTranslate,
 ): FlowStudyModel {
   const last = frames.length - 1;
@@ -300,13 +308,15 @@ function handWrittenFrames(
     };
     return frameOf(
       shape,
-      index,
-      hops,
-      states,
-      held,
-      values,
-      studyMessage(t, step.note),
-      workedStep(step.worked, t),
+      {
+        step: index,
+        hops,
+        states,
+        held,
+        extra: values,
+        note: studyMessage(t, step.note),
+        worked: workedStep(step.worked, t),
+      },
       t,
     );
   });
@@ -323,7 +333,8 @@ export function flowModel(
     label: studyMessage(t, label),
     step,
   }));
-  return studyOf(shape, handWrittenFrames(example, shape, parameters, t), moments, null, t);
+  const frames = handWrittenFrames(example, shape, parameters, t);
+  return studyOf({ shape, frames, moments, diagram: null }, t);
 }
 
 function checkedRoutes(flow: MarbleFlow, run: MarblesStudyModel) {
@@ -353,11 +364,15 @@ function heldMessages(run: MarblesStudyModel) {
     });
 }
 
+interface RoutedMarbles {
+  readonly example: MarbleExample;
+  readonly flow: MarbleFlow;
+  readonly run: MarblesStudyModel;
+}
+
 function marbleFrames(
-  example: MarbleExample,
-  flow: MarbleFlow,
+  { example, flow, run }: RoutedMarbles,
   shape: RenderedFlowShape,
-  run: MarblesStudyModel,
   t: StudyTranslate,
 ): readonly FlowFrame[] {
   const linkOf = checkedRoutes(flow, run);
@@ -384,13 +399,15 @@ function marbleFrames(
     const note = example.notes?.[frame];
     return frameOf(
       shape,
-      frame,
-      hops,
-      states,
-      held,
-      values,
-      note === undefined ? undefined : studyMessage(t, note),
-      worked,
+      {
+        step: frame,
+        hops,
+        states,
+        held,
+        extra: values,
+        note: note === undefined ? undefined : studyMessage(t, note),
+        worked,
+      },
       t,
     );
   });
@@ -406,19 +423,14 @@ export function flowFromMarbles(
   checkShape(flow);
   const shape = renderedShape(flow, t);
   const run = marbleModel(example, parameters, t);
-  const frames = marbleFrames(example, flow, shape, run, t);
-  return studyOf(
-    shape,
-    frames,
-    run.moments,
-    {
-      marbles: run.marbles,
-      legend: run.legend,
-      caption: t('studyCommon.flow.diagramCaption', {
-        caption: marbleCaption(example, t),
-        diagram: t('studyCommon.flow.diagram'),
-      }),
-    },
-    t,
-  );
+  const frames = marbleFrames({ example, flow, run }, shape, t);
+  const diagram = {
+    marbles: run.marbles,
+    legend: run.legend,
+    caption: t('studyCommon.flow.diagramCaption', {
+      caption: marbleCaption(example, t),
+      diagram: t('studyCommon.flow.diagram'),
+    }),
+  };
+  return studyOf({ shape, frames, moments: run.moments, diagram }, t);
 }
