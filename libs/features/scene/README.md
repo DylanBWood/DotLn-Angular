@@ -1,7 +1,10 @@
 # Scene
 
-The app's root, at `/scene`: twenty units on a dark field, a rail of the tools the engine
-runs, real-time-strategy selection, instruments, trials and saved compositions.
+The app's root, `/scene`, opens the last course on the ladder or Open ground on a
+first visit. Edit a deck, compare five starts and race the best. Free play opens
+`/scene?scene=the-twenty` with twenty units, the tool rail, selection, instruments,
+trials and saved compositions. The shelf also offers three demos. A `tool` query
+opens free play with the requested tool.
 
 A lazy sub-app: `@dotln-angular/scene` exports only `sceneRoutes`, and test kits come from
 `@dotln-angular/scene/testing`.

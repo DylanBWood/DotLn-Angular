@@ -1,13 +1,131 @@
 # The soldier scene
 
-`/scene` is the app's root and its first toy: twenty units on a dark field the operator can
-put walls and obstacles on, a rail of the steering, path and formation tools the engine
-runs, and instruments that show what each idea does to a group. The operator selects units
-the way a real-time strategy game does, gives them a tool, and watches. Everything here is
-built for trying things: a tool's parameters act on the units as they change, and any two
-moments can be compared.
+`/scene` opens a course. Try Open ground, move Separation weight with the pointer still
+down and watch the paths and figure change. Lower wins. Release to save the deck. Use
+**House deck** to race it against the best, or **Free play** to select units, draw
+obstacles, try tools and compare branches in The Twenty or a demo.
 
-## Scenes and saved compositions
+## Courses and addresses
+
+The root redirects to `/scene`. On a first visit this opens Open ground. Subsequent
+visits open the last ladder course. `/scene?course=the-door` selects a course directly.
+An unknown course opens the first with a notice. `/scene?roll=17` reconstructs a
+particular field. A `scene` or `tool` query selects free play, including
+`/scene?scene=the-twenty` and `/scene?tool=aifg-a:145`. The routes share feature
+providers. The course page owns its own `CourseFacade` and discards its pending work
+when the page closes.
+
+The ladder and the template for rolls live in
+`libs/features/scene/src/testing/fixtures/scene-courses.json`. Each course supplies
+its scene, runner ids, field and objective steps, goal, tick limit, scatter radius,
+start seeds, prices for contacts and downs, hand, house deck and two further marks.
+For example, The door sends twenty runners through a gap. Its house scores 16.64
+across five starts. Beating the house earns the first mark. If the house has no
+figure, any complete figure earns it. The next two marks have inclusive ceilings
+and each carries a proof deck and its measured figure. The page offers every course
+immediately.
+
+### From a deck to a figure
+
+`course.ts` scatters the runners within a disc using the start seed. `stepsOf` appends
+each ordered card to the course steps with all runners selected. One card supplies a
+tool, its kind, parameters and a start tick. The existing interpreter applies steps
+when due, including at tick zero.
+
+`attempt.ts` owns the score. `runAttempt` follows the same run as free play, ending on
+a decided goal, a refusal or the limit. For `reach`, the objective stopwatch must
+have stopped and every standing runner must have arrived or formed. The stopwatch
+alone can omit a blocked runner or a follower. Losing every runner also fails.
+An unsuccessful attempt has no figure. The result still gives the last tick, parts,
+activity counts, each runner's activity and touches, and any refusal.
+
+The goal prices elapsed seconds, new contacts involving a runner and runners down.
+A pair costs one touch on meeting, including at the start. A separation and reunion
+cost another. Each runner in that pair gets a touch in its row. The sum of each
+amount times its cost is the attempt figure. `judgmentOf` averages parts and figures
+over the starts answered. One failure removes the figure even while other starts
+are pending. The board gives the count and an individual chip per start. The
+complete judgment covers every start. `judgeSetup` uses this path for proofs.
+
+### Replies and playback
+
+The facade asks the runner for an attempt under a key made from ladder or roll,
+course id, ordered cards with sorted parameter names, and seed. It can ask for just the result, a drawing at one tick with
+whole paths, or a recording delivered in parts of up to 120 frames with their
+starting ticks. The worker and the inline runner both use `answerAttempt`.
+`provideSceneFeature` starts up to six workers. A worker error ends the pool and
+replays outstanding work inline. The browser yields between inline attempts.
+A busy worker keeps its job.
+
+`facades/attempt-ledger.ts` shares answers across three lanes that take turns.
+
+- The **shown** lane asks for the visible seed's drawing, all seed results and,
+  after commit, playback. Another input replaces requests still waiting to start.
+- The **kept** lane finishes commits in order per course, with the current course
+  first. It also checks stored scores, records the ghost and tests prospective rolls.
+- The **curve** lane samples the focused knob at up to seventeen legal values, ends
+  and middle first. Other edits replace the sample keys. A gap means no figure.
+  The curve marks its low point and has a table of the values and results.
+
+The memo keeps separate budgets of 4,096 results, sixteen drawings and two
+recordings. Demanding an existing answer refreshes its place. Visible results,
+the ghost's finish, active samples and committed judgments stay available.
+The runner can finish a superseded recording while the page drops its parts.
+An outstanding job reserves its place at dispatch. Its answer does not jump the queue.
+The page holds its visible frame when a replacement replay arrives before its paths. A result alone
+cannot replace a drawing. The page shows the latest matching drawing and results
+together, naming the previous value if the deck has moved ahead. Replies update
+the model at most once per animation frame.
+
+Select a start to change what the field shows. Each path uses its runner's colour. The paths painter overlays touches
+and downs on the tracks. The usual canvas painters handle motion and labels.
+The Runners table pairs touches and final state with current health changes and
+recent hits from the frame at the playhead. The seed buttons keep their focus
+while a new drawing is pending. A ghost can appear before the live drawing.
+The clock waits for recorded frames. Dragging a knob holds the tick, scrubbing
+pauses, and a shorter attempt holds its final frame. The ghost uses the best deck
+or the house on the same seed. With motion enabled the course plays once upon
+opening, and committing after the end starts again. Reduced motion waits for Play.
+
+### History, persistence and rolls
+
+A knob previews on input. Named choices use radio groups. Cost parameters take the inspector's number input. Change commits one history entry per drag. Add, remove,
+move, restore, reset, undo and redo all submit a deck for judgment. Only a committed
+deck with a complete figure can improve the best. The sparkline shows recent
+committed figures for the course in this visit.
+
+`CourseStore` persists version one under `dotln-angular.scene.courses`. It writes the
+last deck immediately and keeps the best separately. The facade sends
+`deckCommitted` and `bestChanged` to the store through the scene event group.
+An unreadable record or a change from another tab leaves new progress in memory. On return, `playable` checks
+membership, kind, start, parameter names and legal values against today's catalog.
+A stored best is a claim. It can be raced while confirming, but earns marks and
+enters comparisons only after a fresh judgment. The page reports a changed figure,
+an invalid deck or best, and storage problems. A pending intermediate edit can be
+lost on close. The last committed deck is judged again.
+
+`roll.ts` uses the seed and template to build one to three walls, each with one or
+two openings, and an objective to the east. Roll tries up to eight seeds, stopping
+a candidate at its first failed start and opening it only after every start succeeds.
+A direct address also opens an unsolved roll. Rolls have the house mark alone,
+and the store keeps the most recent twenty separately from ladder progress.
+The facade drops evicted standings and ignores later answers for them.
+
+### Extending a course
+
+1. Add an entry, its house and proofs to the ladder, with title, watch and hint
+   messages in both English copies. Run `npm run check:fixtures`, `npm run i18n:check`
+   and the scene tests. The ladder specs visit every hand and check each parameter.
+2. Register a goal's outcome and parts in `goals`, admit its name in the schema and
+   exercise success, refusal and the limit in the engine tests. Keep parts in the
+   same order on every start. For a new part, add its label to the figure board
+   and the translations, and test its amount, cost and mean.
+3. Give a runnable catalog transform a typed parameter, its range, default and
+   any choices. The deck shares the inspector's parameter mapping. Add label and
+   choice messages as needed. The catalog name is the fallback for a new parameter. Demonstrate a change of judgment at two legal values
+   on each course offering that tool. A specialised deck can go in the liveness spec.
+
+## Free play and saved compositions
 
 The shelf opens The Twenty, Numbers, Gauntlet and Camp. Use `/scene?scene=camp` to watch twelve travellers share one cookfire, two bunks behind a windbreak, a bench and a dartboard. With reduced motion, Step applies the opening steps and advances a tick. Numbers puts three streams into a cluster. Gauntlet opens with twenty pieces firing across a field split by walls.
 
@@ -277,7 +395,7 @@ The fire inspector reads the selected standing shooters' settings and marks. Fie
 
 ## The page around the engine
 
-`libs/features/scene` is the sub-app. `containers/scene-page/scene-page.ts` reads one `vm`
+In `libs/features/scene`, the free-play container `containers/scene-page/scene-page.ts` reads one `vm`
 from `facades/scene.facade.ts`. Its composites are the rail, inspector, instrument strip,
 shelf, layer switches, field tools, comparison, log, unit list and geometry list.
 Selecting one traveller shows their four readings alongside the inspector or below
@@ -375,7 +493,7 @@ no unit in either branch had a route.
 
 ## The list of tools
 
-The rail, the inspector and the `?tool=` reader share one list: `sceneTools('aifg')` from
+`facades/scene-tools.ts` loads one list for the deck, rail, inspector and `?tool=` reader. It uses `sceneTools('aifg')` from
 the catalog, filtered by `isRunnable`, grouped as move, ways, group, avoid, form, fight and mind. A `?tool=` naming anything else arrives with
 nothing chosen and a notice saying why, reading the wider catalog only to name the
 reason. Cohesion has no catalog row of its own; it is a weight of Flocking and Making

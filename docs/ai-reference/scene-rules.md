@@ -1,9 +1,24 @@
 # Scene rules
 
+- Keep the engine's existing modules and pins intact unless an order explicitly
+  authorizes changing them. The course page simulates nothing. It asks the runner
+  for a result, a drawing or a recording. Keep worker and inline answers identical.
+- Keep one scoring path through `runAttempt`. The reach goal checks the stopwatch
+  and every standing runner. A blocked runner can outlast the stopwatch. Average
+  across the course's seeds, show coverage, and withhold the figure on any failure.
+- Treat each result as a fact under its course, deck and seed key. Use the tick for
+  a drawing and the first tick for a recording part. Show one deck's figure, paths
+  and frame together. Let requests in flight finish and replace unsent previews.
+- A course belongs in `scene-courses.json`. Each set mark carries its proof. Keep
+  tool and course names out of the page logic. `SceneTools` loads the rail's tools
+  for both pages. Share the inspector's steps, choices and defaults with the deck.
+- Persist the latest commit immediately. Only a complete committed judgment can
+  improve the best. Confirm a stored best on this visit before comparing it or
+  awarding marks. A preview can change the display alone.
 - The engine imports nothing from Angular or the DOM. `libs/shared/scene-engine` is
   pure TypeScript, `type:util`, with its own types and nothing from `models`.
 - One signal write per frame at most. The facade publishes a sample of the run in
-  one write; the painter takes every frame from `frames$`, outside change detection.
+  one write. The free-play painter takes every frame from `frames$` outside change detection.
 - The text layer is the accessibility surface. A canvas is a projection: everything
   it shows has a text equivalent on the page (units in `scene-unit-list`, formation
   state and the preview in the inspector, collisions in the instruments, the compared

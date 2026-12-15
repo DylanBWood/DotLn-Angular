@@ -13,6 +13,7 @@ their route. A facade may keep what only its own page needs for the moment, as
 | `FeatureFlagStore`, `ErrorStore`, `NavigationStore` | `libs/shared/state`               | `provideDotlnState()` in the app                                                           | Nothing                                                                 |
 | `BoardStore`                                        | `libs/features/board-data-access` | The `/board` route                                                                         | The selected panel, under `dotln-angular.board`                         |
 | `SceneStore`                                        | `libs/features/scene-data-access` | The `/scene` route                                                                         | Saved compositions, under `dotln-angular.scene`, written only on a save |
+| `CourseStore`                                       | `libs/features/scene-data-access` | The `/scene` route                                                                         | Last course, decks and bests under `dotln-angular.scene.courses`        |
 | `CatalogStore`                                      | `libs/shared/catalog`             | `provideCatalog()` on the Tools parent, and on `/scene`, which injects only `CatalogToken` | Versioned reading state, under `dotln-angular.tools`                    |
 
 The board is the demonstrated path from a page through a store to HTTP. It loads
@@ -65,6 +66,14 @@ throwing storage, bad JSON or invalid panel id leaves Actors as the default, wit
 changes usable in memory. The [scene](scene.md#the-store) and the
 [catalog](catalog.md#loading-and-state) say what their stores keep. Other storage and
 cookie writes are absent. Devtools are enabled for the board only in development.
+
+The course facade dispatches `scenePageEvents.deckCommitted` after a course opens
+or its deck changes. It dispatches `bestChanged` for a new, corrected or invalid
+best. The reducers update the matching ladder or roll record. The
+[course history](scene.md#history-persistence-and-rolls) keeps at most twenty rolls.
+The store declines to replace unreadable data and checks for external changes
+before writing. That comparison can catch a stale tab. Two simultaneous writes
+can still race between the read and the write.
 
 Base URL resolution retains the configured API path and leaves absolute URLs
 untouched. Translation assets use absolute origin URLs so they cannot be prefixed
