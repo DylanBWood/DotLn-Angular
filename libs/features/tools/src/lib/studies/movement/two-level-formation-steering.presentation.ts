@@ -22,7 +22,13 @@ import type {
   TimelineModel,
 } from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { boundsOfPoints, type PresentationMember } from './presentation';
+import {
+  boundsOfPoints,
+  motionPoints,
+  type PresentationMember,
+  rounded,
+  zonePoints,
+} from './presentation';
 import {
   escortLag,
   type EscortParameters,
@@ -198,7 +204,7 @@ function frameValues(t: StudyTranslate, description: EscortFrame): StudyValues {
       Object.entries(example).map(([name, value]) => [
         name,
         typeof value === 'number'
-          ? String(Number(decimal(value)))
+          ? rounded(value)
           : name === 'pattern'
             ? t('studyAifg.two-level-formation-steering.record.parameters.pattern')
             : value,
@@ -407,7 +413,7 @@ function compareRuns(t: StudyTranslate, run: EscortDescription): StudyComparison
         loosePeakError: decimal(peakError(loose)),
       }),
       t('studyAifg.two-level-formation-steering.model.comparison.tightAnchorLooseAnchor', {
-        exampleSteps: decimal(example.steps * example.timeStep),
+        duration: decimal(example.steps * example.timeStep),
         formationAnchor: vectorText(states[example.steps].formation.anchor),
         looseAnchor: vectorText(loose[example.steps].formation.anchor),
       }),
@@ -488,15 +494,7 @@ export const present = (
   const rawFrames = statesSamples.map((sample, step) =>
     frameOf(t, describeFrame(sample, step, example)),
   );
-  const points = rawFrames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.zones ?? []).flatMap(({ x, y, radius }) => [
-      { x: x - radius, y: y - radius },
-      { x: x + radius, y: y + radius },
-    ]),
-    ...(frame.vectors ?? []).map(({ x, y, dx, dy }) => ({ x: x + dx, y: y + dy })),
-  ]);
+  const points = [...motionPoints(rawFrames), ...zonePoints(rawFrames)];
   const bounds: MotionBounds = boundsOfPoints(points, example.spacing * 2);
   const frames = rawFrames.map((frame) => withSpacedLabels(frame, bounds));
   return {
@@ -552,11 +550,11 @@ export const present = (
 function escortName(t: StudyTranslate, value: string): string {
   switch (value) {
     case 'lantern':
-      return t('studyAifg.two-level-formation-steering.model.names.escortNamelantern');
+      return t('studyAifg.two-level-formation-steering.model.names.lantern');
     case 'port':
-      return t('studyAifg.two-level-formation-steering.model.names.escortNameport');
+      return t('studyAifg.two-level-formation-steering.model.names.port');
     case 'starboard':
-      return t('studyAifg.two-level-formation-steering.model.names.escortNamestarboard');
+      return t('studyAifg.two-level-formation-steering.model.names.starboard');
     default:
       return value;
   }

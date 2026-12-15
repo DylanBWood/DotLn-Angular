@@ -1,4 +1,12 @@
-import type { MotionFrame, MotionStudyModel, StudyWorkedStep } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  StudyWorkedStep,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   jumpFlightDuration,
@@ -12,7 +20,32 @@ import {
   plannedJump,
   stateAt,
 } from './jump-points.simulation';
-import { fixed } from './presentation';
+import { fixed, type MotionDrawingParts } from './presentation';
+
+interface JumpPoint {
+  readonly x: number;
+  readonly height: number;
+}
+
+interface JumpPointsFrame {
+  readonly example: JumpPointsParameters;
+  readonly state: JumpPointState;
+  readonly padCentre: number;
+  readonly planned: readonly JumpPoint[];
+  readonly phase: string;
+  readonly runUp: JumpPointSample['runUp'];
+}
+
+interface JumpPointsRun {
+  readonly example: JumpPointsParameters;
+  readonly seconds: readonly number[];
+  readonly states: readonly JumpPointState[];
+  readonly late: readonly JumpPointState[];
+  readonly takeoff: number;
+  readonly initialStep: number;
+  readonly apex: number;
+  readonly last: JumpPointState;
+}
 
 function phaseLabel(phase: JumpPointState['phase'], t: StudyTranslate): string {
   switch (phase) {
@@ -70,9 +103,9 @@ function launchWorkedStep(
   state: JumpPointState,
   t: StudyTranslate,
   example: JumpPointsParameters,
-  positionError: number,
-  velocityError: number,
 ): StudyWorkedStep {
+  const positionError = Math.abs(state.x - example.markerX);
+  const velocityError = Math.abs(state.velocity - example.requiredVelocity);
   return {
     title:
       state.phase === 'rejected'
@@ -158,30 +191,20 @@ function flightWorkedStep(
 }
 
 function workedStep(
-  state: JumpPointState,
-  example: JumpPointsParameters,
   t: StudyTranslate,
-  runUp: JumpPointSample['runUp'],
+  { state, example, runUp }: JumpPointsFrame,
 ): StudyWorkedStep {
-  const positionError = Math.abs(state.x - example.markerX);
-  const velocityError = Math.abs(state.velocity - example.requiredVelocity);
   if (state.phase === 'run-up') {
     if (!runUp) throw new Error('A run-up frame needs its retained controller result.');
     const next = runUp;
     return runUpWorkedStep(t, state, example, next);
   }
-  if (state.phase === 'rejected' || state.airTime === 0)
-    return launchWorkedStep(state, t, example, positionError, velocityError);
+  if (state.phase === 'rejected' || state.airTime === 0) return launchWorkedStep(state, t, example);
   const takeoffX = state.takeoffX ?? example.markerX;
   return flightWorkedStep(state, t, example, takeoffX);
 }
 
-function frameValues(
-  example: JumpPointsParameters,
-  state: JumpPointState,
-  phase: string,
-  padCentre: number,
-): MotionFrame['values'] {
+function frameValues({ example, state, phase, padCentre }: JumpPointsFrame): StudyValues {
   return {
     ...Object.fromEntries(Object.entries(example).map(([key, value]) => [key, String(value)])),
     seconds: fixed(state.seconds),
@@ -200,12 +223,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: JumpPointState,
   t: StudyTranslate,
-  example: JumpPointsParameters,
-  padCentre: number,
-  planned: { x: number; height: number; verticalVelocity: number }[],
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks' | 'links'> {
+  { state, example, padCentre, planned }: JumpPointsFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -272,11 +292,10 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: JumpPointState,
-  example: JumpPointsParameters,
   t: StudyTranslate,
-  runUp: JumpPointSample['runUp'],
-  planned: ReturnType<typeof plannedJump>,
+  example: JumpPointsParameters,
+  { state, runUp }: JumpPointSample,
+  planned: readonly JumpPoint[],
 ): MotionFrame {
   const padCentre = jumpPadCentre(example);
   const phase = phaseLabel(state.phase, t);
@@ -296,22 +315,21 @@ function frameOf(
               : state.verticalVelocity < 0
                 ? t('studyAifg.jump-points.model.frame.notes.finchDescendsTowardsReceiving')
                 : t('studyAifg.jump-points.model.frame.notes.finchApexZeroVertical');
+  const frame: JumpPointsFrame = { example, state, padCentre, planned, phase, runUp };
+
   return {
     seconds: state.seconds,
-    ...frameDrawing(state, t, example, padCentre, planned),
-    values: frameValues(example, state, phase, padCentre),
+    ...frameDrawing(t, frame),
+    values: frameValues(frame),
     note,
-    worked: workedStep(state, example, t, runUp),
+    worked: workedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: JumpPointsParameters,
-  states: readonly JumpPointState[],
-  late: readonly JumpPointState[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, example, states, late }: JumpPointsRun,
+): TimelineModel {
   return {
     title: t('studyAifg.jump-points.model.comparison.timeline.title'),
     xLabel: t('studyAifg.jump-points.model.comparison.timeline.xLabel'),
@@ -339,13 +357,9 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: JumpPointsParameters,
-  seconds: number[],
-  states: readonly JumpPointState[],
-  late: readonly JumpPointState[],
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: JumpPointsRun): StudyComparison {
+  const { example, states, late } = run;
+
   const last = states[states.length - 1];
   const padCentre = jumpPadCentre(example);
   const lateLast = late[late.length - 1];
@@ -370,7 +384,7 @@ function comparisonOf(
       startX: fixed(example.startX),
       lateStartX: fixed(example.lateStartX),
     }),
-    timeline: comparisonTimeline(t, seconds, example, states, late),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t('studyAifg.jump-points.model.comparison.findings.mainRunChangedRun', {
         decision: decisionOf(last),
@@ -382,12 +396,7 @@ function comparisonOf(
   };
 }
 
-function timelineOf(
-  t: StudyTranslate,
-  seconds: number[],
-  example: JumpPointsParameters,
-  states: readonly JumpPointState[],
-): MotionStudyModel['timeline'] {
+function timelineOf(t: StudyTranslate, { seconds, example, states }: JumpPointsRun): TimelineModel {
   return {
     title: t('studyAifg.jump-points.model.timeline.title'),
     xLabel: t('studyAifg.jump-points.model.timeline.xLabel'),
@@ -411,11 +420,7 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  xPoints: number[],
-  yPoints: number[],
-  frames: MotionFrame[],
-): MotionStudyModel['motion'] {
+function motionOf(xPoints: number[], yPoints: number[], frames: MotionFrame[]): MotionModel {
   return {
     bounds: {
       minX: Math.min(...xPoints) - 1,
@@ -430,11 +435,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  takeoff: number,
-  initialStep: number,
-  apex: number,
-  last: JumpPointState,
-  states: readonly JumpPointState[],
+  { takeoff, initialStep, apex, last, states }: JumpPointsRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.jump-points.model.moments.labels.runUpBegins'), step: 0 },
@@ -497,9 +498,7 @@ export function presentStudy(example: JumpPointsParameters, t: StudyTranslate): 
   const planned = plannedJump(example);
   const states = samples.map(({ state }) => state);
   const late = jumpPointFrames(example, example.lateStartX);
-  const frames = states.map((state, step) =>
-    frameOf(state, example, t, samples[step].runUp, planned),
-  );
+  const frames = samples.map((sample) => frameOf(t, example, sample, planned));
   const seconds = frames.map(({ seconds }) => seconds);
   const takeoff = states.findIndex(({ phase }) => phase === 'airborne');
   const initialStep = takeoff >= 0 ? takeoff : states.length - 1;
@@ -518,17 +517,19 @@ export function presentStudy(example: JumpPointsParameters, t: StudyTranslate): 
     ...vectors.flatMap(({ y, dy }) => [y, y + dy]),
     ...links.flatMap(({ from, to }) => [from.y, to.y]),
   ]);
+  const run: JumpPointsRun = { example, seconds, states, late, takeoff, initialStep, apex, last };
+
   return {
     family: 'motion',
     motion: motionOf(xPoints, yPoints, frames),
-    timeline: timelineOf(t, seconds, example, states),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(t, takeoff, initialStep, apex, last, states),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.jump-points.model.caption', {
+    caption: t('studyAifg.jump-points.model.overview.caption', {
       arrowSeconds: fixed(example.arrowSeconds),
     }),
-    comparison: comparisonOf(t, example, seconds, states, late),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

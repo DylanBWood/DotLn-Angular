@@ -223,7 +223,9 @@ it('explains the opening coincidence and names the anchor and occupied slots wit
 
 it('names each escort in the slot readout through its display message, never by its machine id', () => {
   const marked: StudyTranslate = (key, values) =>
-    key.includes('.escortName') ? `«${studyTranslate(key, values)}»` : studyTranslate(key, values);
+    key.startsWith('studyAifg.formation-pattern-interface.model.names.')
+      ? `«${studyTranslate(key, values)}»`
+      : studyTranslate(key, values);
   const slots = model(parameters, marked).motion.frames[0].values['slotPositions'];
   expect(slots.split('; ').map((slot) => slot.split(',')[0])).toEqual([
     '«lookout»',

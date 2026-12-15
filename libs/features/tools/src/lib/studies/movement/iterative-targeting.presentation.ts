@@ -1,4 +1,11 @@
-import type { MotionFrame, MotionStudyModel, TimelineModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyPoint,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   type IterativeTargetingParameters,
@@ -7,7 +14,33 @@ import {
   type TargetingAttempt,
   type TargetingResult,
 } from './iterative-targeting.simulation';
-import { fixed } from './presentation';
+import { fixed, type MotionDrawingParts } from './presentation';
+
+interface IterativeTargetingFrame {
+  readonly example: IterativeTargetingParameters;
+  readonly endpoint: TargetFlightPoint;
+  readonly attempt: TargetingAttempt;
+  readonly errorText: string;
+  readonly status: string;
+  readonly result: TargetingResult;
+}
+
+interface IterativeTargetingRun {
+  readonly example: IterativeTargetingParameters;
+  readonly seconds: readonly number[];
+  readonly result: TargetingResult;
+  readonly attempts: readonly TargetingAttempt[];
+  readonly short: TargetingResult;
+  readonly initialStep: number;
+  readonly finalStep: number;
+}
+
+interface ErrorSeries {
+  readonly title: string;
+  readonly seconds: readonly number[];
+  readonly actual: readonly number[];
+  readonly tolerance: number;
+}
 
 function statusLabel(status: string, t: StudyTranslate): string {
   switch (status) {
@@ -72,10 +105,7 @@ function bracketDiagnosticLines(
 
 function frameWorkedStep(
   t: StudyTranslate,
-  attempt: TargetingAttempt,
-  result: TargetingResult,
-  example: IterativeTargetingParameters,
-  errorText: string,
+  { attempt, result, example, errorText }: IterativeTargetingFrame,
 ): MotionFrame['worked'] {
   const diagnostic = attempt.iteration === 0;
   const start = attempt.flight.points[0];
@@ -124,7 +154,7 @@ function frameWorkedStep(
                 {
                   attemptFlightRange: fixed(attempt.flight.range ?? 0),
                   targetX: fixed(example.targetX),
-                  errorText: errorText,
+                  errorText,
                   absAttemptError: fixed(Math.abs(attempt.error)),
                   toleranceComparison:
                     Math.abs(attempt.error) <= example.tolerance
@@ -145,13 +175,9 @@ function frameWorkedStep(
 }
 
 function frameValues(
-  example: IterativeTargetingParameters,
-  attempt: TargetingAttempt,
   t: StudyTranslate,
-  errorText: string,
-  endpoint: TargetFlightPoint,
-  status: string,
-): MotionFrame['values'] {
+  { example, attempt, errorText, endpoint, status }: IterativeTargetingFrame,
+): StudyValues {
   return {
     ...Object.fromEntries(Object.entries(example).map(([key, value]) => [key, String(value)])),
     iteration: String(attempt.iteration),
@@ -176,10 +202,8 @@ function frameValues(
 
 function frameDrawing(
   t: StudyTranslate,
-  endpoint: TargetFlightPoint,
-  attempt: TargetingAttempt,
-  example: IterativeTargetingParameters,
-): Pick<MotionFrame, 'bodies' | 'marks' | 'zones' | 'links'> {
+  { endpoint, attempt, example }: IterativeTargetingFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -257,12 +281,14 @@ function frameOf(
         : status === 'flight-unfinished'
           ? t('studyAifg.iterative-targeting.model.frame.notes.flightHorizonEndsBefore')
           : t('studyAifg.iterative-targeting.model.frame.notes.signedMissChoosesWhich');
+  const frame: IterativeTargetingFrame = { example, endpoint, attempt, errorText, status, result };
+
   return {
     seconds: attempt.iteration * example.guessSeconds,
-    ...frameDrawing(t, endpoint, attempt, example),
-    values: frameValues(example, attempt, t, errorText, endpoint, status),
+    ...frameDrawing(t, frame),
+    values: frameValues(t, frame),
     note,
-    worked: frameWorkedStep(t, attempt, result, example, errorText),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
@@ -278,11 +304,8 @@ function bestErrors(result: TargetingResult, example: IterativeTargetingParamete
 }
 
 const errorChart = (
-  title: string,
-  seconds: readonly number[],
-  actual: readonly number[],
-  tolerance: number,
   t: StudyTranslate,
+  { title, seconds, actual, tolerance }: ErrorSeries,
 ): TimelineModel => ({
   title,
   xLabel: t('studyAifg.iterative-targeting.model.errorChart.xLabel'),
@@ -312,11 +335,8 @@ const errorChart = (
 });
 
 function comparisonOf(
-  example: IterativeTargetingParameters,
-  result: TargetingResult,
-  short: TargetingResult,
-  seconds: number[],
   t: StudyTranslate,
+  { example, result, short, seconds }: IterativeTargetingRun,
 ): MotionStudyModel['comparison'] {
   const complete = result.status !== 'flight-unfinished' && short.status !== 'flight-unfinished';
   const normalErrors = complete ? bestErrors(result, example) : [];
@@ -382,28 +402,24 @@ function comparisonOf(
 }
 
 function timelineOf(
-  result: TargetingResult,
-  attempts: TargetingAttempt[],
   t: StudyTranslate,
-  seconds: number[],
-  example: IterativeTargetingParameters,
-): MotionStudyModel['timeline'] {
+  { result, attempts, seconds, example }: IterativeTargetingRun,
+): TimelineModel | null {
   return result.status !== 'flight-unfinished' && attempts.every(({ error }) => error !== null)
-    ? errorChart(
-        t('studyAifg.iterative-targeting.model.timeline'),
+    ? errorChart(t, {
+        title: t('studyAifg.iterative-targeting.model.timeline.title'),
         seconds,
-        attempts.map(({ error }) => error ?? 0),
-        example.tolerance,
-        t,
-      )
+        actual: attempts.map(({ error }) => error ?? 0),
+        tolerance: example.tolerance,
+      })
     : null;
 }
 
 function motionOf(
   example: IterativeTargetingParameters,
-  points: { x: number; y: number }[],
+  points: readonly StudyPoint[],
   frames: readonly MotionFrame[],
-): MotionStudyModel['motion'] {
+): MotionModel {
   return {
     bounds: {
       minX: -1,
@@ -418,8 +434,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  initialStep: number,
-  finalStep: number,
+  { initialStep, finalStep }: IterativeTargetingRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.iterative-targeting.model.moments.labels.endpointProbes'), step: 0 },
@@ -488,15 +503,25 @@ export function presentStudy(
   const short = searchTarget(example, example.shortBudget);
   const finalStep = frames.length - 1;
   const initialStep = Math.min(2, finalStep);
+  const run: IterativeTargetingRun = {
+    example,
+    seconds,
+    result,
+    attempts,
+    short,
+    initialStep,
+    finalStep,
+  };
+
   return {
     family: 'motion',
     motion: motionOf(example, points, frames),
-    timeline: timelineOf(result, attempts, t, seconds, example),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(t, initialStep, finalStep),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.iterative-targeting.model.caption'),
-    comparison: comparisonOf(example, result, short, seconds, t),
+    caption: t('studyAifg.iterative-targeting.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

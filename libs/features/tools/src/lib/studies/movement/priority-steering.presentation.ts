@@ -13,7 +13,7 @@ import type {
   TimelineModel,
 } from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { boundsOfPoints } from './presentation';
+import { boundsOfPoints, rounded } from './presentation';
 import {
   type PriorityParameters,
   type PriorityStep,
@@ -108,7 +108,7 @@ function describeRun(
         ? t('studyAifg.priority-steering.model.labels.chosenThresholdPreventsMica')
         : t('studyAifg.priority-steering.model.labels.chosenRunStaysOutside');
   const inputValues = Object.fromEntries(
-    Object.entries(example).map(([name, value]) => [name, String(Number(fixed(value)))]),
+    Object.entries(example).map(([name, value]) => [name, rounded(value)]),
   );
   const lane = example.separationThreshold / 2;
   // Separate label stems keep the names apart even when Mica overlaps a stationary mark.

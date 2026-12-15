@@ -1,44 +1,64 @@
 import { length, scale, type Vec2 } from '@dotln-angular/scene-engine';
 
-import type { MotionFrame, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   changesOf,
   facing,
   kinematicReversals,
   type KinematicWanderParameters,
+  type KinematicWanderSample,
   kinematicWanderSamples,
   type KinematicWanderState,
-  kinematicWanderStep,
 } from './kinematic-wander.simulation';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
+
+interface KinematicWanderFrame {
+  readonly example: KinematicWanderParameters;
+  readonly seconds: number;
+  readonly state: KinematicWanderState;
+  readonly velocity: Vec2;
+  readonly nextVelocity: Vec2;
+  readonly update: KinematicWanderSample['calculation'] | null;
+  readonly nextHeading: number;
+}
+
+interface KinematicWanderRun {
+  readonly example: KinematicWanderParameters;
+  readonly seconds: readonly number[];
+  readonly states: readonly KinematicWanderState[];
+  readonly normalChanges: readonly number[];
+  readonly abrupt: readonly KinematicWanderState[];
+  readonly samples: readonly KinematicWanderSample[];
+  readonly padding: number;
+  readonly initialStep: number;
+}
+
+interface TurnComparison {
+  readonly example: KinematicWanderParameters;
+  readonly seconds: readonly number[];
+  readonly normalPeak: number;
+  readonly abruptPeak: number;
+  readonly normalChanges: readonly number[];
+  readonly abruptChanges: readonly number[];
+}
 
 function frameWorkedStep(
-  update: {
-    first: number;
-    second: number;
-    sample: number;
-    next: {
-      seed: number;
-      position: Vec2;
-      heading: number;
-    };
-    velocity: Vec2;
-    turnRate: number;
-    headingChange: number;
-  } | null,
   t: StudyTranslate,
-  seconds: number,
-  example: KinematicWanderParameters,
-  state: KinematicWanderState,
-  velocity: Vec2,
-  nextHeading: number,
+  { update, seconds, example, state, velocity, nextHeading }: KinematicWanderFrame,
 ): MotionFrame['worked'] {
   return update
     ? {
         title: t('studyAifg.kinematic-wander.model.frame.worked.titles.mossSeconds', {
           seconds: decimal(seconds, 4),
-          secondsTimeStep: decimal(seconds + example.timeStep, 4),
+          nextSeconds: decimal(seconds + example.timeStep, 4),
         }),
         lines: [
           t('studyAifg.kinematic-wander.model.frame.worked.steps.facingGivesVelocitySpeed', {
@@ -87,26 +107,9 @@ function frameWorkedStep(
 }
 
 function frameValues(
-  example: KinematicWanderParameters,
-  seconds: number,
-  state: KinematicWanderState,
-  velocity: Vec2,
-  update: {
-    first: number;
-    second: number;
-    sample: number;
-    next: {
-      seed: number;
-      position: Vec2;
-      heading: number;
-    };
-    velocity: Vec2;
-    turnRate: number;
-    headingChange: number;
-  } | null,
-  nextHeading: number,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { example, seconds, state, velocity, update, nextHeading }: KinematicWanderFrame,
+): StudyValues {
   return {
     ...Object.fromEntries(Object.entries(example).map(([key, value]) => [key, String(value)])),
     duration: decimal(example.steps * example.timeStep, 4),
@@ -128,12 +131,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: KinematicWanderState,
   t: StudyTranslate,
-  velocity: Vec2,
-  nextVelocity: Vec2,
-  example: KinematicWanderParameters,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks'> {
+  { state, velocity, nextVelocity, example }: KinematicWanderFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -152,38 +152,43 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: KinematicWanderState,
-  step: number,
-  example: KinematicWanderParameters,
   t: StudyTranslate,
-  calculation: ReturnType<typeof kinematicWanderStep>,
+  run: KinematicWanderRun,
+  { state, calculation }: KinematicWanderSample,
+  step: number,
 ): MotionFrame {
+  const { example } = run;
   const seconds = step * example.timeStep;
   const ended = step === example.steps;
   const update = ended ? null : calculation;
   const velocity = scale(facing(state.heading), example.speed);
   const nextHeading = update?.next.heading ?? state.heading;
   const nextVelocity = scale(facing(nextHeading), example.speed);
+  const frame: KinematicWanderFrame = {
+    example,
+    seconds,
+    state,
+    velocity,
+    nextVelocity,
+    update,
+    nextHeading,
+  };
+
   return {
     seconds,
-    ...frameDrawing(state, t, velocity, nextVelocity, example),
-    values: frameValues(example, seconds, state, velocity, update, nextHeading, t),
+    ...frameDrawing(t, frame),
+    values: frameValues(t, frame),
     note: ended
       ? t('studyAifg.kinematic-wander.model.frame.notes.samplingHorizonNotStopping')
       : t('studyAifg.kinematic-wander.model.frame.notes.greenMovesMossDuring'),
-    worked: frameWorkedStep(update, t, seconds, example, state, velocity, nextHeading),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  normalPeak: number,
-  abruptPeak: number,
-  example: KinematicWanderParameters,
-  normalChanges: number[],
-  abruptChanges: number[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, normalPeak, abruptPeak, example, normalChanges, abruptChanges }: TurnComparison,
+): TimelineModel {
   return {
     title: t('studyAifg.kinematic-wander.model.comparison.timeline.title'),
     xLabel: t('studyAifg.kinematic-wander.model.comparison.timeline.xLabel'),
@@ -213,15 +218,20 @@ function comparisonTimeline(
 
 function comparisonOf(
   t: StudyTranslate,
-  example: KinematicWanderParameters,
-  seconds: number[],
-  normalChanges: number[],
-  states: readonly KinematicWanderState[],
-  abrupt: readonly KinematicWanderState[],
-): NonNullable<MotionStudyModel['comparison']> {
+  { example, seconds, normalChanges, states, abrupt }: KinematicWanderRun,
+): StudyComparison {
   const abruptChanges = changesOf(abrupt);
   const normalPeak = Math.max(...normalChanges);
   const abruptPeak = Math.max(...abruptChanges);
+  const turns: TurnComparison = {
+    example,
+    seconds,
+    normalPeak,
+    abruptPeak,
+    normalChanges,
+    abruptChanges,
+  };
+
   return {
     title: t('studyAifg.kinematic-wander.model.comparison.title'),
     intro: t('studyAifg.kinematic-wander.model.comparison.intro', {
@@ -230,15 +240,7 @@ function comparisonOf(
       failureRotation: example.failureRotation,
       speed: example.speed,
     }),
-    timeline: comparisonTimeline(
-      t,
-      seconds,
-      normalPeak,
-      abruptPeak,
-      example,
-      normalChanges,
-      abruptChanges,
-    ),
+    timeline: comparisonTimeline(t, turns),
     findings: [
       t('studyAifg.kinematic-wander.model.comparison.findings.largestChangesPerUpdate', {
         normalPeak: decimal(normalPeak, 4),
@@ -254,11 +256,7 @@ function comparisonOf(
   };
 }
 
-function timelineOf(
-  t: StudyTranslate,
-  seconds: number[],
-  states: readonly KinematicWanderState[],
-): MotionStudyModel['timeline'] {
+function timelineOf(t: StudyTranslate, { seconds, states }: KinematicWanderRun): TimelineModel {
   return {
     title: t('studyAifg.kinematic-wander.model.timeline.title'),
     xLabel: t('studyAifg.kinematic-wander.model.timeline.xLabel'),
@@ -275,13 +273,8 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  statesSamples: ReturnType<typeof kinematicWanderSamples>,
-  padding: number,
-  example: KinematicWanderParameters,
-  t: StudyTranslate,
-): MotionStudyModel['motion'] {
-  const states = statesSamples.map(({ state }) => state);
+function motionOf(t: StudyTranslate, run: KinematicWanderRun): MotionModel {
+  const { samples, padding, states } = run;
   return {
     bounds: {
       minX: Math.min(...states.map(({ position }) => position.x)) - padding,
@@ -289,17 +282,14 @@ function motionOf(
       minY: Math.min(...states.map(({ position }) => position.y)) - padding,
       maxY: Math.max(...states.map(({ position }) => position.y)) + padding,
     },
-    frames: states.map((state, step) =>
-      frameOf(state, step, example, t, statesSamples[step].calculation),
-    ),
+    frames: samples.map((sample, step) => frameOf(t, run, sample, step)),
     trail: true,
   };
 }
 
 function momentsOf(
   t: StudyTranslate,
-  initialStep: number,
-  example: KinematicWanderParameters,
+  { initialStep, example }: KinematicWanderRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.kinematic-wander.model.moments.labels.startFullSpeed'), step: 0 },
@@ -353,8 +343,8 @@ export function presentStudy(
   example: KinematicWanderParameters,
   t: StudyTranslate,
 ): MotionStudyModel {
-  const statesSamples = kinematicWanderSamples(example);
-  const states = statesSamples.map(({ state }) => state);
+  const samples = kinematicWanderSamples(example);
+  const states = samples.map(({ state }) => state);
   const abruptSamples = kinematicWanderSamples(example, example.failureRotation);
   const abrupt = abruptSamples.map(({ state }) => state);
   const seconds = states.map((_state, step) => step * example.timeStep);
@@ -364,15 +354,26 @@ export function presentStudy(
     (best, change, step) => (change > normalChanges[best] ? step : best),
     0,
   );
+  const run: KinematicWanderRun = {
+    example,
+    seconds,
+    states,
+    normalChanges,
+    abrupt,
+    samples,
+    padding,
+    initialStep,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(statesSamples, padding, example, t),
-    timeline: timelineOf(t, seconds, states),
+    motion: motionOf(t, run),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(t, initialStep, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.kinematic-wander.model.caption'),
-    comparison: comparisonOf(t, example, seconds, normalChanges, states, abrupt),
+    caption: t('studyAifg.kinematic-wander.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

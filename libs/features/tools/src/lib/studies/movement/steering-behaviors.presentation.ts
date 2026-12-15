@@ -1,12 +1,46 @@
-import type { MotionBody, MotionFrame, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { boundsOfPoints, decimal } from './presentation';
+import {
+  boundsOfPoints,
+  decimal,
+  type MotionDrawingParts,
+  motionPoints,
+  zonePoints,
+} from './presentation';
 import {
   behaviourExperiment,
   type BehaviourParameters,
-  type BehaviourState,
   type BehaviourStep,
 } from './steering-behaviors.simulation';
+
+interface BehaviourFrame {
+  readonly experiment: BehaviourRun;
+  readonly step: BehaviourStep;
+  readonly seconds: number;
+}
+
+interface BehaviourRun {
+  readonly example: BehaviourParameters;
+  readonly run: readonly BehaviourStep[];
+  readonly comparison: readonly BehaviourStep[];
+  readonly seconds: readonly number[];
+  readonly inputValues: StudyValues;
+  readonly lane: number;
+  readonly braking: number;
+  readonly cruise: number;
+  readonly comparisonEnabled: number;
+  readonly overshoot: number;
+  readonly comparisonOvershoot: number;
+  readonly chosen: string;
+  readonly alternative: string;
+}
 
 const member = (arrivalEnabled: number, t: StudyTranslate) =>
   arrivalEnabled === 1
@@ -14,12 +48,10 @@ const member = (arrivalEnabled: number, t: StudyTranslate) =>
     : t('studyAifg.steering-behaviors.model.member.descriptions.seek');
 
 function frameWorkedStep(
-  step: BehaviourStep,
-  seconds: number,
-  example: BehaviourParameters,
-  chosen: string,
   t: StudyTranslate,
+  { step, seconds, experiment }: BehaviourFrame,
 ): MotionFrame['worked'] {
+  const { example, chosen } = experiment;
   const { state } = step;
   const gap = Math.abs(example.target - state.position.x);
   const stop = example.targetRadius / 2;
@@ -66,7 +98,7 @@ function frameWorkedStep(
         arriveRequest: decimal(step.arriveRequest.x),
       }),
       t('studyAifg.steering-behaviors.model.frames.worked.steps.selectAccelerationDoNot', {
-        chosen: chosen,
+        chosen,
         acceleration: decimal(step.acceleration.x),
       }),
       t('studyAifg.steering-behaviors.model.frames.worked.steps.newVelocityClamp', {
@@ -87,14 +119,8 @@ function frameWorkedStep(
   };
 }
 
-function frameValues(
-  step: BehaviourStep,
-  seconds: number,
-  example: BehaviourParameters,
-  experiment: ReturnType<typeof behaviourExperiment>,
-  chosen: string,
-  alternative: string,
-): MotionFrame['values'] {
+function frameValues({ step, seconds, experiment }: BehaviourFrame): StudyValues {
+  const { example, chosen, alternative } = experiment;
   const { state } = step;
   const gap = Math.abs(example.target - state.position.x);
   const { inputValues, overshoot, comparisonOvershoot } = experiment;
@@ -117,13 +143,9 @@ function frameValues(
   };
 }
 
-function frameDrawing(
-  state: BehaviourState,
-  t: StudyTranslate,
-  lane: number,
-  step: BehaviourStep,
-  example: BehaviourParameters,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks' | 'zones'> {
+function frameDrawing(t: StudyTranslate, { step, experiment }: BehaviourFrame): MotionDrawingParts {
+  const { example, lane } = experiment;
+  const { state } = step;
   return {
     bodies: [
       {
@@ -150,24 +172,16 @@ function frameDrawing(
   };
 }
 
-function frameOf(
-  step: BehaviourStep,
-  index: number,
-  example: BehaviourParameters,
-  experiment: ReturnType<typeof behaviourExperiment>,
-  t: StudyTranslate,
-): MotionFrame {
-  const { seconds, lane, comparisonEnabled } = experiment;
-  const chosen = member(example.arrivalEnabled, t);
-  const alternative = member(comparisonEnabled, t);
-
+function frameOf(t: StudyTranslate, experiment: BehaviourRun, index: number): MotionFrame {
+  const { example, seconds, chosen, run } = experiment;
+  const step = run[index];
   const { state } = step;
   const note =
     state.position.x > example.target
       ? t('studyAifg.steering-behaviors.model.frames.notes.maraPastDepotRequest')
       : step.acceleration.x * state.velocity.x < 0
         ? t('studyAifg.steering-behaviors.model.frames.notes.requestsBrakingMaraStill', {
-            chosen: chosen,
+            chosen,
             velocityLeftRight:
               state.velocity.x < 0
                 ? t('studyAifg.steering-behaviors.model.frames.notes.left')
@@ -176,27 +190,24 @@ function frameOf(
         : step.acceleration.x === 0 && state.velocity.x !== 0
           ? t('studyAifg.steering-behaviors.model.frames.notes.zeroSelectedAccelerationPreserves')
           : t('studyAifg.steering-behaviors.model.frames.notes.suppliesUpdateOtherRequest', {
-              chosen: chosen,
+              chosen,
             });
 
+  const frame: BehaviourFrame = { experiment, step, seconds: seconds[index] };
+
   return {
-    seconds: seconds[index],
-    ...frameDrawing(state, t, lane, step, example),
-    values: frameValues(step, seconds[index], example, experiment, chosen, alternative),
+    seconds: frame.seconds,
+    ...frameDrawing(t, frame),
+    values: frameValues(frame),
     note,
-    worked: frameWorkedStep(step, seconds[index], example, chosen, t),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: BehaviourParameters,
-  chosen: string,
-  run: readonly BehaviourStep[],
-  alternative: string,
-  comparison: readonly BehaviourStep[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { example, run, comparison, seconds, chosen, alternative }: BehaviourRun,
+): TimelineModel {
   return {
     title: t('studyAifg.steering-behaviors.model.comparison.timeline.title'),
     xLabel: t('studyAifg.steering-behaviors.model.comparison.timeline.xLabel'),
@@ -220,30 +231,24 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  example: BehaviourParameters,
-  experiment: ReturnType<typeof behaviourExperiment>,
-  t: StudyTranslate,
-): NonNullable<MotionStudyModel['comparison']> {
-  const { comparisonEnabled, seconds, run, comparison, overshoot, comparisonOvershoot } =
+function comparisonOf(t: StudyTranslate, experiment: BehaviourRun): StudyComparison {
+  const { example, chosen, alternative, comparisonEnabled, overshoot, comparisonOvershoot } =
     experiment;
-  const chosen = member(example.arrivalEnabled, t);
-  const alternative = member(comparisonEnabled, t);
 
   return {
     title: t('studyAifg.steering-behaviors.model.comparison.title'),
     intro: t('studyAifg.steering-behaviors.model.comparison.intro', {
       arrivalEnabled: example.arrivalEnabled,
-      chosen: chosen,
-      comparisonEnabled: comparisonEnabled,
-      alternative: alternative,
+      chosen,
+      comparisonEnabled,
+      alternative,
     }),
-    timeline: comparisonTimeline(t, seconds, example, chosen, run, alternative, comparison),
+    timeline: comparisonTimeline(t, experiment),
     findings: [
       t('studyAifg.steering-behaviors.model.comparison.findings.hasRecordedOvershootSampled', {
-        chosen: chosen,
+        chosen,
         overshoot: decimal(overshoot),
-        alternative: alternative,
+        alternative,
         comparisonOvershoot: decimal(comparisonOvershoot),
       }),
       t('studyAifg.steering-behaviors.model.comparison.findings.seekKeepsAskingAcceleration'),
@@ -254,10 +259,10 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
+  seconds: readonly number[],
   run: readonly BehaviourStep[],
   chosen: string,
-): MotionStudyModel['timeline'] {
+): TimelineModel {
   return {
     title: t('studyAifg.steering-behaviors.model.timeline.title'),
     xLabel: t('studyAifg.steering-behaviors.model.timeline.xLabel'),
@@ -280,7 +285,7 @@ function timelineOf(
       {
         id: 'selected',
         label: t('studyAifg.steering-behaviors.model.timeline.series.labels.selectedChosen', {
-          chosen: chosen,
+          chosen,
         }),
         tone: 'actual',
         values: run.map(({ acceleration }) => acceleration.x),
@@ -289,16 +294,16 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  frames: readonly MotionFrame[],
-  points: (MotionBody | { x: number; y: number })[],
-  padding: number,
-): MotionStudyModel['motion'] {
-  return {
-    frames,
-    trail: true,
-    bounds: boundsOfPoints(points, padding),
-  };
+function motionOf(frames: readonly MotionFrame[], example: BehaviourParameters): MotionModel {
+  // The request arrows start in separate lanes above and below the body.
+  const points = [
+    ...motionPoints(frames),
+    ...zonePoints(frames),
+    ...frames.flatMap((frame) => frame.vectors ?? []),
+  ];
+  const width = Math.max(...points.map(({ x }) => x)) - Math.min(...points.map(({ x }) => x));
+  const padding = Math.max(example.radius * 2, width / 10);
+  return { frames, trail: true, bounds: boundsOfPoints(points, padding) };
 }
 
 function momentsOf(
@@ -359,37 +364,25 @@ function inputsOf(t: StudyTranslate): MotionStudyModel['inputs'] {
 }
 
 export function presentStudy(example: BehaviourParameters, t: StudyTranslate): MotionStudyModel {
-  const experiment = behaviourExperiment(example);
-  const { run, seconds, braking, cruise } = experiment;
-  const chosen = member(example.arrivalEnabled, t);
-  const frames: readonly MotionFrame[] = run.map((step, index) =>
-    frameOf(step, index, example, experiment, t),
-  );
-  const points = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.vectors ?? []).flatMap(({ x, y, dx, dy }) => [
-      { x, y },
-      { x: x + dx, y: y + dy },
-    ]),
-    ...(frame.zones ?? []).flatMap(({ x, y, radius }) => [
-      { x: x - radius, y: y - radius },
-      { x: x + radius, y: y + radius },
-    ]),
-  ]);
-  const padding = Math.max(
-    example.radius * 2,
-    (Math.max(...points.map(({ x }) => x)) - Math.min(...points.map(({ x }) => x))) / 10,
-  );
+  const result = behaviourExperiment(example);
+  const experiment: BehaviourRun = {
+    ...result,
+    example,
+    chosen: member(example.arrivalEnabled, t),
+    alternative: member(result.comparisonEnabled, t),
+  };
+  const { run, seconds, braking, cruise, chosen } = experiment;
+  const frames: readonly MotionFrame[] = run.map((_step, index) => frameOf(t, experiment, index));
 
   return {
     family: 'motion',
-    motion: motionOf(frames, points, padding),
+    motion: motionOf(frames, example),
     timeline: timelineOf(t, seconds, run, chosen),
     initialStep: braking < 0 ? 0 : braking,
     moments: momentsOf(t, cruise, example, braking),
     legend: legendOf(t),
-    caption: t('studyAifg.steering-behaviors.model.caption'),
-    comparison: comparisonOf(example, experiment, t),
+    caption: t('studyAifg.steering-behaviors.model.overview.caption'),
+    comparison: comparisonOf(t, experiment),
     inputs: inputsOf(t),
   };
 }

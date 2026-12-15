@@ -1,21 +1,47 @@
-import type { MotionFrame, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   type KinematicArriveParameters,
   type KinematicArriveSample,
   kinematicArriveSamples,
 } from './kinematic-arrive.simulation';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
+
+interface KinematicArriveFrame {
+  readonly example: KinematicArriveParameters;
+  readonly step: number;
+  readonly sample: KinematicArriveSample;
+  readonly displacement: number;
+  readonly taperDistance: number;
+}
+
+interface KinematicArriveRun {
+  readonly example: KinematicArriveParameters;
+  readonly seconds: readonly number[];
+  readonly samples: readonly KinematicArriveSample[];
+  readonly short: readonly KinematicArriveSample[];
+  readonly same: boolean;
+  readonly positions: readonly number[];
+  readonly reach: number;
+  readonly firstTaper: number;
+  readonly selected: number;
+  readonly firstAccepted: number;
+}
 
 function frameWorkedStep(
   t: StudyTranslate,
-  step: number,
-  example: KinematicArriveParameters,
-  sample: KinematicArriveSample,
+  { step, example, sample }: KinematicArriveFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.kinematic-arrive.model.frame.worked.title', {
-      timeStep: decimal(step * example.timeStep, 3),
+      seconds: decimal(step * example.timeStep, 3),
     }),
     lines: sample.accepted
       ? [
@@ -65,12 +91,9 @@ function frameWorkedStep(
 }
 
 function frameValues(
-  example: KinematicArriveParameters,
-  sample: KinematicArriveSample,
-  displacement: number,
-  taperDistance: number,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { example, sample, displacement, taperDistance }: KinematicArriveFrame,
+): StudyValues {
   return {
     start: decimal(example.start, 3),
     target: decimal(example.target, 3),
@@ -94,12 +117,12 @@ function frameValues(
   };
 }
 
-function frameDrawing(
-  sample: KinematicArriveSample,
-  displacement: number,
-  example: KinematicArriveParameters,
-  taperDistance: number,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'zones' | 'marks'> {
+function frameDrawing({
+  sample,
+  displacement,
+  example,
+  taperDistance,
+}: KinematicArriveFrame): MotionDrawingParts {
   return {
     bodies: [{ id: 'trolley', x: sample.position, y: 0 }],
     vectors: [{ x: sample.position, y: 0, dx: displacement, dy: 0, tone: 'actual' }],
@@ -125,12 +148,14 @@ function frameOf(
       ? t('studyAifg.kinematic-arrive.model.frame.notes.requestedVelocityExceedsSpeed')
       : t('studyAifg.kinematic-arrive.model.frame.notes.speedCapInactiveLess');
 
+  const frame: KinematicArriveFrame = { example, step, sample, displacement, taperDistance };
+
   return {
     seconds: step * example.timeStep,
-    ...frameDrawing(sample, displacement, example, taperDistance),
-    values: frameValues(example, sample, displacement, taperDistance, t),
+    ...frameDrawing(frame),
+    values: frameValues(t, frame),
     note,
-    worked: frameWorkedStep(t, step, example, sample),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
@@ -151,11 +176,8 @@ function summaryOf(samples: readonly KinematicArriveSample[], t: StudyTranslate)
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: KinematicArriveParameters,
-  samples: readonly KinematicArriveSample[],
-  short: readonly KinematicArriveSample[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, example, samples, short }: KinematicArriveRun,
+): TimelineModel {
   return {
     title: t('studyAifg.kinematic-arrive.model.comparison.timeline.title'),
     xLabel: t('studyAifg.kinematic-arrive.model.comparison.timeline.xLabel'),
@@ -189,14 +211,9 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: KinematicArriveParameters,
-  seconds: number[],
-  samples: readonly KinematicArriveSample[],
-  short: readonly KinematicArriveSample[],
-  same: boolean,
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: KinematicArriveRun): StudyComparison {
+  const { example, samples, short, same } = run;
+
   return {
     title: t('studyAifg.kinematic-arrive.model.comparison.title'),
     intro: t('studyAifg.kinematic-arrive.model.comparison.intro', {
@@ -204,7 +221,7 @@ function comparisonOf(
       shortTimeToTarget: decimal(example.shortTimeToTarget, 3),
       timeStep: decimal(example.timeStep, 3),
     }),
-    timeline: comparisonTimeline(t, seconds, example, samples, short),
+    timeline: comparisonTimeline(t, run),
     findings: same
       ? [t('studyAifg.kinematic-arrive.model.comparison.findings.bothResponseTimesEqual')]
       : [
@@ -213,7 +230,7 @@ function comparisonOf(
             summary2: summaryOf(short, t),
           }),
           t('studyAifg.kinematic-arrive.model.comparison.findings.whereSpeedCapInactive', {
-            timeStepShortTimeToTarget: decimal(1 - example.timeStep / example.shortTimeToTarget, 3),
+            shortErrorFactor: decimal(1 - example.timeStep / example.shortTimeToTarget, 3),
           }),
         ],
     note: t('studyAifg.kinematic-arrive.model.comparison.note'),
@@ -222,10 +239,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  example: KinematicArriveParameters,
-  samples: readonly KinematicArriveSample[],
-): MotionStudyModel['timeline'] {
+  { seconds, example, samples }: KinematicArriveRun,
+): TimelineModel {
   return {
     title: t('studyAifg.kinematic-arrive.model.timeline.title'),
     xLabel: t('studyAifg.kinematic-arrive.model.timeline.xLabel'),
@@ -247,12 +262,9 @@ function timelineOf(
 }
 
 function motionOf(
-  positions: number[],
-  example: KinematicArriveParameters,
-  reach: number,
-  samples: readonly KinematicArriveSample[],
   t: StudyTranslate,
-): MotionStudyModel['motion'] {
+  { positions, example, reach, samples }: KinematicArriveRun,
+): MotionModel {
   return {
     bounds: {
       minX: Math.min(...positions, example.target - reach) - 1,
@@ -267,10 +279,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  firstTaper: number,
-  selected: number,
-  firstAccepted: number,
-  example: KinematicArriveParameters,
+  { firstTaper, selected, firstAccepted, example }: KinematicArriveRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.kinematic-arrive.model.moments.labels.start'), step: 0 },
@@ -350,15 +359,28 @@ export function presentStudy(
   const selected = firstTaper < 0 ? Math.min(1, example.steps) : firstTaper;
   const same = example.timeToTarget === example.shortTimeToTarget;
 
+  const run: KinematicArriveRun = {
+    example,
+    seconds,
+    samples,
+    short,
+    same,
+    positions,
+    reach,
+    firstTaper,
+    selected,
+    firstAccepted,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(positions, example, reach, samples, t),
-    timeline: timelineOf(t, seconds, example, samples),
+    motion: motionOf(t, run),
+    timeline: timelineOf(t, run),
     initialStep: selected,
-    moments: momentsOf(t, firstTaper, selected, firstAccepted, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.kinematic-arrive.model.caption'),
-    comparison: comparisonOf(t, example, seconds, samples, short, same),
+    caption: t('studyAifg.kinematic-arrive.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

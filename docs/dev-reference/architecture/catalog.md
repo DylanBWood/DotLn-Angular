@@ -285,11 +285,16 @@ translator or a selection, rather than repeating a list of scalar arguments;
 four parameters is the reading rule, not a lint target. Keep each function whole
 around one job. `studies/number-format.ts` supplies the shared formatter, whose
 options preserve the study's authored precision and negative-zero convention.
-Messages are nested by study and part, such as
-`studyAifg.seek.model.worked`, and their placeholders name what they hold, such
-as `speed` or `clearance`. They never use numbered `valueN` placeholders. The
-first movement batch follows this shape; subsequent standards passes read the
-remaining batches and newly landed code under the same rule.
+The presentations of both movement batches and the enterprise batch follow
+this shape. In both movement batches all model messages nest under a study
+and a part, such as `studyAifg.seek.model.worked`. Their placeholders name
+what they hold, such as `speed` or `clearance`, and never use numbered
+`valueN` placeholders.
+
+A standards pass reads hand-written presentations study by study
+where planning finds measured residue. When a family builder such as
+`marbleModel` or `flowModel` takes a batch as data, read the shared builder
+for that residue. The batch needs no pass of its own.
 
 The translator is a presentation dependency; changing language never changes
 physics or executable stream values. The result contains the frames the drawing reads, a timeline, the

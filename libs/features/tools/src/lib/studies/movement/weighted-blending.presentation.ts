@@ -311,7 +311,7 @@ function frameWorked(t: StudyTranslate, description: BlendingFrame): StudyWorked
 
   return {
     title: t('studyAifg.weighted-blending.model.worked.loadingBayCalculation', {
-      step: shown(step * example.timeStep),
+      seconds: shown(step * example.timeStep),
     }),
     lines: frameWorkedLines(t, description),
     note:

@@ -232,7 +232,7 @@ function frameWorked(t: StudyTranslate, frame: SeparationFrame): StudyWorkedStep
 
   return {
     title: t('studyAifg.separation.model.worked.shelfCalculation', {
-      step: shown(step * example.timeStep),
+      seconds: shown(step * example.timeStep),
     }),
     lines: [
       t('studyAifg.separation.model.worked.bodyDiameterCentreGaps', {

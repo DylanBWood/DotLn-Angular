@@ -83,7 +83,7 @@
       "model": {
         "frame": {
           "worked": {
-            "title": "Actuator step: {{seconds}} → {{secondsTimeStep}} s",
+            "title": "Actuator step: {{seconds}} → {{nextSeconds}} s",
             "steps": {
               "readAgreedVelocityChannel": "Read the agreed velocity channel: {{agreed}} units/s.",
               "clipMagnitudeCapabilityFeasible": "Clip its magnitude to the {{maxSpeed}} units/s capability: feasible velocity = {{feasible}} units/s.",
@@ -123,7 +123,7 @@
           "title": "When the agreed goal exceeds capability",
           "intro": "Change only the belt velocity from {{beltSpeed}} to {{impossibleSpeed}} units/s. The speed capability remains {{maxSpeed}} units/s and acceleration remains limited to {{maxAcceleration}} units/s².",
           "findings": {
-            "originalRunReachesAgreed": "At {{stepsTimeStep}} s the original run reaches {{lastVelocity}} units/s, with an agreed-velocity gap of {{beltSpeedLastVelocity}} units/s.",
+            "originalRunReachesAgreed": "At {{duration}} s the original run reaches {{lastVelocity}} units/s, with an agreed-velocity gap of {{beltSpeedLastVelocity}} units/s.",
             "changedRunReachesLeaving": "The changed run reaches {{otherLastVelocity}} units/s, leaving a gap of {{alternativeGap}} units/s to its {{impossibleSpeed}} units/s goal.",
             "changedGoalNowFits": "The changed goal now fits the speed capability. Any remaining speed gap at the end is transient, rather than a permanently unreachable velocity.",
             "actuatorKeepsOutputFeasible": "The actuator keeps the output feasible by capping the velocity it chases. The original agreement still cannot be met; feasibility needs to reach the earlier pipeline stages."
@@ -170,7 +170,9 @@
             "speed": "units/s"
           }
         },
-        "caption": "The upper marker rides the inspection belt; the courier moves on the parallel track below. The connecting line exposes their position gap. Green and amber arrows show actual and feasible velocity at one drawing unit per unit/s. Agreed and feasible velocity overlap when the goal fits. The actuator output is acceleration, worked out beside the drawing."
+        "overview": {
+          "caption": "The upper marker rides the inspection belt; the courier moves on the parallel track below. The connecting line exposes their position gap. Green and amber arrows show actual and feasible velocity at one drawing unit per unit/s. Agreed and feasible velocity overlap when the goal fits. The actuator output is acceleration, worked out beside the drawing."
+        }
       }
     },
     "align": {
@@ -626,7 +628,7 @@
           "findings": {
             "startingBlendedAccelerationChanges": "The starting blended acceleration changes from {{blendAccelerations}} to {{heavierAccelerations}} units/s². A weight changes the sum; it does not establish an order of authority.",
             "theseInputsProduceNo": "These inputs produce no sampled moment where the heavier blend points right while marshal-first priority points left. Inspect the weights and epsilon to see which policy difference remains.",
-            "heavierBlendPointsRight": "At {{secondsDisagree}} s the heavier blend points right with {{heavierAccelerationsDisagree}} units/s², although the weighted marshal group still clears epsilon and marshal-first priority points left."
+            "heavierBlendPointsRight": "At {{disagreementSeconds}} s the heavier blend points right with {{heavierAccelerationsDisagree}} units/s², although the weighted marshal group still clears epsilon and marshal-first priority points left."
           }
         },
         "timeline": {
@@ -657,7 +659,9 @@
             "arbitratedAccelerationTrolley": "Arbitrated acceleration and trolley"
           }
         },
-        "caption": "Two lanes replay one trolley under the same timed instructions. Rings mark the marshal side and crosses the delivery side; the thin arrows show each weighted group and the central arrow is the acceleration actually used. The chart plots acceleration, so an abrupt winner change does not imply an instantaneous velocity change."
+        "overview": {
+          "caption": "Two lanes replay one trolley under the same timed instructions. Rings mark the marshal side and crosses the delivery side; the thin arrows show each weighted group and the central arrow is the acceleration actually used. The chart plots acceleration, so an abrupt winner change does not imply an instantaneous velocity change."
+        }
       }
     },
     "collision-avoidance": {
@@ -854,7 +858,9 @@
             "distance": "units"
           }
         },
-        "caption": "The circles show physical radii. Crosses and their connecting line show the closest pair of positions if both current velocities stayed constant, including a past closest approach once they have passed. Only the courier steers; the porter keeps its velocity. The horizontal chart line is the sum of their radii."
+        "overview": {
+          "caption": "The circles show physical radii. Crosses and their connecting line show the closest pair of positions if both current velocities stayed constant, including a past closest approach once they have passed. Only the courier steers; the porter keeps its velocity. The horizontal chart line is the sum of their radii."
+        }
       }
     },
     "coordinated-movement": {
@@ -950,7 +956,7 @@
         "frame": {
           "worked": {
             "titles": {
-              "cameraFollowsMovedSlot": "Camera follows its moved slot: {{seconds}} → {{secondsTimeStep}} s",
+              "cameraFollowsMovedSlot": "Camera follows its moved slot: {{seconds}} → {{nextSeconds}} s",
               "surveySamplingEnds": "Survey sampling ends at {{seconds}} s"
             },
             "steps": {
@@ -1038,7 +1044,9 @@
             "planningSpeed": "units/planning step"
           }
         },
-        "caption": "The named arrowheads are the survey robots. Rings are their assigned moving slots, joined to their owners. The small dot is the shared anchor; the cross is the gate. The chart measures following error, rather than treating a valid assignment as successful movement."
+        "overview": {
+          "caption": "The named arrowheads are the survey robots. Rings are their assigned moving slots, joined to their owners. The small dot is the shared anchor; the cross is the gate. The chart measures following error, rather than treating a valid assignment as successful movement."
+        }
       }
     },
     "corner-trap": {
@@ -1122,7 +1130,7 @@
       "model": {
         "frame": {
           "worked": {
-            "title": "Ray hits and one update at {{timeStep}} s",
+            "title": "Ray hits and one update at {{seconds}} s",
             "steps": {
               "castSegmentIntersections": "Cast from {{position}} to {{upperEnd}} and {{lowerEnd}}. Segment intersections are {{upperHitVectorTextAbsent}} and {{lowerHitVectorTextAbsent}}.",
               "absent": "absent",
@@ -1173,7 +1181,7 @@
           "title": "Let one ray win the conflict",
           "intro": "Repeat the same rover, rays, walls and {{timeStep}} s updates. Change only the rule for simultaneous hits: use the upper ray alone instead of both wall corrections.",
           "findings": {
-            "combiningBothHitsLeaves": "Combining both hits leaves the rover at {{statesPosition}}. With the upper ray winning, it reaches {{endPosition}} after {{stepsTimeStep}} s.",
+            "combiningBothHitsLeaves": "Combining both hits leaves the rover at {{statesPosition}}. With the upper ray winning, it reaches {{endPosition}} after {{duration}} s.",
             "secondRunBreaksSymmetry": "The second run breaks this symmetry and starts a detour. This short window does not claim to complete a route around the wedge; a fixed preferred side can be wrong in another layout."
           }
         },
@@ -1206,7 +1214,9 @@
             "netAcceleration": "Net acceleration"
           }
         },
-        "caption": "The wedge points towards the rover. Positive y points up in this plan view. Whiskers are lines, rings are actual ray hits, and arrows are acceleration requests at the same scale. The missing green arrow is the cancelled sum, rather than a missing collision test."
+        "overview": {
+          "caption": "The wedge points towards the rover. Positive y points up in this plan view. Whiskers are lines, rings are actual ray hits, and arrows are acceleration requests at the same scale. The missing green arrow is the cancelled sum, rather than a missing collision test."
+        }
       }
     },
     "equilibrium-fallback": {
@@ -1668,8 +1678,8 @@
           "minimumSpeedNeededReach": "Minimum speed needed to reach each sampled escort target",
           "timeSeconds": "Time · seconds",
           "requiredSpeed": "Required speed · units/s",
-          "solidGreenTurnOver": "Solid green · turn over {{exampleTurnSteps}} s",
-          "dashedAmberTurnOver": "Dashed amber · turn over {{exampleFastTurnSteps}} s",
+          "solidGreenTurnOver": "Solid green · turn over {{turnSeconds}} s",
+          "dashedAmberTurnOver": "Dashed amber · turn over {{fastTurnSeconds}} s",
           "shorterRunFirstExceeds": " The shorter run first exceeds it at {{firstOverSeconds}} s.",
           "shorterRunStaysWithin": " The shorter run stays within this sampled budget.",
           "chosenTurnPeaksShorter": "The chosen turn peaks at {{normalPeak}} units/s; the shorter turn peaks at {{fastPeak}} units/s against a budget of {{exampleSpeedLimit}} units/s.{{shorterRunStatus}}",
@@ -1792,7 +1802,7 @@
           }
         },
         "workedStep": {
-          "title": "Pip's next update at {{timeStep}} s",
+          "title": "Pip's next update at {{seconds}} s",
           "steps": {
             "pipMinusBeaconDistance": "Pip minus beacon: {{position}} − {{threat}} = {{offset}} units; distance = {{distance}} units.",
             "awayDirectionSignFade": "Away direction = sign({{offset}}) = {{direction}}; fade = max(0, 1 − {{distance}} / {{engineRadius}}) = {{fade}}.",
@@ -1824,7 +1834,7 @@
             }
           },
           "findings": {
-            "coincidenceNoInitialMotion": "At coincidence with no initial motion, every update returns zero acceleration and zero velocity: separation stays {{coincidentGaps}} units for the whole {{stepsTimeStep}} s run.",
+            "coincidenceNoInitialMotion": "At coincidence with no initial motion, every update returns zero acceleration and zero velocity: separation stays {{coincidentGaps}} units for the whole {{duration}} s run.",
             "coincidenceFirstPushZero": "At coincidence, the first push is zero, but the existing {{initialVelocity}} units/s velocity carries Pip away; later updates then have a direction to use.",
             "twoTracesCoincideBecause": "The two traces coincide because their initial states coincide.",
             "selectedStartEndsBeacon": "The selected start ends {{selectedGaps}} units from the beacon; the coincident start ends {{coincidentGaps}} units away. Flee needs a non-zero displacement or an external rule to choose an initial escape direction."
@@ -1869,7 +1879,9 @@
             "acceleration": "units/s²"
           }
         },
-        "caption": "The dot is Pip and the cross is the beacon. The circle is the engine's fixed {{engineRadius}}-unit response radius. Green shows velocity × {{velocitySeconds}} s and amber acceleration × {{accelerationSecondsSquared}} s²; these arrows show different quantities."
+        "overview": {
+          "caption": "The dot is Pip and the cross is the beacon. The circle is the engine's fixed {{engineRadius}}-unit response radius. Green shows velocity × {{velocitySeconds}} s and amber acceleration × {{accelerationSecondsSquared}} s²; these arrows show different quantities."
+        }
       }
     },
     "flocking": {
@@ -2241,7 +2253,7 @@
           "centreGap": "Centre gap · units",
           "subtractOccupiedSlotDrift": "Subtract occupied-slot drift",
           "useFullPatternOffsets": "Use the full pattern offsets unchanged",
-          "actualCentreGapCorrection": "At {{exampleSteps}} s the actual centre gap is {{correctedGap}} units with correction and {{uncorrectedGap}} without it.",
+          "actualCentreGapCorrection": "At {{duration}} s the actual centre gap is {{correctedGap}} units with correction and {{uncorrectedGap}} without it.",
           "withoutCorrectionTargetMean": "Without correction the target mean itself remains {{targetGap}} units from the anchor. Faster member steering cannot remove that geometric bias; the escorts are pursuing the targets they were given.",
           "anchorStaysFixedRuns": "The anchor stays fixed in both runs. This isolates a pattern contract problem from anchor moderation and route following."
         },
@@ -2249,9 +2261,9 @@
           "unitUnits": "units"
         },
         "names": {
-          "escortNamelookout": "lookout",
-          "escortNameport": "port",
-          "escortNamestarboard": "starboard"
+          "lookout": "lookout",
+          "port": "port",
+          "starboard": "starboard"
         }
       }
     },
@@ -2342,7 +2354,7 @@
       "model": {
         "labels": {
           "notYet": "not yet",
-          "arrivalSummaryS": "{{step}} s",
+          "arrivalSummaryS": "{{seconds}} s",
           "medicNearlyLevelEscorts": "The medic is nearly level with the escorts",
           "medicTrailsEscorts": "The medic trails both escorts by {{lead}} units",
           "medicAheadEscorts": "The medic is {{lead}} units ahead of both escorts",
@@ -2595,7 +2607,9 @@
           },
           "note": "A trace holds its last measured error after its search stops. A same-side endpoint pair rejects the bracket without proving the target unreachable at every angle."
         },
-        "timeline": "Simulate, measure, refine",
+        "timeline": {
+          "title": "Simulate, measure, refine"
+        },
         "moments": {
           "labels": {
             "endpointProbes": "Endpoint probes",
@@ -2621,7 +2635,9 @@
             "metres": "m"
           }
         },
-        "caption": "The opening frame checks the endpoint bracket; subsequent frames show midpoint aim attempts, or hold a terminal endpoint decision. No projectile is travelling in real time. Joined points show that attempt’s fixed-step predicted flight; the connecting line measures its miss. Search playback spacing does not measure computation time."
+        "overview": {
+          "caption": "The opening frame checks the endpoint bracket; subsequent frames show midpoint aim attempts, or hold a terminal endpoint decision. No projectile is travelling in real time. Joined points show that attempt’s fixed-step predicted flight; the connecting line measures its miss. Search playback spacing does not measure computation time."
+        }
       }
     },
     "jump-points": {
@@ -2836,7 +2852,9 @@
             "endsBoundedHorizonPhase": "ends its bounded horizon in the {{endPhase}} phase"
           }
         },
-        "caption": "The arrowhead is Finch, pointing along its velocity; the ring remains visible around it at take-off. The ring marks a required take-off state, and the cross centres the receiving pad. The pale arc is the marker’s planned jump; arrows show velocity over {{arrowSeconds}} s. A terminal sample retains incoming velocity and ends before braking or collision response."
+        "overview": {
+          "caption": "The arrowhead is Finch, pointing along its velocity; the ring remains visible around it at take-off. The ring marks a required take-off state, and the cross centres the receiving pad. The pale arc is the marker’s planned jump; arrows show velocity over {{arrowSeconds}} s. A terminal sample retains incoming velocity and ends before braking or collision response."
+        }
       }
     },
     "kinematic-arrive": {
@@ -2927,7 +2945,7 @@
       "model": {
         "frame": {
           "worked": {
-            "title": "Trolley update at {{timeStep}} seconds",
+            "title": "Trolley update at {{seconds}} seconds",
             "steps": {
               "distanceTarget": "Distance = |{{target}} − {{samplePosition}}| = {{sampleDistance}} units.",
               "acceptPlaceAssignVelocity": "{{sampleDistance}} ≤ {{satisfactionRadius}}: accept this place and assign velocity 0.",
@@ -2976,7 +2994,7 @@
           "findings": {
             "bothResponseTimesEqual": "Both response times are equal, so the comparison runs coincide.",
             "mainRunChangedRun": "The main run {{summary}}; the changed run {{summary2}}.",
-            "whereSpeedCapInactive": "Where the speed cap is inactive and the place is not accepted, the next signed error is the current error × (1 − dt / timeToTarget). That multiplier is {{timeStepShortTimeToTarget}} in the changed run. The speed cap limits velocity, but does not guarantee arrival."
+            "whereSpeedCapInactive": "Where the speed cap is inactive and the place is not accepted, the next signed error is the current error × (1 − dt / timeToTarget). That multiplier is {{shortErrorFactor}} in the changed run. The speed cap limits velocity, but does not guarantee arrival."
           },
           "note": "The chart joins sampled positions. A crossing between samples is not an accepted stop."
         },
@@ -3017,7 +3035,9 @@
             "distance": "units"
           }
         },
-        "caption": "The dot is the archive trolley and the cross is its charging marker. The green vector ends at the next position. The outer circle is derived from maximum speed × time to target; only the inner circle accepts a stop."
+        "overview": {
+          "caption": "The dot is the archive trolley and the cross is its charging marker. The green vector ends at the next position. The outer circle is derived from maximum speed × time to target; only the inner circle accepts a stop."
+        }
       }
     },
     "kinematic-wander": {
@@ -3097,7 +3117,7 @@
         "frame": {
           "worked": {
             "titles": {
-              "mossSeconds": "Moss: {{seconds}} → {{secondsTimeStep}} s",
+              "mossSeconds": "Moss: {{seconds}} → {{nextSeconds}} s",
               "samplingEnds": "Sampling ends at {{seconds}} s"
             },
             "steps": {
@@ -3183,7 +3203,9 @@
             "speed": "units/s"
           }
         },
-        "caption": "Moss is the arrowhead. The faint dots trace its recent positions. Green and amber show current and next-update velocities at the same scale; the chart keeps the angle unwrapped so turns remain continuous."
+        "overview": {
+          "caption": "Moss is the arrowhead. The faint dots trace its recent positions. Green and amber show current and next-update velocities at the same scale; the chart keeps the angle unwrapped so turns remain continuous."
+        }
       }
     },
     "making-the-creatures": {
@@ -3452,7 +3474,7 @@
       "model": {
         "frame": {
           "worked": {
-            "title": "Brake step: {{seconds}} → {{secondsTimeStep}} s",
+            "title": "Brake step: {{seconds}} → {{nextSeconds}} s",
             "steps": {
               "askZeroVelocity": "Ask for zero velocity: (0.00 − {{velocity}}) / {{responseTime}} = {{rawRequest}} units/s².",
               "engineMatchVelocityClipsRequest": "The engine's matchVelocity clips that request to ±{{steeringLimit}}: {{requested}} units/s².",
@@ -3485,7 +3507,7 @@
             "before": "before",
             "beyond": "beyond",
             "neverCrossesLineRun": " It never crosses the line in this run.",
-            "firstCrosses": " It first crosses at {{crossingTimeStep}} s."
+            "firstCrosses": " It first crosses at {{crossingSeconds}} s."
           }
         },
         "comparison": {
@@ -3547,7 +3569,9 @@
             "speed": "units/s"
           }
         },
-        "caption": "The cart moves along the rail towards the safety line. The upper amber arrow is the steering request; the lower green arrow is the motor response, at one drawing unit per unit/s². Both point backwards while the cart still travels forwards."
+        "overview": {
+          "caption": "The cart moves along the rail towards the safety line. The upper amber arrow is the steering request; the lower green arrow is the motor response, at one drawing unit per unit/s². Both point backwards while the cart still travels forwards."
+        }
       }
     },
     "movement-in-the-third-dimension": {
@@ -3638,7 +3662,7 @@
       "model": {
         "volumeText": {
           "descriptions": {
-            "value": "({{value}}, {{value2}}, {{value3}})"
+            "value": "({{x}}, {{y}}, {{z}})"
           }
         },
         "frame": {
@@ -3728,7 +3752,9 @@
             "degrees": "degrees"
           }
         },
-        "caption": "An oblique projection of one drone: rightward combines x and depth z, upward shows height y. The connector ends at its ground projection. The wing lines compare the roll command about the nose with the unrolled reference. Angles and coordinates remain readable beside the drawing."
+        "overview": {
+          "caption": "An oblique projection of one drone: rightward combines x and depth z, upward shows height y. The connector ends at its ground projection. The wing lines compare the roll command about the nose with the unrolled reference. Angles and coordinates remain readable beside the drawing."
+        }
       }
     },
     "obstacle-and-wall-avoidance": {
@@ -3917,7 +3943,9 @@
             "distance": "units"
           }
         },
-        "caption": "The long line is the wall. The forward ray runs from the courier to its ray end. On a hit, the normal points back from the surface to the amber avoidance cross. The courier ring is its physical radius. Below it, parallel lanes separate velocity above and acceleration below. In the default run, seeking the offset delivery causes most of the turn; avoidance adds only a brief pull and slightly increases the closest clearance. Step from Ray first hits to Ray misses again, then compare the short-ray trace. This is a small clearance correction, not sustained steering along the wall. The chart measures the finite wall, including its ends."
+        "overview": {
+          "caption": "The long line is the wall. The forward ray runs from the courier to its ray end. On a hit, the normal points back from the surface to the amber avoidance cross. The courier ring is its physical radius. Below it, parallel lanes separate velocity above and acceleration below. In the default run, seeking the offset delivery causes most of the turn; avoidance adds only a brief pull and slightly increases the closest clearance. Step from Ray first hits to Ray misses again, then compare the short-ray trace. This is a small clearance correction, not sustained steering along the wall. The chart measures the finite wall, including its ends."
+        }
       }
     },
     "priority-steering": {
@@ -4230,7 +4258,7 @@
         },
         "raisedPlane": {
           "title": "What if the requested height is above the apex?",
-          "intro": "Change only the selected plane from {{landingHeight}} m to {{unreachableHeight}} m. The chart measures height relative to each plane, so zero means contact. It retains the full {{stepsTimeStep}} s preview; a landed flare remains at its plane.",
+          "intro": "Change only the selected plane from {{landingHeight}} m to {{unreachableHeight}} m. The chart measures height relative to each plane, so zero means contact. It retains the full {{duration}} s preview; a landed flare remains at its plane.",
           "timeline": {
             "title": "Height relative to the selected plane",
             "xLabel": "Time · seconds",
@@ -4286,7 +4314,9 @@
             "metres": "m"
           }
         },
-        "caption": "A side view of the dock flare. Positive height points upwards. The curve and cross come from the same unrounded constant-gravity equations; the preview ends exactly at contact, or at its time limit when there is none."
+        "overview": {
+          "caption": "A side view of the dock flare. Positive height points upwards. The curve and cross come from the same unrounded constant-gravity equations; the preview ends exactly at contact, or at its time limit when there is none."
+        }
       }
     },
     "pursue": {
@@ -4415,7 +4445,7 @@
         },
         "comparison": {
           "whatIfReedReverses": "What if Reed reverses after Ash takes a sample?",
-          "changeReedReversalTime": "Change only Reed's reversal time from {{exampleTurnAt}} s to {{changedTurnAt}} s, keeping the selected {{exampleMaxPrediction}} s prediction cap; the main run ends at {{exampleSteps}} s before its turn.",
+          "changeReedReversalTime": "Change only Reed's reversal time from {{exampleTurnAt}} s to {{changedTurnAt}} s, keeping the selected {{exampleMaxPrediction}} s prediction cap; the main run ends at {{duration}} s before its turn.",
           "forecastMissChosenFuture": "Forecast miss at the chosen future time",
           "timeForecastWasMade": "Time forecast was made · seconds",
           "predictionError": "Prediction error · units",
@@ -4533,7 +4563,7 @@
       "model": {
         "frame": {
           "worked": {
-            "title": "Shelf-runner decision at {{timeStep}} seconds",
+            "title": "Shelf-runner decision at {{seconds}} seconds",
             "steps": {
               "distanceTarget": "Distance = |{{target}} − {{samplePosition}}| = {{sampleDistance}} units.",
               "sampleDistance": "{{sampleDistance}} ≤ {{satisfactionRadius}} is {{sampleAcceptedTrueFalse}}.",
@@ -4575,7 +4605,7 @@
             }
           },
           "title": "Demanding an exact landing",
-          "intro": "Only the satisfaction radius changes: {{satisfactionRadius}} units versus {{comparisonRadius}} units. The marker, starting place and {{speedTimeStep}}-unit stride stay the same.",
+          "intro": "Only the satisfaction radius changes: {{satisfactionRadius}} units versus {{comparisonRadius}} units. The marker, starting place and {{stride}}-unit stride stay the same.",
           "findings": {
             "bothRadiiEqualSo": "Both radii are equal, so the comparison runs coincide.",
             "mainRunChangedRun": "The main run {{summary}}. The changed run {{summary2}}.",
@@ -4619,7 +4649,9 @@
             "distance": "units"
           }
         },
-        "caption": "The circle is the set of accepted places around the pickup marker. The runner travels along its diameter. The vector ends at the next sampled position; after acceptance it has zero length, even though the dot need not coincide with the cross."
+        "overview": {
+          "caption": "The circle is the set of accepted places around the pickup marker. The runner travels along its diameter. The vector ends at the next sampled position; after acceptance it has zero length, even though the dot need not coincide with the cross."
+        }
       }
     },
     "scalable-formations": {
@@ -5049,7 +5081,7 @@
         "worked": {
           "miraXVelocityAfter": "Mira's x velocity: {{velocityX}} + ({{accelerationsX}} × {{exampleTimeStep}}) ≈ {{nextVelocityX}} units/s after the {{exampleMaxSpeed}}-units/s speed cap.",
           "miraXPositionRowan": "Mira's x position: {{positionX}} + ({{velocityX}} × {{exampleTimeStep}}) ≈ {{nextPositionX}}; Rowan moves symmetrically, giving next gap {{nextGap}}.",
-          "shelfCalculation": "Shelf calculation at {{step}} s",
+          "shelfCalculation": "Shelf calculation at {{seconds}} s",
           "bodyDiameterCentreGaps": "Body diameter = 2 × {{exampleRadius}} = {{diameter}} units; the centre gaps are {{squareStepGap}} above and {{linearStepGap}} below.",
           "finalSamplePreviewsNext": "This final sample previews the next update; displayed values are rounded while calculations retain full precision.",
           "runsUseSameSpeed": "Both runs use the same speed cap and update order; displayed values are rounded while calculations retain full precision."
@@ -5235,12 +5267,12 @@
           "guardNameAri": "Ari",
           "guardNameBryn": "Bryn",
           "guardNameCleo": "Cleo",
-          "roleNamefront": "front",
-          "roleNameflank": "flank",
-          "roleNamerear": "rear",
           "roleLabelfront": "Front",
           "roleLabelflank": "Flank",
-          "roleLabelrear": "Rear"
+          "roleLabelrear": "Rear",
+          "front": "front",
+          "flank": "flank",
+          "rear": "rear"
         }
       }
     },
@@ -5425,7 +5457,9 @@
             "choice": "choice"
           }
         },
-        "caption": "All arrows show acceleration at the same scale, with right positive. Both family members read Mara at the displayed moment; only the selected one moves her. The cross is the depot. The trail records Mara’s previous positions."
+        "overview": {
+          "caption": "All arrows show acceleration at the same scale, with right positive. Both family members read Mara at the displayed moment; only the selected one moves her. The cross is the depot. The trail records Mara’s previous positions."
+        }
       }
     },
     "steering-output": {
@@ -5546,7 +5580,7 @@
           "intro": "Change only linearAccelerationY from {{linearAccelerationY}} to {{comparisonLinearAccelerationY}} units/s². The angular pulse, initial state and update interval stay the example’s.",
           "findings": {
             "bothWorldYAccelerations": "Both world-y accelerations are equal, so the two paths and facings coincide. Increase the chosen acceleration to restore the comparison.",
-            "chosenYComparisonY": "At {{secondsSteps}} s, chosen y is {{finalPosition}} and comparison y is {{comparisonFinalPosition}} units. The two headings and turning rates are identical throughout.",
+            "chosenYComparisonY": "At {{duration}} s, chosen y is {{finalPosition}} and comparison y is {{comparisonFinalPosition}} units. The two headings and turning rates are identical throughout.",
             "angularRequestChangesFacing": "An angular request changes facing, not a linear velocity expressed in world coordinates. A craft that must follow its nose needs a movement rule coupling its thrust to that facing."
           },
           "note": "At the first sample after the pulse, {{runCutoffSeconds}} s, Nori’s output is zero but velocity remains {{coastVelocity}} units/s and turning rate {{coastRotation}} rad/s. The sampled integrator is a teaching consumer, not a model of a wheeled vehicle."
@@ -5587,7 +5621,9 @@
             "seconds": "seconds"
           }
         },
-        "caption": "Arrowheads show facing; trails show the paths. Green velocity and amber change in velocity use a shared numerical scale. The muted cross is the launch point. Positive angles turn towards positive world y. The comparison tug receives the same angular output, so both facings agree even when the paths separate."
+        "overview": {
+          "caption": "Arrowheads show facing; trails show the paths. Green velocity and amber change in velocity use a shared numerical scale. The muted cross is the launch point. Positive angles turn towards positive world y. The comparison tug receives the same angular output, so both facings agree even when the paths separate."
+        }
       }
     },
     "steering-pipeline": {
@@ -5998,7 +6034,9 @@
             "crossBreakwaterBeacon": "Cross · breakwater beacon"
           }
         },
-        "caption": "A side view of the harbour launcher and fixed beacon. Curves are predicted candidate flights, dots show the current positions, and arrows show velocity × time step. The launcher chooses the low arc; the high arc is shown for comparison. Water contact leaves a smaller dot so the beacon cross stays visible."
+        "overview": {
+          "caption": "A side view of the harbour launcher and fixed beacon. Curves are predicted candidate flights, dots show the current positions, and arrows show velocity × time step. The launcher chooses the low arc; the high arc is shown for comparison. Water contact leaves a smaller dot so the beacon cross stays visible."
+        }
       }
     },
     "two-and-a-half-dimensions": {
@@ -6179,7 +6217,9 @@
             "distance": "units"
           }
         },
-        "caption": "The courier appears twice at the same moment and scale: plan above uses x/z and shows yaw; profile below uses x/height and shows its upright body. The surface line raises the foot without tilting the body. The chart follows that foot height."
+        "overview": {
+          "caption": "The courier appears twice at the same moment and scale: plan above uses x/z and shows yaw; profile below uses x/height and shows its upright body. The surface line raises the foot without tilting the body. The chart follows that foot height."
+        }
       }
     },
     "two-level-formation-steering": {
@@ -6333,7 +6373,7 @@
           "slotError": "Slot error · units",
           "lagLimit": "Lag limit {{exampleLagLimit}}",
           "peakMeanSlotError": "The peak mean slot error is {{selectedPeakError}} units with the tight limit and {{loosePeakError}} with the loose limit. The gentle pull remains active in both runs.",
-          "tightAnchorLooseAnchor": "At {{exampleSteps}} s the tight anchor is {{formationAnchor}}, while the loose anchor is {{looseAnchor}}. Advancing the plan farther does not mean its members have reached their slots.",
+          "tightAnchorLooseAnchor": "At {{duration}} s the tight anchor is {{formationAnchor}}, while the loose anchor is {{looseAnchor}}. Advancing the plan farther does not mean its members have reached their slots.",
           "anchorCapBoundsDistance": "The anchor cap bounds distance to the group mean. It does not bound the error of each member when a group has unequal speeds or one member is blocked.",
           "alternativeLagLimit": "Lag limit {{exampleComparisonLagLimit}}"
         },
@@ -6342,9 +6382,9 @@
           "unitUnitsS": "units/s"
         },
         "names": {
-          "escortNamelantern": "lantern",
-          "escortNameport": "port",
-          "escortNamestarboard": "starboard"
+          "lantern": "lantern",
+          "port": "port",
+          "starboard": "starboard"
         }
       }
     },
@@ -6431,7 +6471,7 @@
       },
       "model": {
         "workedStep": {
-          "title": "Sora's next update at {{timeStep}} s",
+          "title": "Sora's next update at {{seconds}} s",
           "steps": {
             "selectVelocityPilotSora": "Select velocity: pilot − Sora = {{pilotVelocity}} − {{skiffVelocity}} = {{velocityError}} units/s.",
             "correctionTarget": "Correction target = {{skiffVelocity}} + {{correctionDirection}} × {{velocityError}} = {{correctionTarget}} units/s.",
@@ -6516,7 +6556,9 @@
             "acceleration": "units/s²"
           }
         },
-        "caption": "The boats travel on the same line. Green is Sora's velocity and amber the pilot's velocity translated to the same starting point; both arrows are scaled by {{arrowSeconds}} s. Their difference is the variable being corrected. The grey link shows the separate position gap."
+        "overview": {
+          "caption": "The boats travel on the same line. Green is Sora's velocity and amber the pilot's velocity translated to the same starting point; both arrows are scaled by {{arrowSeconds}} s. Their difference is the variable being corrected. The grey link shows the separate position gap."
+        }
       }
     },
     "velocity-matching": {
@@ -6601,7 +6643,7 @@
       },
       "model": {
         "worked": {
-          "miraNextUpdate": "Mira's next update at {{step}} s",
+          "miraNextUpdate": "Mira's next update at {{seconds}} s",
           "readCartVelocityNot": "Read the cart's velocity, not its position: {{exampleCartVelocity}} − {{stateCourierVelocity}} = {{calculationVelocityGap}} units/s.",
           "requestAcceleration": "Request acceleration: {{calculationVelocityGap}} / {{exampleResponseTime}} = {{calculationRequestedAcceleration}} units/s².",
           "engineLimitsMagnitudeUse": "The engine limits its magnitude to {{exampleMaxAcceleration}}; use {{calculationAcceleration}} units/s².",
@@ -6761,7 +6803,7 @@
       },
       "model": {
         "worked": {
-          "niaNextUpdate": "Nia's next update at {{step}} s",
+          "niaNextUpdate": "Nia's next update at {{seconds}} s",
           "readTapePair": "Read the tape pair: {{drawFirst}} − {{drawSecond}} = {{calculationBinomial}}.",
           "carryAngleForwardWrap": "Carry the angle forward: wrap({{stateWanderAngle}} + {{calculationBinomial}} × {{exampleTurnScale}}) = {{calculationAngle}} rad.",
           "projectCircleCentre": "Project the circle centre: {{statePosition}} + {{exampleWanderOffset}} × {{stateHeading}} ≈ {{calculationCentre}}.",
@@ -6803,7 +6845,7 @@
           "worldY": "World y · units",
           "solidGreenChosenRadius": "Solid green · chosen radius {{exampleWanderRadius}}",
           "dashedAmberReferenceRadius": "Dashed amber · reference radius {{exampleNarrowRadius}}",
-          "overSidewaysRangeChosen": "Over {{exampleSteps}} s, the sideways range is {{selectedRange}} units with the chosen circle and {{narrowRange}} units with the reference circle. The angle inputs are identical.",
+          "overSidewaysRangeChosen": "Over {{duration}} s, the sideways range is {{selectedRange}} units with the chosen circle and {{narrowRange}} units with the reference circle. The angle inputs are identical.",
           "smallRadiusBesideLong": "A small radius beside a long forward offset keeps the target direction close to straight ahead. Changing the target angle is therefore a poor measure of how much of the gallery Nia patrols.",
           "repeatablePathsScriptedTape": "These are repeatable paths from a scripted tape, not a statistical coverage estimate. Neither radius promises that Nia will visit a particular place or avoid a wall; a zero turn scale keeps both paths straight.",
           "usesWorldPositions": "The comparison uses world positions, with positive y towards the bottom of the gallery; the local drawing follows Nia and the main chart compares requested and actual turns."
@@ -6976,7 +7018,7 @@
           "sampledFootprintsStayApart": "the sampled footprints stay apart"
         },
         "worked": {
-          "loadingBayCalculation": "Loading-bay calculation at {{step}} s",
+          "loadingBayCalculation": "Loading-bay calculation at {{seconds}} s",
           "beginVelocityRobotBay": "Begin at {{bodyPosition}} with velocity {{bodyVelocity}} units/s; the robot is at {{robot}} and the bay at {{target}}.",
           "bayOffsetSeekRequests": "Bay offset {{bayOffset}}: seek requests {{exampleMaxAcceleration}} × its unit direction ≈ {{calculationSeekRequest}} units/s².",
           "robotDistance": "Robot distance = √({{positionX}}² + {{positionY}}²) ≈ {{calculationRobotDistance}} units.",

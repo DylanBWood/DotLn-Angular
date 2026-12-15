@@ -1,8 +1,15 @@
-import type { MotionFrame, MotionStudyModel, StudyPoint } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyPoint,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   add3,
-  calculateThirdDimensionStep,
   degrees,
   droneAxes,
   type DroneState,
@@ -11,31 +18,49 @@ import {
   subtract3,
   targetOf,
   type ThirdDimensionParameters,
+  type ThirdDimensionSample,
   thirdDimensionSamples,
   volumeLength,
   type VolumeVector,
 } from './movement-in-the-third-dimension.simulation';
-import { boundsOfPoints, decimal } from './presentation';
+import {
+  boundsOfPoints,
+  decimal,
+  linkPoints,
+  type MotionDrawingParts,
+  motionPoints,
+} from './presentation';
+
+interface ThirdDimensionFrame {
+  readonly example: ThirdDimensionParameters;
+  readonly seconds: number;
+  readonly state: DroneState;
+  readonly target: VolumeVector;
+  readonly speed: number;
+  readonly gap: number;
+  readonly calculation: ThirdDimensionSample['calculation'];
+}
+
+interface ThirdDimensionRun {
+  readonly example: ThirdDimensionParameters;
+  readonly seconds: readonly number[];
+  readonly states: readonly DroneState[];
+  readonly normalDistance: readonly number[];
+  readonly flatDistance: readonly number[];
+  readonly flat: readonly DroneState[];
+  readonly initialStep: number;
+}
 
 const volumeText = (value: VolumeVector, t: StudyTranslate) =>
   t('studyAifg.movement-in-the-third-dimension.model.volumeText.descriptions.value', {
-    value: decimal(value.x),
-    value2: decimal(value.y),
-    value3: decimal(value.z),
+    x: decimal(value.x),
+    y: decimal(value.y),
+    z: decimal(value.z),
   });
 
 function frameWorkedStep(
   t: StudyTranslate,
-  seconds: number,
-  calculation: {
-    offset: VolumeVector;
-    distance: number;
-    acceleration: VolumeVector;
-    candidateVelocity: VolumeVector;
-    reached: boolean;
-    next: DroneState;
-  },
-  example: ThirdDimensionParameters,
+  { seconds, calculation, example }: ThirdDimensionFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.movement-in-the-third-dimension.model.frame.worked.title', {
@@ -91,13 +116,7 @@ function frameWorkedStep(
   };
 }
 
-function frameValues(
-  seconds: number,
-  example: ThirdDimensionParameters,
-  state: DroneState,
-  speed: number,
-  gap: number,
-): MotionFrame['values'] {
+function frameValues({ seconds, example, state, speed, gap }: ThirdDimensionFrame): StudyValues {
   return {
     seconds: decimal(seconds),
     groundHeight: decimal(example.startY),
@@ -121,11 +140,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: DroneState,
-  target: VolumeVector,
-  example: ThirdDimensionParameters,
   t: StudyTranslate,
-): Pick<MotionFrame, 'bodies' | 'marks' | 'links' | 'vectors'> {
+  { state, target, example }: ThirdDimensionFrame,
+): MotionDrawingParts {
   const point = projectDrone(state.position);
   const shadow = projectDrone({ ...state.position, y: example.startY });
   const { forward, right, levelRight } = droneAxes(state);
@@ -176,37 +193,35 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: DroneState,
-  step: number,
-  example: ThirdDimensionParameters,
   t: StudyTranslate,
-  calculation: ReturnType<typeof calculateThirdDimensionStep>,
+  example: ThirdDimensionParameters,
+  { state, calculation }: ThirdDimensionSample,
+  step: number,
 ): MotionFrame {
   const target = targetOf(example);
   const seconds = step * example.timeStep;
   const speed = volumeLength(state.velocity);
   const gap = volumeLength(subtract3(target, state.position));
+  const frame: ThirdDimensionFrame = { example, seconds, state, target, speed, gap, calculation };
+
   return {
     seconds,
-    ...frameDrawing(state, target, example, t),
-    values: frameValues(seconds, example, state, speed, gap),
+    ...frameDrawing(t, frame),
+    values: frameValues(frame),
     note:
       gap === 0
         ? t('studyAifg.movement-in-the-third-dimension.model.frame.notes.droneHasReachedBeacon')
         : t(
             'studyAifg.movement-in-the-third-dimension.model.frame.notes.heightConnectorSeparatesDrone',
           ),
-    worked: frameWorkedStep(t, seconds, calculation, example),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  example: ThirdDimensionParameters,
-  normalDistance: number[],
-  flatDistance: number[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, example, normalDistance, flatDistance }: ThirdDimensionRun,
+): TimelineModel {
   return {
     title: t('studyAifg.movement-in-the-third-dimension.model.comparison.timeline.title'),
     xLabel: t('studyAifg.movement-in-the-third-dimension.model.comparison.timeline.xLabel'),
@@ -238,21 +253,16 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: ThirdDimensionParameters,
-  seconds: number[],
-  normalDistance: number[],
-  flatDistance: number[],
-  flat: readonly DroneState[],
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: ThirdDimensionRun): StudyComparison {
+  const { example, normalDistance, flatDistance, flat } = run;
+
   return {
     title: t('studyAifg.movement-in-the-third-dimension.model.comparison.title'),
     intro: t('studyAifg.movement-in-the-third-dimension.model.comparison.intro', {
       verticalWeight: example.verticalWeight,
       flatVerticalWeight: example.flatVerticalWeight,
     }),
-    timeline: comparisonTimeline(t, seconds, example, normalDistance, flatDistance),
+    timeline: comparisonTimeline(t, run),
     findings: [
       t('studyAifg.movement-in-the-third-dimension.model.comparison.findings.normalRunEndsBeacon', {
         normalDistance: decimal(normalDistance[normalDistance.length - 1]),
@@ -276,10 +286,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  example: ThirdDimensionParameters,
-  states: readonly DroneState[],
-): MotionStudyModel['timeline'] {
+  { seconds, example, states }: ThirdDimensionRun,
+): TimelineModel {
   return {
     title: t('studyAifg.movement-in-the-third-dimension.model.timeline.title'),
     xLabel: t('studyAifg.movement-in-the-third-dimension.model.timeline.xLabel'),
@@ -299,11 +307,7 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  points: StudyPoint[],
-  padding: number,
-  frames: MotionFrame[],
-): MotionStudyModel['motion'] {
+function motionOf(points: StudyPoint[], padding: number, frames: MotionFrame[]): MotionModel {
   return {
     bounds: boundsOfPoints(points, padding),
     frames,
@@ -313,8 +317,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  example: ThirdDimensionParameters,
-  initialStep: number,
+  { example, initialStep }: ThirdDimensionRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.movement-in-the-third-dimension.model.moments.labels.rest'), step: 0 },
@@ -387,38 +390,38 @@ export function presentStudy(
   example: ThirdDimensionParameters,
   t: StudyTranslate,
 ): MotionStudyModel {
-  const statesSamples = thirdDimensionSamples(example);
-  const states = statesSamples.map(({ state }) => state);
+  const samples = thirdDimensionSamples(example);
+  const states = samples.map(({ state }) => state);
   const flatSamples = thirdDimensionSamples(example, example.flatVerticalWeight);
   const flat = flatSamples.map(({ state }) => state);
-  const frames = states.map((state, step) =>
-    frameOf(state, step, example, t, statesSamples[step].calculation),
-  );
+  const frames = samples.map((sample, step) => frameOf(t, example, sample, step));
   const seconds = frames.map((frame) => frame.seconds);
-  const points = frames.flatMap((frame) => [
-    ...frame.bodies,
-    ...(frame.marks ?? []),
-    ...(frame.links ?? []).flatMap((link) => [link.from, link.to]),
-    ...(frame.vectors ?? []).map((vector) => ({
-      x: vector.x + vector.dx,
-      y: vector.y + vector.dy,
-    })),
-  ]);
+  const points = [...motionPoints(frames), ...linkPoints(frames)];
   const remaining = (run: readonly DroneState[]) =>
     run.map((state) => volumeLength(subtract3(targetOf(example), state.position)));
   const normalDistance = remaining(states);
   const flatDistance = remaining(flat);
   const padding = Math.max(2, example.wingSpan);
   const initialStep = Math.min(example.steps, 8);
+  const run: ThirdDimensionRun = {
+    example,
+    seconds,
+    states,
+    normalDistance,
+    flatDistance,
+    flat,
+    initialStep,
+  };
+
   return {
     family: 'motion',
     motion: motionOf(points, padding, frames),
-    timeline: timelineOf(t, seconds, example, states),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(t, example, initialStep),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.movement-in-the-third-dimension.model.caption'),
-    comparison: comparisonOf(t, example, seconds, normalDistance, flatDistance, flat),
+    caption: t('studyAifg.movement-in-the-third-dimension.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

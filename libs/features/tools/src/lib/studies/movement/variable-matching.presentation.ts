@@ -1,24 +1,49 @@
-import type { MotionFrame, MotionStudyModel, StudyWorkedStep } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  StudyWorkedStep,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { fixed } from './presentation';
+import { fixed, type MotionDrawingParts } from './presentation';
 import {
-  calculateVariableMatchingStep,
   type VariableMatchingParameters,
+  type VariableMatchingSample,
   variableMatchingSamples,
   type VariableMatchingState,
   type VariableMatchingStep,
 } from './variable-matching.simulation';
 
+interface VariableMatchingFrame {
+  readonly example: VariableMatchingParameters;
+  readonly step: number;
+  readonly state: VariableMatchingState;
+  readonly positionGap: number;
+  readonly calculation: VariableMatchingStep;
+}
+
+interface VariableMatchingRun {
+  readonly example: VariableMatchingParameters;
+  readonly frames: readonly MotionFrame[];
+  readonly errors: readonly number[];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly height: number;
+  readonly initialStep: number;
+  readonly nearlyMatched: number;
+  readonly states: readonly VariableMatchingState[];
+}
+
 function workedStep(
-  state: VariableMatchingState,
-  step: number,
-  calculation: VariableMatchingStep,
-  example: VariableMatchingParameters,
   t: StudyTranslate,
+  { state, step, calculation, example }: VariableMatchingFrame,
 ): StudyWorkedStep {
   return {
     title: t('studyAifg.variable-matching.model.workedStep.title', {
-      timeStep: fixed(step * example.timeStep),
+      seconds: fixed(step * example.timeStep),
     }),
     lines: [
       t('studyAifg.variable-matching.model.workedStep.steps.selectVelocityPilotSora', {
@@ -76,13 +101,13 @@ function workedStep(
   };
 }
 
-function frameValues(
-  step: number,
-  example: VariableMatchingParameters,
-  state: VariableMatchingState,
-  positionGap: number,
-  calculation: VariableMatchingStep,
-): MotionFrame['values'] {
+function frameValues({
+  step,
+  example,
+  state,
+  positionGap,
+  calculation,
+}: VariableMatchingFrame): StudyValues {
   return {
     seconds: fixed(step * example.timeStep),
     skiffStart: fixed(example.skiffStart),
@@ -115,9 +140,8 @@ function frameValues(
 
 function frameDrawing(
   t: StudyTranslate,
-  state: VariableMatchingState,
-  example: VariableMatchingParameters,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'links'> {
+  { state, example }: VariableMatchingFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -162,11 +186,10 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: VariableMatchingState,
-  step: number,
-  example: VariableMatchingParameters,
   t: StudyTranslate,
-  calculation: ReturnType<typeof calculateVariableMatchingStep>,
+  example: VariableMatchingParameters,
+  { state, calculation }: VariableMatchingSample,
+  step: number,
 ): MotionFrame {
   const positionGap = state.pilotPosition - state.skiffPosition;
   const errorMagnitude = Math.abs(calculation.velocityError);
@@ -179,20 +202,21 @@ function frameOf(
         : nextErrorMagnitude < errorMagnitude
           ? t('studyAifg.variable-matching.model.frame.notes.soraClosesVelocityError')
           : t('studyAifg.variable-matching.model.frame.notes.motorCannotChangeVelocity');
+  const frame: VariableMatchingFrame = { example, step, state, positionGap, calculation };
+
   return {
     seconds: step * example.timeStep,
-    ...frameDrawing(t, state, example),
-    values: frameValues(step, example, state, positionGap, calculation),
+    ...frameDrawing(t, frame),
+    values: frameValues(frame),
     note,
-    worked: workedStep(state, step, calculation, example, t),
+    worked: workedStep(t, frame),
   };
 }
 
 function reversedComparison(
-  states: readonly VariableMatchingState[],
-  example: VariableMatchingParameters,
   t: StudyTranslate,
-): NonNullable<MotionStudyModel['comparison']> {
+  { states, example }: VariableMatchingRun,
+): StudyComparison {
   const reversedSamples = variableMatchingSamples({
     ...example,
     correctionDirection: -example.correctionDirection,
@@ -261,10 +285,8 @@ function reversedComparison(
 
 function timelineOf(
   t: StudyTranslate,
-  frames: MotionFrame[],
-  errors: number[],
-  example: VariableMatchingParameters,
-): MotionStudyModel['timeline'] {
+  { frames, errors, example }: VariableMatchingRun,
+): TimelineModel {
   return {
     title: t('studyAifg.variable-matching.model.timeline.title'),
     xLabel: t('studyAifg.variable-matching.model.timeline.xLabel'),
@@ -283,12 +305,7 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  minX: number,
-  maxX: number,
-  height: number,
-  frames: MotionFrame[],
-): MotionStudyModel['motion'] {
+function motionOf({ minX, maxX, height, frames }: VariableMatchingRun): MotionModel {
   return {
     bounds: { minX, maxX, minY: -height / 2, maxY: height / 2 },
     frames,
@@ -298,9 +315,7 @@ function motionOf(
 
 function momentsOf(
   t: StudyTranslate,
-  initialStep: number,
-  nearlyMatched: number,
-  example: VariableMatchingParameters,
+  { initialStep, nearlyMatched, example }: VariableMatchingRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.variable-matching.model.moments.labels.selectVelocity'), step: 0 },
@@ -363,11 +378,9 @@ export function presentStudy(
   example: VariableMatchingParameters,
   t: StudyTranslate,
 ): MotionStudyModel {
-  const statesSamples = variableMatchingSamples(example);
-  const states = statesSamples.map(({ state }) => state);
-  const frames = states.map((state, step) =>
-    frameOf(state, step, example, t, statesSamples[step].calculation),
-  );
+  const samples = variableMatchingSamples(example);
+  const states = samples.map(({ state }) => state);
+  const frames = samples.map((sample, step) => frameOf(t, example, sample, step));
   const ends = frames.flatMap((frame) => [
     ...frame.bodies.map(({ x }) => x),
     ...(frame.vectors ?? []).flatMap(({ x, dx }) => [x, x + dx]),
@@ -375,7 +388,7 @@ export function presentStudy(
   const minX = Math.min(...ends) - example.padding;
   const maxX = Math.max(...ends) + example.padding;
   const height = Math.max((maxX - minX) / 2, 2 * (example.arrowLane + example.padding));
-  const firstUnclipped = statesSamples.findIndex(({ calculation }) => {
+  const firstUnclipped = samples.findIndex(({ calculation }) => {
     return (
       Math.abs(calculation.requestedAcceleration) <= example.maxAcceleration &&
       Math.abs(calculation.trialVelocity) <= example.maxSpeed
@@ -387,17 +400,29 @@ export function presentStudy(
   );
   const initialStep = firstUnclipped >= 0 ? firstUnclipped : Math.floor(example.steps / 2);
   const errors = states.map(({ skiffVelocity }) => example.pilotVelocity - skiffVelocity);
+  const run: VariableMatchingRun = {
+    example,
+    frames,
+    errors,
+    minX,
+    maxX,
+    height,
+    initialStep,
+    nearlyMatched,
+    states,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(minX, maxX, height, frames),
-    timeline: timelineOf(t, frames, errors, example),
+    motion: motionOf(run),
+    timeline: timelineOf(t, run),
     initialStep,
-    moments: momentsOf(t, initialStep, nearlyMatched, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.variable-matching.model.caption', {
+    caption: t('studyAifg.variable-matching.model.overview.caption', {
       arrowSeconds: fixed(example.arrowSeconds),
     }),
-    comparison: reversedComparison(states, example, t),
+    comparison: reversedComparison(t, run),
     inputs: inputsOf(t),
   };
 }

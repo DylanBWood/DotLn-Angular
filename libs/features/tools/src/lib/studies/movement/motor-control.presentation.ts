@@ -1,25 +1,51 @@
-import type { MotionFrame, MotionStudyModel } from '../study-model';
+import type {
+  MotionFrame,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
 import {
   type MotorControlParameters,
+  type MotorControlSample,
   motorControlSamples,
   type MotorControlState,
   type MotorControlStep,
-  motorControlStep,
 } from './motor-control.simulation';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
+
+interface MotorControlFrame {
+  readonly example: MotorControlParameters;
+  readonly seconds: number;
+  readonly state: MotorControlState;
+  readonly calculation: MotorControlStep;
+  readonly left: number;
+  readonly right: number;
+}
+
+interface MotorControlRun {
+  readonly example: MotorControlParameters;
+  readonly seconds: readonly number[];
+  readonly calculations: readonly MotorControlStep[];
+  readonly highest: number;
+  readonly states: readonly MotorControlState[];
+  readonly weak: readonly MotorControlState[];
+  readonly left: number;
+  readonly right: number;
+  readonly samples: readonly MotorControlSample[];
+  readonly transition: number;
+}
 
 function frameWorkedStep(
   t: StudyTranslate,
-  seconds: number,
-  example: MotorControlParameters,
-  state: MotorControlState,
-  calculation: MotorControlStep,
+  { seconds, example, state, calculation }: MotorControlFrame,
 ): MotionFrame['worked'] {
   return {
     title: t('studyAifg.motor-control.model.frame.worked.title', {
       seconds: decimal(seconds),
-      secondsTimeStep: decimal(seconds + example.timeStep),
+      nextSeconds: decimal(seconds + example.timeStep),
     }),
     lines: [
       t('studyAifg.motor-control.model.frame.worked.steps.askZeroVelocity', {
@@ -53,12 +79,7 @@ function frameWorkedStep(
   };
 }
 
-function frameValues(
-  state: MotorControlState,
-  calculation: MotorControlStep,
-  example: MotorControlParameters,
-  seconds: number,
-): MotionFrame['values'] {
+function frameValues({ state, calculation, example, seconds }: MotorControlFrame): StudyValues {
   return {
     position: decimal(state.position),
     speed: decimal(state.velocity),
@@ -78,13 +99,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: MotorControlState,
   t: StudyTranslate,
-  calculation: MotorControlStep,
-  example: MotorControlParameters,
-  left: number,
-  right: number,
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks' | 'links'> {
+  { state, calculation, example, left, right }: MotorControlFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -119,20 +136,20 @@ function frameDrawing(
 }
 
 function frameOf(
-  state: MotorControlState,
-  step: number,
-  example: MotorControlParameters,
-  left: number,
-  right: number,
   t: StudyTranslate,
-  calculation: ReturnType<typeof motorControlStep>,
+  run: MotorControlRun,
+  { state, calculation }: MotorControlSample,
+  step: number,
 ): MotionFrame {
+  const { example, left, right } = run;
   const seconds = step * example.timeStep;
   const limited = Math.abs(calculation.requested) > example.motorBrake;
+  const frame: MotorControlFrame = { example, seconds, state, calculation, left, right };
+
   return {
     seconds,
-    ...frameDrawing(state, t, calculation, example, left, right),
-    values: frameValues(state, calculation, example, seconds),
+    ...frameDrawing(t, frame),
+    values: frameValues(frame),
     note:
       state.position > example.stopLine
         ? t('studyAifg.motor-control.model.frame.notes.cartHasCrossedSafety')
@@ -141,7 +158,7 @@ function frameOf(
           : state.velocity > 0.01
             ? t('studyAifg.motor-control.model.frame.notes.requestedBrakingNowFits')
             : t('studyAifg.motor-control.model.frame.notes.speedBelowDisplayedPrecision'),
-    worked: frameWorkedStep(t, seconds, example, state, calculation),
+    worked: frameWorkedStep(t, frame),
   };
 }
 
@@ -166,19 +183,15 @@ const positionFinding = (
       crossing < 0
         ? t('studyAifg.motor-control.model.positionFinding.descriptions.neverCrossesLineRun')
         : t('studyAifg.motor-control.model.positionFinding.descriptions.firstCrosses', {
-            crossingTimeStep: decimal(crossing * example.timeStep),
+            crossingSeconds: decimal(crossing * example.timeStep),
           }),
   });
 };
 
 function comparisonTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  highest: number,
-  example: MotorControlParameters,
-  states: readonly MotorControlState[],
-  weak: readonly MotorControlState[],
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, highest, example, states, weak }: MotorControlRun,
+): TimelineModel {
   return {
     title: t('studyAifg.motor-control.model.comparison.timeline.title'),
     xLabel: t('studyAifg.motor-control.model.comparison.timeline.xLabel'),
@@ -207,21 +220,16 @@ function comparisonTimeline(
   };
 }
 
-function comparisonOf(
-  t: StudyTranslate,
-  example: MotorControlParameters,
-  seconds: number[],
-  highest: number,
-  states: readonly MotorControlState[],
-  weak: readonly MotorControlState[],
-): NonNullable<MotionStudyModel['comparison']> {
+function comparisonOf(t: StudyTranslate, run: MotorControlRun): StudyComparison {
+  const { example, states, weak } = run;
+
   return {
     title: t('studyAifg.motor-control.model.comparison.title'),
     intro: t('studyAifg.motor-control.model.comparison.intro', {
       motorBrake: decimal(example.motorBrake),
       weakBrake: decimal(example.weakBrake),
     }),
-    timeline: comparisonTimeline(t, seconds, highest, example, states, weak),
+    timeline: comparisonTimeline(t, run),
     findings: [
       positionFinding(states, example.motorBrake, example, t),
       positionFinding(weak, example.weakBrake, example, t),
@@ -236,10 +244,8 @@ function comparisonOf(
 
 function timelineOf(
   t: StudyTranslate,
-  seconds: number[],
-  example: MotorControlParameters,
-  calculations: MotorControlStep[],
-): MotionStudyModel['timeline'] {
+  { seconds, example, calculations }: MotorControlRun,
+): TimelineModel {
   return {
     title: t('studyAifg.motor-control.model.timeline.title'),
     xLabel: t('studyAifg.motor-control.model.timeline.xLabel'),
@@ -267,27 +273,18 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  left: number,
-  right: number,
-  statesSamples: ReturnType<typeof motorControlSamples>,
-  example: MotorControlParameters,
-  t: StudyTranslate,
-): MotionStudyModel['motion'] {
-  const states = statesSamples.map(({ state }) => state);
+function motionOf(t: StudyTranslate, run: MotorControlRun): MotionModel {
+  const { left, right, samples } = run;
   return {
     bounds: { minX: left - 1, maxX: right + 1, minY: -8, maxY: 8 },
-    frames: states.map((state, step) =>
-      frameOf(state, step, example, left, right, t, statesSamples[step].calculation),
-    ),
+    frames: samples.map((sample, step) => frameOf(t, run, sample, step)),
     trail: true,
   };
 }
 
 function momentsOf(
   t: StudyTranslate,
-  transition: number,
-  example: MotorControlParameters,
+  { transition, example }: MotorControlRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.motor-control.model.moments.labels.brakeCommand'), step: 0 },
@@ -337,12 +334,12 @@ function inputsOf(t: StudyTranslate): MotionStudyModel['inputs'] {
 }
 
 export function presentStudy(example: MotorControlParameters, t: StudyTranslate): MotionStudyModel {
-  const statesSamples = motorControlSamples(example);
-  const states = statesSamples.map(({ state }) => state);
+  const samples = motorControlSamples(example);
+  const states = samples.map(({ state }) => state);
   const weakSamples = motorControlSamples(example, example.weakBrake);
   const weak = weakSamples.map(({ state }) => state);
   const seconds = states.map((_state, step) => step * example.timeStep);
-  const calculations = statesSamples.map(({ calculation }) => calculation);
+  const calculations = samples.map(({ calculation }) => calculation);
   const left =
     Math.min(0, ...states.map((state, step) => state.position + calculations[step].requested)) - 2;
   const right = Math.max(example.stopLine, ...states.map(({ position }) => position)) + 2;
@@ -355,15 +352,28 @@ export function presentStudy(example: MotorControlParameters, t: StudyTranslate)
     ...states.map(({ position }) => position),
     ...weak.map(({ position }) => position),
   );
+  const run: MotorControlRun = {
+    example,
+    seconds,
+    calculations,
+    highest,
+    states,
+    weak,
+    left,
+    right,
+    samples,
+    transition,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(left, right, statesSamples, example, t),
-    timeline: timelineOf(t, seconds, example, calculations),
+    motion: motionOf(t, run),
+    timeline: timelineOf(t, run),
     initialStep: 0,
-    moments: momentsOf(t, transition, example),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.motor-control.model.caption'),
-    comparison: comparisonOf(t, example, seconds, highest, states, weak),
+    caption: t('studyAifg.motor-control.model.overview.caption'),
+    comparison: comparisonOf(t, run),
     inputs: inputsOf(t),
   };
 }

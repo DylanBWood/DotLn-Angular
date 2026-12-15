@@ -1,6 +1,15 @@
-import type { MotionFrame, MotionLink, MotionStudyModel, StudyWorkedStep } from '../study-model';
+import type {
+  MotionFrame,
+  MotionLink,
+  MotionModel,
+  MotionStudyModel,
+  StudyComparison,
+  StudyValues,
+  StudyWorkedStep,
+  TimelineModel,
+} from '../study-model';
 import type { StudyTranslate } from '../study-translate';
-import { decimal } from './presentation';
+import { decimal, type MotionDrawingParts } from './presentation';
 import {
   predictProjectileLanding,
   projectileAt,
@@ -10,11 +19,39 @@ import {
   type ProjectileState,
 } from './projectile-trajectory.simulation';
 
+interface ProjectileFrame {
+  readonly example: ProjectileParameters;
+  readonly state: ProjectileState;
+  readonly landing: ProjectileLanding;
+  readonly left: number;
+  readonly right: number;
+  readonly path: readonly MotionLink[];
+  readonly landingResult: string;
+}
+
+interface ProjectileRun {
+  readonly example: ProjectileParameters;
+  readonly states: readonly ProjectileState[];
+  readonly heights: readonly number[];
+  readonly apexStep: number;
+  readonly left: number;
+  readonly right: number;
+  readonly landing: ProjectileLanding;
+  readonly path: readonly MotionLink[];
+  readonly landed: boolean;
+  readonly lastStep: number;
+}
+
+interface PlaneClearances {
+  readonly example: ProjectileParameters;
+  readonly seconds: readonly number[];
+  readonly normalClearance: readonly number[];
+  readonly raisedClearance: readonly number[];
+}
+
 function workedStep(
-  state: ProjectileState,
-  example: ProjectileParameters,
-  landing: ProjectileLanding,
   t: StudyTranslate,
+  { state, example, landing }: ProjectileFrame,
 ): StudyWorkedStep {
   const time = decimal(state.seconds);
   const root = landing.time;
@@ -23,7 +60,7 @@ function workedStep(
     title: state.landed
       ? t('studyAifg.projectile-trajectory.model.workedStep.titles.exactLandingEvent')
       : t('studyAifg.projectile-trajectory.model.workedStep.titles.positionSeconds', {
-          time: time,
+          time,
         }),
     lines: [
       t('studyAifg.projectile-trajectory.model.workedStep.steps.dVerticalSpeed', {
@@ -49,13 +86,13 @@ function workedStep(
       t('studyAifg.projectile-trajectory.model.workedStep.steps.xT', {
         startX: decimal(example.startX),
         horizontalSpeed: decimal(example.horizontalSpeed),
-        time: time,
+        time,
         x: decimal(state.x),
       }),
       t('studyAifg.projectile-trajectory.model.workedStep.steps.heightT', {
         launchHeight: decimal(example.launchHeight),
         verticalSpeed: decimal(example.verticalSpeed),
-        time: time,
+        time,
         gravity: decimal(example.gravity),
         height: decimal(state.height),
       }),
@@ -63,13 +100,13 @@ function workedStep(
         ? t('studyAifg.projectile-trajectory.model.workedStep.steps.justBeforeContactVertical', {
             verticalSpeed: decimal(example.verticalSpeed),
             gravity: decimal(example.gravity),
-            time: time,
+            time,
             landingImpactVerticalVelocity: decimal(landing.impactVerticalVelocity ?? 0),
           })
         : t('studyAifg.projectile-trajectory.model.workedStep.steps.verticalVelocityT', {
             verticalSpeed: decimal(example.verticalSpeed),
             gravity: decimal(example.gravity),
-            time: time,
+            time,
             verticalVelocity: decimal(state.verticalVelocity),
           }),
     ],
@@ -82,12 +119,9 @@ function workedStep(
 }
 
 function frameValues(
-  state: ProjectileState,
-  example: ProjectileParameters,
-  landing: ProjectileLanding,
-  landingResult: string,
   t: StudyTranslate,
-): MotionFrame['values'] {
+  { state, example, landing, landingResult }: ProjectileFrame,
+): StudyValues {
   return {
     time: decimal(state.seconds),
     x: decimal(state.x),
@@ -110,14 +144,9 @@ function frameValues(
 }
 
 function frameDrawing(
-  state: ProjectileState,
   t: StudyTranslate,
-  example: ProjectileParameters,
-  landing: ProjectileLanding,
-  left: number,
-  right: number,
-  path: readonly MotionLink[],
-): Pick<MotionFrame, 'bodies' | 'vectors' | 'marks' | 'links'> {
+  { state, example, landing, left, right, path }: ProjectileFrame,
+): MotionDrawingParts {
   return {
     bodies: [
       {
@@ -173,15 +202,9 @@ function frameDrawing(
   };
 }
 
-function frameOf(
-  state: ProjectileState,
-  example: ProjectileParameters,
-  landing: ProjectileLanding,
-  left: number,
-  right: number,
-  path: readonly MotionLink[],
-  t: StudyTranslate,
-): MotionFrame {
+function frameOf(t: StudyTranslate, run: ProjectileRun, state: ProjectileState): MotionFrame {
+  const { example, landing, left, right, path } = run;
+
   const landingResult =
     landing.time === null
       ? t('studyAifg.projectile-trajectory.model.frame.landingResultCases.absentThereNoFuture')
@@ -190,26 +213,25 @@ function frameOf(
           landingTime: decimal(landing.time),
         });
 
+  const frame: ProjectileFrame = { example, state, landing, left, right, path, landingResult };
+
   return {
     seconds: state.seconds,
-    ...frameDrawing(state, t, example, landing, left, right, path),
-    values: frameValues(state, example, landing, landingResult, t),
+    ...frameDrawing(t, frame),
+    values: frameValues(t, frame),
     note: state.landed
       ? t('studyAifg.projectile-trajectory.model.frame.notes.flareMeetsSelectedPlane')
       : landing.time === null
         ? t('studyAifg.projectile-trajectory.model.frame.notes.noLandingCrossDrawn')
         : t('studyAifg.projectile-trajectory.model.frame.notes.crossFutureLandingNot'),
-    worked: workedStep(state, example, landing, t),
+    worked: workedStep(t, frame),
   };
 }
 
 function raisedPlaneTimeline(
   t: StudyTranslate,
-  seconds: number[],
-  normalClearance: number[],
-  raisedClearance: number[],
-  example: ProjectileParameters,
-): NonNullable<MotionStudyModel['comparison']>['timeline'] {
+  { seconds, normalClearance, raisedClearance, example }: PlaneClearances,
+): TimelineModel {
   return {
     title: t('studyAifg.projectile-trajectory.model.raisedPlane.timeline.title'),
     xLabel: t('studyAifg.projectile-trajectory.model.raisedPlane.timeline.xLabel'),
@@ -248,8 +270,8 @@ function raisedPlaneTimeline(
 function raisedPlane(
   example: ProjectileParameters,
   t: StudyTranslate,
-  normal: ReturnType<typeof predictProjectileLanding>,
-): NonNullable<MotionStudyModel['comparison']> {
+  normal: ProjectileLanding,
+): StudyComparison {
   const raised = predictProjectileLanding(example, example.unreachableHeight);
   const seconds = Array.from(
     { length: example.steps + 1 },
@@ -266,14 +288,16 @@ function raisedPlane(
   );
   const same = example.landingHeight === example.unreachableHeight;
 
+  const clearances: PlaneClearances = { example, seconds, normalClearance, raisedClearance };
+
   return {
     title: t('studyAifg.projectile-trajectory.model.raisedPlane.title'),
     intro: t('studyAifg.projectile-trajectory.model.raisedPlane.intro', {
       landingHeight: decimal(example.landingHeight),
       unreachableHeight: decimal(example.unreachableHeight),
-      stepsTimeStep: decimal(example.steps * example.timeStep),
+      duration: decimal(example.steps * example.timeStep),
     }),
-    timeline: raisedPlaneTimeline(t, seconds, normalClearance, raisedClearance, example),
+    timeline: raisedPlaneTimeline(t, clearances),
     findings: same
       ? [t('studyAifg.projectile-trajectory.model.raisedPlane.findings.bothSelectionsNowName')]
       : [
@@ -308,11 +332,8 @@ function raisedPlane(
 
 function timelineOf(
   t: StudyTranslate,
-  states: readonly ProjectileState[],
-  example: ProjectileParameters,
-  heights: number[],
-  apexStep: number,
-): MotionStudyModel['timeline'] {
+  { states, example, heights, apexStep }: ProjectileRun,
+): TimelineModel {
   return {
     title: t('studyAifg.projectile-trajectory.model.timeline.title'),
     xLabel: t('studyAifg.projectile-trajectory.model.timeline.xLabel'),
@@ -337,16 +358,8 @@ function timelineOf(
   };
 }
 
-function motionOf(
-  left: number,
-  right: number,
-  example: ProjectileParameters,
-  heights: number[],
-  landing: ProjectileLanding,
-  states: readonly ProjectileState[],
-  path: readonly MotionLink[],
-  t: StudyTranslate,
-): MotionStudyModel['motion'] {
+function motionOf(t: StudyTranslate, run: ProjectileRun): MotionModel {
+  const { left, right, example, heights, landing, states } = run;
   return {
     bounds: {
       minX: left,
@@ -354,16 +367,14 @@ function motionOf(
       minY: -Math.max(...heights, example.landingHeight, landing.apexHeight) - 4,
       maxY: -Math.min(...heights, example.landingHeight) + 4 + example.gravity * example.timeStep,
     },
-    frames: states.map((state) => frameOf(state, example, landing, left, right, path, t)),
+    frames: states.map((state) => frameOf(t, run, state)),
     trail: true,
   };
 }
 
 function momentsOf(
   t: StudyTranslate,
-  apexStep: number,
-  landed: boolean,
-  lastStep: number,
+  { apexStep, landed, lastStep }: ProjectileRun,
 ): MotionStudyModel['moments'] {
   return [
     { label: t('studyAifg.projectile-trajectory.model.moments.labels.launch'), step: 0 },
@@ -437,14 +448,27 @@ export function presentStudy(example: ProjectileParameters, t: StudyTranslate): 
     tone: 'actual',
   }));
 
+  const run: ProjectileRun = {
+    example,
+    states,
+    heights,
+    apexStep,
+    left,
+    right,
+    landing,
+    path,
+    landed,
+    lastStep,
+  };
+
   return {
     family: 'motion',
-    motion: motionOf(left, right, example, heights, landing, states, path, t),
-    timeline: timelineOf(t, states, example, heights, apexStep),
+    motion: motionOf(t, run),
+    timeline: timelineOf(t, run),
     initialStep: apexStep,
-    moments: momentsOf(t, apexStep, landed, lastStep),
+    moments: momentsOf(t, run),
     legend: legendOf(t),
-    caption: t('studyAifg.projectile-trajectory.model.caption'),
+    caption: t('studyAifg.projectile-trajectory.model.overview.caption'),
     comparison: raisedPlane(example, t, landing),
     inputs: inputsOf(t),
   };
