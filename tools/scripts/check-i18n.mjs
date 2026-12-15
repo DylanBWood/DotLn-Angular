@@ -34,6 +34,25 @@ export function houseSignalSource(path) {
   return text;
 }
 
+// Course ids are data, including punctuation that cannot be pasted into a
+// template literal. Check their exact dictionary and scan all other keys as usual.
+export function courseMessageFindings(ladder, names) {
+  const expected = new Set([...ladder.courses.map((c) => c.id), 'roll']);
+  const fields = ['title', 'watch', 'hint'];
+  const problems = [];
+  for (const id of expected) {
+    const row = names?.[id];
+    for (const field of fields) {
+      if (typeof row?.[field] !== 'string' || !row[field].trim())
+        problems.push('missing ' + id + '.' + field);
+    }
+    for (const field of Object.keys(row ?? {}))
+      if (!fields.includes(field)) problems.push('unused ' + id + '.' + field);
+  }
+  for (const id of Object.keys(names ?? {})) if (!expected.has(id)) problems.push('unused ' + id);
+  return problems;
+}
+
 export function checkI18n({ paths, translationsPath = 'apps/dotln/public/i18n' } = {}) {
   const catalogPath = resolve(workspaceRoot, translationsPath, 'en.json');
   if (!existsSync(catalogPath) || !statSync(catalogPath).isFile()) {
@@ -51,7 +70,22 @@ export function checkI18n({ paths, translationsPath = 'apps/dotln/public/i18n' }
   try {
     const languageDirectory = join(scratch, 'languages');
     mkdirSync(languageDirectory);
-    writeFileSync(join(languageDirectory, 'en.json'), readFileSync(catalogPath));
+    const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
+    if (!paths) {
+      const ladder = JSON.parse(
+        readFileSync(
+          join(workspaceRoot, 'libs/features/scene/src/testing/fixtures/scene-courses.json'),
+          'utf8',
+        ),
+      );
+      const problems = courseMessageFindings(ladder, catalog.scene.courses.names);
+      if (problems.length) {
+        for (const problem of problems) console.error('FAIL course messages: ' + problem);
+        return 1;
+      }
+      delete catalog.scene.courses.names;
+    }
+    writeFileSync(join(languageDirectory, 'en.json'), JSON.stringify(catalog));
     let index = 0;
     for (const template of templates(paths).filter(
       (entry) => !/\.spec\.ts#|\/testing\//.test(entry.id),

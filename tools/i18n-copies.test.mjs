@@ -1,3 +1,4 @@
+import { courseMessageFindings } from './scripts/check-i18n.mjs';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
@@ -27,4 +28,16 @@ test('model specs use exactly the lazy study message catalogs served by the app'
       .map(({ name }) => [name, read(`../apps/dotln/public/i18n/${name}/en.json`)]),
   );
   assert.deepEqual(read('../libs/features/tools/testing/src/lib/study-en.json'), catalogs);
+});
+
+test('course ids are dictionary keys even with an apostrophe', () => {
+  const id = "runner's lap";
+  const ladder = { courses: [{ id }] };
+  const row = { title: 'Title', watch: 'Watch', hint: 'Hint' };
+  const names = { roll: row, [id]: row };
+  assert.deepEqual(courseMessageFindings(ladder, names), []);
+  assert.deepEqual(courseMessageFindings(ladder, { ...names, [id]: { ...row, hint: ' ' } }), [
+    'missing ' + id + '.hint',
+  ]);
+  assert.deepEqual(courseMessageFindings(ladder, { ...names, other: row }), ['unused other']);
 });

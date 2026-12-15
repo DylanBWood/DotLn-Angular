@@ -1,0 +1,132 @@
+@let digits = '1.2-2';
+@let amountDigits = '1.0-2';
+@let vm = model();
+@let entry = vm.entry;
+@let field = vm.field;
+<div class="board">
+  <div class="score">
+    <div class="eyebrow">
+      {{ 'scene.courses.figure' | t }} <span>{{ 'scene.courses.lower' | t }}</span>
+    </div>
+    <div data-figure aria-live="polite" [class.text]="!field || field.judgment.figure === null">
+      @if (!field) {
+        {{ 'scene.courses.waiting' | t }}
+      } @else if (field.judgment.figure === null) {
+        {{ 'scene.courses.noneYet' | t }}
+      } @else {
+        <span translate="no">{{ field.judgment.figure | number: digits }}</span>
+      }
+    </div>
+    <div class="detail">
+      @if (field?.behind) {
+        @if (field?.edit; as edit) {
+          {{
+            'scene.courses.behind'
+              | t: { name: knobs[edit.name]?.() ?? edit.name, value: edit.value }
+          }}
+        } @else {
+          {{ 'scene.courses.scoring' | t }}
+        }
+      } @else if (delta() !== null) {
+        {{ 'scene.courses.delta' | t: { amount: delta() | number: digits } }}
+      }
+    </div>
+  </div>
+  <div class="targets">
+    <div>
+      <span>{{ 'scene.courses.house' | t }}</span>
+      @if (entry.house === null) {
+        <b>{{ 'scene.courses.noHouse' | t }}</b>
+      } @else if (entry.house === undefined) {
+        <b>{{ 'scene.courses.pending' | t }}</b>
+      } @else {
+        <b data-house translate="no">{{ entry.house | number: digits }}</b>
+      }
+    </div>
+    <div>
+      <span>{{ 'scene.courses.best' | t }}</span>
+      @if (entry.confirming) {
+        <b>{{ 'scene.courses.confirm' | t: { figure: entry.best?.figure | number: digits } }}</b>
+      } @else if (entry.confirmed === null) {
+        <b>{{ 'scene.courses.dash' | t }}</b>
+      } @else {
+        <b data-best translate="no">{{ entry.confirmed | number: digits }}</b>
+      }
+    </div>
+    <div>
+      <span>{{ 'scene.courses.next' | t }}</span>
+      @if (next(); as mark) {
+        @if (mark.figure === null || mark.figure === undefined) {
+          <b>{{ 'scene.courses.finish' | t }}</b>
+        } @else if (mark === entry.marks[0]) {
+          <b>{{ 'scene.courses.below' | t: { value: mark.figure | number: digits } }}</b>
+        } @else {
+          <b>{{ 'scene.courses.upTo' | t: { value: mark.figure | number: digits } }}</b>
+        }
+      } @else {
+        <b>{{ 'scene.courses.all' | t }}</b>
+      }
+    </div>
+    @if (vm.spark) {
+      <svg
+        viewBox="0 0 100 28"
+        preserveAspectRatio="none"
+        role="img"
+        [attr.aria-label]="'scene.courses.spark' | t"
+      >
+        <polyline [attr.points]="vm.spark" />
+      </svg>
+    }
+  </div>
+  <div class="readings">
+    <div class="parts">
+      @for (part of field?.judgment?.parts; track part.key) {
+        <div>
+          <span translate="no">{{ parts[part.key]() }}</span>
+          <b translate="no" [attr.data-part]="part.key">{{ part.amount | number: amountDigits }}</b>
+          @if (part.cost !== 1) {
+            <span>{{ 'scene.courses.cost' | t: { cost: part.cost } }}</span>
+          }
+        </div>
+      }
+    </div>
+    <div class="starts">
+      <span data-coverage>{{
+        'scene.courses.starts'
+          | t: { count: field?.judgment?.covered ?? 0, total: vm.course.seeds.length }
+      }}</span>
+      @for (chip of field?.chips ?? vm.waitingChips; track chip.seed) {
+        <button
+          type="button"
+          [attr.data-start]="chip.seed"
+          [attr.aria-pressed]="vm.seed === chip.seed"
+          [title]="'scene.courses.seed' | t: { seed: chip.seed }"
+          (click)="chosen.emit(chip.seed)"
+        >
+          <span class="seed">{{ 'scene.courses.seed' | t: { seed: chip.seed } }}</span>
+          @if (chip.figure === undefined) {
+            {{ 'scene.courses.pending' | t }}
+          } @else if (chip.figure === null) {
+            {{ 'scene.courses.dash' | t }}
+          } @else {
+            <span translate="no">{{ chip.figure | number: digits }}</span>
+          }
+        </button>
+      }
+    </div>
+  </div>
+</div>
+@if (field?.failed?.length) {
+  <div class="failures">
+    @for (row of field?.failed; track row.seed) {
+      <span
+        >{{ 'scene.courses.failedStart' | t: { seed: row.seed } }}
+        @for (key of states(row); track key) {
+          <b>{{
+            'scene.courses.activity' | t: { count: row.counts[key], state: activities[key]() }
+          }}</b>
+        }
+      </span>
+    }
+  </div>
+}

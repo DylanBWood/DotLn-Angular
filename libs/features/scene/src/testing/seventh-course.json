@@ -1,0 +1,9 @@
+{
+  "from": 0,
+  "id": "last-lap",
+  "messages": {
+    "title": "Last lap",
+    "watch": "Watch the corners.",
+    "hint": "Close up the last turn."
+  }
+}

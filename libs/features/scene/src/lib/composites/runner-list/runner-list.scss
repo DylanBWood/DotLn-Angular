@@ -1,0 +1,34 @@
+summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5em 0.65em;
+  border: 1px solid var(--dotln-border-strong);
+  border-radius: 0.3rem;
+  background: var(--dotln-surface);
+}
+summary:focus-visible {
+  outline: var(--dotln-focus);
+  outline-offset: 2px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.4em;
+  border-block-end: 1px solid var(--dotln-border);
+}
+tbody th {
+  font-weight: 500;
+  color: var(--dotln-muted);
+}
+
+tbody span {
+  display: block;
+  color: var(--dotln-ink);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}

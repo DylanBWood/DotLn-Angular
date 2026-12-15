@@ -5,6 +5,7 @@ import type { BrowserStorage } from '@dotln-angular/data-access';
 import { provideStorageTokenTestKit } from '@dotln-angular/data-access/testing';
 import { provideDotlnI18nTestKit } from '@dotln-angular/i18n/testing';
 import type { Tool } from '@dotln-angular/models';
+import { CourseStore } from '@dotln-angular/scene-data-access';
 import { provideSceneStoreTestKit } from '@dotln-angular/scene-data-access/testing';
 import type { SceneDefinition } from '@dotln-angular/scene-engine';
 
@@ -13,17 +14,25 @@ import {
   SceneClock,
   SceneClockDriverToken,
 } from '../../../src/lib/clock/scene-clock';
+import { ladderOf } from '../../../src/lib/courses/ladder';
+import { CourseFacade } from '../../../src/lib/facades/course.facade';
 import { SceneFacade } from '../../../src/lib/facades/scene.facade';
 import { SceneLayers } from '../../../src/lib/facades/scene-layers';
+import { SceneTools } from '../../../src/lib/facades/scene-tools';
+import type { AttemptRunner } from '../../../src/lib/models/attempt-runner';
 import {
+  SceneAttemptRunnerToken,
   SceneDefinitionToken,
   SceneDemosToken,
+  SceneLadderToken,
   SceneReducedMotionToken,
   SceneSeedSourceToken,
 } from '../../../src/lib/models/scene-tokens';
 import { sceneDemos, sceneTwenty } from '../../../src/lib/providers/provide-scene-feature';
 import { NullSceneRenderer } from '../../../src/lib/renderers/null-scene-renderer';
+import { inlineAttemptRunner } from '../../../src/lib/workers/inline-attempt-runner';
 import { SceneRendererFactoryToken } from '../../../src/lib/wrappers/scene-canvas/scene-renderer-factory';
+import courses from '../../../src/testing/fixtures/scene-courses.json';
 import en from './scene-en.json';
 
 export function provideSceneDemosTokenTestKit() {
@@ -101,7 +110,27 @@ export function provideSceneFacadeTestKit(options: SceneFacadeKitOptions = {}) {
       ...provideDotlnI18nTestKit({ langs: { en } }).providers,
       provideRouter([]),
       SceneLayers,
+      SceneTools,
+      CourseStore,
+      ...provideSceneAttemptRunnerTokenTestKit().providers,
+      ...provideSceneLadderTokenTestKit().providers,
       SceneFacade,
     ],
   };
+}
+
+export function provideSceneToolsTestKit(tools: readonly Tool[] = catalogFixture) {
+  const catalog = provideCatalogTestKit(tools);
+  return { ...catalog, providers: [...catalog.providers, SceneTools] };
+}
+export function provideSceneAttemptRunnerTokenTestKit(runner: AttemptRunner = inlineAttemptRunner) {
+  return { runner, providers: [{ provide: SceneAttemptRunnerToken, useValue: runner }] };
+}
+export function provideSceneLadderTokenTestKit(document: unknown = courses) {
+  return { providers: [{ provide: SceneLadderToken, useValue: ladderOf(document) }] };
+}
+
+export function provideCourseFacadeTestKit(options: SceneFacadeKitOptions = {}) {
+  const kit = provideSceneFacadeTestKit(options);
+  return { ...kit, providers: [...kit.providers, CourseFacade] };
 }

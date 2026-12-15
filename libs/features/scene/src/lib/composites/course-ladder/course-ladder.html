@@ -1,0 +1,70 @@
+@let digits = '1.2-2';
+@let vm = model();
+<nav [attr.aria-label]="'scene.courses.ladder' | t">
+  @for (entry of vm.entries; track entry.id) {
+    <button
+      class="course"
+      type="button"
+      (click)="chosen.emit(entry.id)"
+      [attr.data-course]="entry.id"
+      [attr.aria-current]="vm.roll === null && entry.id === vm.course.id ? 'page' : null"
+    >
+      @let ordinal = $index + 1 | number: '2.0';
+      <div class="name">
+        <span class="ordinal" translate="no">{{ ordinal }}</span>
+        <strong>{{ entry.name + '.title' | t }}</strong>
+      </div>
+      <div class="standing">
+        <span class="marks">
+          @for (mark of entry.marks; track $index) {
+            @let target =
+              mark.figure === null ? ('scene.courses.finish' | t) : (mark.figure | number: digits);
+            @let state =
+              mark.earned ? ('scene.courses.earned' | t) : ('scene.courses.unearned' | t);
+            @let message = 'scene.courses.mark' | t: { number: $index + 1, target, state };
+            <span
+              translate="no"
+              role="img"
+              [attr.aria-label]="message"
+              [title]="message"
+              [class.earned]="mark.earned"
+            ></span>
+          }
+        </span>
+        @if (entry.confirming) {
+          {{ 'scene.courses.confirm' | t: { figure: entry.best?.figure | number: digits } }}
+        } @else if (entry.confirmed !== null) {
+          <span translate="no">{{ entry.confirmed | number: digits }}</span>
+        } @else {
+          {{ 'scene.courses.dash' | t }}
+        }
+      </div>
+    </button>
+  }
+</nav>
+<button class="roll" type="button" [disabled]="vm.rolling" (click)="roll.emit()">
+  <svg viewBox="0 0 20 20" aria-hidden="true">
+    <rect
+      x="2"
+      y="2"
+      width="16"
+      height="16"
+      rx="3"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+    />
+    <circle cx="6" cy="6" r="1.5" />
+    <circle cx="14" cy="6" r="1.5" />
+    <circle cx="10" cy="10" r="1.5" />
+    <circle cx="6" cy="14" r="1.5" />
+    <circle cx="14" cy="14" r="1.5" />
+  </svg>
+  @if (vm.rolling) {
+    {{ 'scene.courses.rolling' | t }}
+  } @else if (vm.roll === null) {
+    {{ 'scene.courses.roll' | t }}
+  } @else {
+    {{ 'scene.courses.again' | t }}
+  }
+</button>

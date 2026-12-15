@@ -1,0 +1,113 @@
+<dotln-visually-hidden
+  ><h1>{{ 'scene.title' | t }}</h1></dotln-visually-hidden
+>
+@if (facade.source.status() === 'failed') {
+  <p role="alert">
+    {{ 'scene.courses.failed' | t }}
+    <button type="button" (click)="facade.source.load()">{{ 'scene.courses.retry' | t }}</button>
+  </p>
+} @else if (facade.vm(); as vm) {
+  <div class="studio" [attr.data-pending]="vm.pending">
+    <div class="strip">
+      <scene-course-ladder [model]="vm" (chosen)="choose($event)" (roll)="facade.roll()" />
+      <details class="free">
+        <summary>{{ 'scene.courses.free' | t }}</summary>
+        <div>
+          @for (entry of facade.shelf; track entry.id) {
+            <a translate="no" [routerLink]="route" [queryParams]="{ scene: entry.id }">{{
+              entry.title()
+            }}</a>
+            <p translate="no">{{ entry.watch() }}</p>
+          }
+        </div>
+      </details>
+    </div>
+    <div class="intro">
+      <h2>{{ vm.entry.name + '.title' | t: { seed: vm.roll } }}</h2>
+      <div>
+        <p>{{ vm.entry.name + '.watch' | t: { seed: vm.roll } }}</p>
+        <p>{{ vm.entry.name + '.hint' | t: { seed: vm.roll } }}</p>
+      </div>
+    </div>
+    <div class="notice" role="status">
+      @if (vm.empty) {
+        {{ 'scene.courses.notFound' | t }}
+      }
+      @if (vm.unknown) {
+        {{ 'scene.courses.unknown' | t }}
+      }
+      @if (vm.entry.lostDeck) {
+        {{ 'scene.courses.lostDeck' | t }}
+      }
+      @if (vm.entry.lostBest) {
+        {{ 'scene.courses.lostBest' | t }}
+      }
+      @if (vm.entry.earlier) {
+        {{ 'scene.courses.earlierBest' | t }}
+      }
+      @if (vm.unreadable) {
+        {{ 'scene.courses.unreadable' | t }}
+      }
+      @if (vm.storageFailed) {
+        {{ 'scene.courses.unwritable' | t }}
+      }
+    </div>
+    <scene-runner-paths-layout>
+      <scene-figure-board board-slot [model]="vm" (chosen)="facade.chooseSeed($event)" />
+      @if (vm.canvas; as field) {
+        <ng-container field-slot
+          ><scene-canvas
+            [frames]="field.frames"
+            [paths]="field.paths"
+            [playhead]="vm.tick"
+            [ghostFrames]="field.ghost"
+            [units]="vm.styles"
+            [motion]="!facade.reduced"
+            [layers]="facade.display.enabled()"
+            [labels]="facade.display.options()"
+            [label]="'scene.courses.paths' | t: { seed: vm.seed, tick: vm.tick }"
+        /></ng-container>
+      }
+      <scene-attempt-transport
+        transport-slot
+        [model]="vm"
+        (played)="facade.play()"
+        (scrubbed)="facade.scrub($event)"
+        (raced)="facade.race()"
+      />
+      <scene-knob-deck
+        deck-slot
+        [model]="vm"
+        (preview)="facade.input($event)"
+        (cancelled)="facade.cancel()"
+        (committed)="facade.change($event)"
+        (focused)="facade.focus($event)"
+        (added)="facade.add($event)"
+        (removed)="facade.remove($event)"
+        (moved)="facade.move($event.index, $event.direction)"
+        (undo)="facade.undo()"
+        (redo)="facade.redo()"
+        (house)="facade.reset()"
+        (restore)="facade.restore()"
+      />
+    </scene-runner-paths-layout>
+  </div>
+  <div class="below">
+    <div class="key">
+      <span>{{ 'scene.courses.pathKey' | t }}</span
+      ><span>{{ 'scene.courses.touchKey' | t }}</span
+      ><span>{{ 'scene.courses.downKey' | t }}</span>
+    </div>
+    <scene-layer-switches
+      [enabled]="facade.display.enabled()"
+      [options]="facade.display.options()"
+      (toggled)="facade.display.setLayer($event.layer, $event.shown)"
+      (edited)="facade.display.changeOptions($event)"
+    />
+    @if (vm.field?.result; as result) {
+      <scene-runner-list [result]="result" [frame]="vm.field.frame" />
+    }
+  </div>
+} @else {
+  <p role="status">{{ 'scene.courses.loading' | t }}</p>
+}

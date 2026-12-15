@@ -27,6 +27,7 @@ import {
   defaultLabelOptions,
   type LabelOptions,
 } from '../../mappers/floating-labels/floating-labels';
+import type { Paths } from '../../models/attempt-runner';
 import type { FieldToolId, SceneLayerId } from '../../models/scene-view-model';
 import type { SceneGhost, SceneRenderer, SceneUnitStyle } from '../../renderers/scene-renderer';
 import { fieldView, toField, unitAt } from './field-view';
@@ -84,7 +85,8 @@ function snapped(from: Vec2, to: Vec2, snap: boolean): Vec2 {
   template: `
     <canvas
       #surface
-      tabindex="0"
+      [attr.tabindex]="paths()?null:0"
+      [style.pointer-events]="paths()?'none':null"
       role="img"
       translate="no"
       [attr.aria-label]="label()"
@@ -162,6 +164,8 @@ export class SceneCanvas {
   readonly arrows = input<readonly PreviewArrow[]>([]);
   /** Another branch's frames: its units are drawn faintly under this one's, frame for frame. */
   readonly ghostFrames = input<readonly SceneFrame[]>([]);
+  readonly paths = input<Paths>();
+  readonly playhead = input<number>();
   readonly units = input<readonly SceneUnitStyle[]>([]);
   readonly motion = input(true);
   readonly label = input('');
@@ -226,6 +230,7 @@ export class SceneCanvas {
       const renderer = this.#createRenderer(canvas, {
         styles: () => untracked(this.units),
         motion: () => untracked(this.motion),
+        paths: () => untracked(this.paths),
         search: () => untracked(this.search),
         layers: () => untracked(this.layers),
         labels: () => untracked(this.labels),
@@ -241,7 +246,7 @@ export class SceneCanvas {
     effect((onCleanup) => {
       const subscription = this.frames().subscribe((frame) => {
         this.#frame = frame;
-        this.#paint();
+        if (!untracked(this.paths)) this.#paint();
       });
       onCleanup(() => subscription.unsubscribe());
     });
@@ -251,6 +256,8 @@ export class SceneCanvas {
       this.selection();
       this.arrows();
       this.ghostFrames();
+      this.paths();
+      this.playhead();
       this.units();
       this.search();
       this.layers();
@@ -278,7 +285,7 @@ export class SceneCanvas {
     const frames = untracked(this.ghostFrames);
     const first = frames[0]?.frameNo ?? 0;
     // Past the end of its window the ghost stands where it finished.
-    const offset = frameNo - first;
+    const offset = (untracked(this.playhead) ?? frameNo) - first;
     const units = frames[Math.min(offset, frames.length - 1)]?.units ?? [];
     const bullets = frames[offset]?.bullets ?? [];
     return arrows.length === 0 && units.length === 0 ? null : { arrows, units, bullets };

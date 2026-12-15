@@ -13,7 +13,7 @@ import {
   Subject,
 } from 'rxjs';
 
-import { CatalogToken, sceneTools } from '@dotln-angular/catalog';
+import { CatalogToken } from '@dotln-angular/catalog';
 import { BasePaths } from '@dotln-angular/core';
 import { scenePageEvents } from '@dotln-angular/events';
 import type { Tool, ToolId, TransformKind } from '@dotln-angular/models';
@@ -77,7 +77,6 @@ import {
   arriveToolId,
   defaultParams,
   isPathTool,
-  isRunnable,
   isTypedTool,
   mapToolToStep,
   type SceneTool,
@@ -104,6 +103,7 @@ import { MetricHistory } from './metric-history';
 import { sceneLabels } from './scene-labels';
 import { SceneLayers } from './scene-layers';
 import { sceneShelf } from './scene-shelf';
+import { SceneTools } from './scene-tools';
 
 /** One change to the run, folded in turn with the clock's ticks. */
 type RunCommand = (run: SceneRun) => SceneRun;
@@ -130,7 +130,6 @@ interface LiveTool {
 const framesPerSample = 6;
 const trialFrames = 600;
 const trialSampleEvery = 10;
-const sceneWork = 'aifg';
 const noArrows: readonly PreviewArrow[] = [];
 const noSlots: readonly SlotAssignment[] = [];
 
@@ -176,8 +175,9 @@ export class SceneFacade {
   readonly #definition = computed(() => ({ ...this.#baseDefinition(), seed: this.#seed() }));
   readonly #feel = signal(false);
   readonly #selection = signal<readonly UnitId[]>([]);
-  readonly #catalogStatus = signal<'loading' | 'ready' | 'failed'>('loading');
-  readonly #tools = signal<readonly SceneTool[]>([]);
+  readonly #source = inject(SceneTools);
+  readonly #catalogStatus = this.#source.status;
+  readonly #tools = this.#source.tools;
   readonly #chosenId = signal<ToolId | null>(null);
   readonly #params = signal<Readonly<Record<string, number>>>({});
   readonly #pathEdited = signal(false);
@@ -529,7 +529,6 @@ export class SceneFacade {
           this.play();
       });
     });
-    void this.#loadTools();
   }
 
   /** The painter takes every fold through `frames$`; the page takes a sample of them. */
@@ -568,19 +567,8 @@ export class SceneFacade {
     this.#sample.set(this.#capture());
   }
 
-  async #loadTools() {
-    this.#catalogStatus.set('loading');
-    try {
-      const rows = await this.#catalog.load(sceneWork);
-      this.#tools.set(sceneTools(sceneWork)(rows).filter(isRunnable));
-      this.#catalogStatus.set('ready');
-    } catch {
-      this.#catalogStatus.set('failed');
-    }
-  }
-
   retryCatalog() {
-    void this.#loadTools();
+    void this.#source.load();
   }
 
   // Only the one list the rail shows can answer a URL. Anything else arrives with nothing chosen
@@ -1086,7 +1074,7 @@ export class SceneFacade {
     if (reopening && requested && this.#catalogStatus() === 'ready')
       void this.#honourRequest(requested);
     void this.#router.navigate([], {
-      queryParams: { scene: id === this.#home.id ? null : id },
+      queryParams: { scene: id },
       queryParamsHandling: 'merge',
     });
   }

@@ -1,0 +1,44 @@
+@let vm = model();
+@let end = vm.field?.result?.tick;
+@let length = vm.field?.length ?? vm.course.limit;
+<button type="button" class="play" (click)="played.emit()">
+  <svg viewBox="0 0 16 16" aria-hidden="true">
+    @if (vm.playing) {
+      <path d="M3 2h4v12H3zM9 2h4v12H9z" />
+    } @else {
+      <path d="M3 2l11 6-11 6z" />
+    }
+  </svg>
+  @if (vm.playing) {
+    {{ 'scene.courses.pause' | t }}
+  } @else {
+    {{ 'scene.courses.play' | t }}
+  }
+</button>
+<div class="dial">
+  <b>{{ 'scene.courses.time' | t: { seconds: vm.tick / 60 | number: '1.2-2' } }}</b>
+  <small>{{ 'scene.courses.tick' | t: { tick: vm.tick } }}</small>
+</div>
+<div class="rail">
+  <input
+    #playhead
+    type="range"
+    min="0"
+    [max]="length"
+    step="1"
+    [value]="vm.tick"
+    [attr.aria-label]="'scene.courses.playhead' | t"
+    (input)="scrubbed.emit(playhead.valueAsNumber)"
+  />
+  @if (end !== undefined) {
+    <i [style.left.%]="(100 * end) / (length || 1)"></i>
+    <small>{{ 'scene.courses.end' | t: { seconds: end / 60 | number: '1.2-2', tick: end } }}</small>
+  }
+</div>
+<button type="button" class="race" [attr.aria-pressed]="vm.race" (click)="raced.emit()">
+  @if (vm.entry.best) {
+    {{ 'scene.courses.raceBest' | t }}
+  } @else {
+    {{ 'scene.courses.raceHouse' | t }}
+  }
+</button>
