@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { createServer } from 'vite';
+import { sceneTransformKinds } from './catalog/check-catalog.mjs';
 import { isMain, workspaceRoot } from './source-files.mjs';
 
 export const sceneFixtureDirectory = resolve(
@@ -80,6 +81,64 @@ export function sceneFindings(scene) {
   return findings;
 }
 
+function railTools() {
+  const directory = resolve(workspaceRoot, 'libs/shared/catalog/src/data');
+  const tools = ['a', 'b'].flatMap(
+    (batch) =>
+      JSON.parse(readFileSync(resolve(directory, 'tools-aifg-' + batch + '.json'), 'utf8')).tools,
+  );
+  return new Map(
+    tools
+      .filter(
+        (tool) =>
+          tool.status === 'typed' && sceneTransformKinds.includes(tool.faces.transform.kind),
+      )
+      .map((tool) => [tool.id, tool.faces.transform]),
+  );
+}
+
+function checkCard(course, card, tools) {
+  const { toolId, kind, params, at } = card;
+  const fail = (reason) => {
+    throw new Error(course.id + ' card ' + toolId + ' ' + reason);
+  };
+  if (!course.hand.includes(toolId)) fail('outside the hand');
+  const transform = tools.get(toolId);
+  if (transform.kind !== kind) fail('wrong kind');
+  if (at > course.limit) fail('start past the limit');
+  if (Object.keys(params).length !== transform.params.length) fail('wrong parameter count');
+  for (const { name, min, max } of transform.params)
+    if (!Object.hasOwn(params, name) || params[name] < min || params[name] > max)
+      fail('invalid parameter ' + name);
+}
+
+export function checkCourses(document) {
+  const ajv = new Ajv2020({ allErrors: true, allowUnionTypes: true });
+  ajv.addSchema(readFixture('scene-v0.schema.json'), 'urn:dotln:scene-v0');
+  ajv.addSchema(readFixture('scene-v1.schema.json'), 'urn:dotln:scene-v1');
+  const validate = ajv.compile(readFixture('scene-courses-v1.schema.json'));
+  if (!validate(document)) throw new Error('scene-courses.json ' + ajv.errorsText(validate.errors));
+  const ids = new Set();
+  const tools = railTools();
+  for (const course of [...document.courses, document.roll]) {
+    if (ids.has(course.id)) throw new Error('duplicate course ' + course.id);
+    ids.add(course.id);
+    const findings = sceneFindings(course.scene);
+    if (findings.length) throw new Error(course.id + ' ' + findings.join(', '));
+    // The random stream advances a 32-bit state. Distinct JSON numbers can
+    // otherwise produce the same offsets for every runner.
+    if (new Set(course.seeds.map((seed) => seed >>> 0)).size !== course.seeds.length)
+      throw new Error(course.id + ' repeated start state');
+    const roster = new Set(course.scene.units.map((unit) => unit.id));
+    for (const id of course.runners)
+      if (!roster.has(id)) throw new Error(course.id + ' unknown runner ' + id);
+    for (const id of course.hand)
+      if (!tools.has(id)) throw new Error(course.id + ' unknown rail tool ' + id);
+    for (const setup of [course.house, ...course.marks.map((mark) => mark.proof)])
+      for (const card of setup.cards) checkCard(course, card, tools);
+  }
+}
+
 export function checkSceneFixtures(read = readFixture) {
   const legacy = sceneValidator();
   const demo = sceneValidator('scene-v1');
@@ -119,6 +178,8 @@ export function checkSceneFixtures(read = readFixture) {
     if (findings.length) throw new Error(`${name}: ${findings.join('; ')}`);
     console.log(`PASS ${name}: ${fixture.schema}`);
   }
+  checkCourses(read('scene-courses.json'));
+  console.log('PASS scene-courses.json: scene-courses-v1');
 }
 
 /** Load the same TypeScript reader the shelf and the import control use, with workspace aliases. */

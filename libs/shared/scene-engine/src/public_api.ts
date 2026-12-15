@@ -1,3 +1,15 @@
+export { rolledCourse } from './lib/roll';
+export {
+  type AttemptObserver,
+  type AttemptResult,
+  type FigurePart,
+  type Goals,
+  goals,
+  judgmentOf,
+  judgeSetup,
+  runAttempt,
+} from './lib/attempt';
+export { type Card, type Course, type Mark, type Setup, startOf, stepsOf } from './lib/course';
 export { blend, firstActive, type WeightedSteering } from './lib/blending';
 export {
   advanceFormation,

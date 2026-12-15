@@ -1,0 +1,4843 @@
+{
+  "schema": "scene-courses-v1",
+  "courses": [
+    {
+      "id": "open-ground",
+      "goal": "reach",
+      "scene": {
+        "schema": "scene-v1",
+        "id": "open-ground",
+        "sceneType": "units-on-terrain",
+        "field": {
+          "width": 120,
+          "height": 80
+        },
+        "seed": 20261030,
+        "units": [
+          {
+            "id": "unit-01",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 17.9,
+              "y": 15.2
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.732,
+              "y": -0.681
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-02",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 44.2,
+              "y": 16.6
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.587,
+              "y": 0.81
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-03",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 60.4,
+              "y": 16.2
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.991,
+              "y": -0.132
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-04",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 77.9,
+              "y": 16.7
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.561,
+              "y": 0.828
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-05",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 105.7,
+              "y": 11.7
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.914,
+              "y": -0.405
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-06",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16.4,
+              "y": 27.1
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.222,
+              "y": 0.975
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-07",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 33,
+              "y": 28.6
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.048,
+              "y": 0.999
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-08",
+            "labels": {
+              "lifecycle": "refuter",
+              "uifa": "tester"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 57,
+              "y": 32
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 1,
+              "y": -0.008
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-09",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 83.8,
+              "y": 35.6
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.335,
+              "y": 0.942
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-10",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 100.5,
+              "y": 28.8
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.157,
+              "y": -0.988
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-11",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 15.4,
+              "y": 47
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.999,
+              "y": -0.051
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-12",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 39,
+              "y": 50.8
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.998,
+              "y": 0.058
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-13",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 61.8,
+              "y": 52.7
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.798,
+              "y": -0.602
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-14",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 76.9,
+              "y": 48.5
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.632,
+              "y": 0.775
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-15",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 105.1,
+              "y": 52.5
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.928,
+              "y": 0.373
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-16",
+            "labels": {
+              "lifecycle": "release-close",
+              "uifa": "devops"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 14.2,
+              "y": 70.5
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.527,
+              "y": 0.85
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-17",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 37.1,
+              "y": 67.1
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.012,
+              "y": -1
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-18",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 54.4,
+              "y": 66
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.59,
+              "y": -0.807
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-19",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 77.5,
+              "y": 65.3
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.297,
+              "y": -0.955
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-20",
+            "labels": {
+              "lifecycle": "planner",
+              "uifa": "product-lead"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 99,
+              "y": 63.3
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.663,
+              "y": 0.749
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          }
+        ]
+      },
+      "runners": [
+        "unit-01",
+        "unit-02",
+        "unit-03",
+        "unit-04",
+        "unit-05",
+        "unit-06",
+        "unit-07",
+        "unit-08",
+        "unit-09",
+        "unit-10",
+        "unit-11",
+        "unit-12",
+        "unit-13",
+        "unit-14",
+        "unit-15",
+        "unit-16",
+        "unit-17",
+        "unit-18",
+        "unit-19",
+        "unit-20"
+      ],
+      "steps": [
+        {
+          "at": 0,
+          "toolId": "objective",
+          "kind": "objective.set",
+          "selection": [],
+          "params": {
+            "x": 60,
+            "y": 40
+          }
+        }
+      ],
+      "limit": 2400,
+      "seeds": [1, 2, 3, 4, 5],
+      "scatter": 1,
+      "touch": 1,
+      "down": 5,
+      "hand": ["aifg-a:222", "aifg-a:112", "aifg-a:131", "aifg-a:134"],
+      "house": {
+        "cards": [
+          {
+            "at": 0,
+            "toolId": "aifg-a:222",
+            "kind": "path.find",
+            "params": {
+              "heuristic": 3
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:112",
+            "kind": "steer.blend",
+            "params": {
+              "arrive-weight": 1,
+              "slow-radius": 10,
+              "target-radius": 1,
+              "time-to-target": 0.25
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:131",
+            "kind": "steer.blend",
+            "params": {
+              "separation-weight": 1,
+              "threshold": 3,
+              "falloff": 2
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:134",
+            "kind": "steer.blend",
+            "params": {
+              "avoidance-weight": 2
+            }
+          }
+        ],
+        "figure": 12.89
+      },
+      "marks": [
+        {
+          "figure": 8.2,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 30.4,
+                  "target-radius": 1,
+                  "time-to-target": 0.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 1,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 2
+                }
+              }
+            ],
+            "figure": 8.09
+          }
+        },
+        {
+          "figure": 7.6,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 20.6,
+                  "target-radius": 1,
+                  "time-to-target": 0.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 1,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 2
+                }
+              }
+            ],
+            "figure": 7.403333333333333
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-door",
+      "goal": "reach",
+      "scene": {
+        "schema": "scene-v1",
+        "id": "the-door",
+        "sceneType": "units-on-terrain",
+        "field": {
+          "width": 120,
+          "height": 80
+        },
+        "seed": 20261030,
+        "units": [
+          {
+            "id": "unit-01",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.732,
+              "y": -0.681
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-02",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.587,
+              "y": 0.81
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-03",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 16,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.991,
+              "y": -0.132
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-04",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.561,
+              "y": 0.828
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-05",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.914,
+              "y": -0.405
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-06",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.222,
+              "y": 0.975
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-07",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.048,
+              "y": 0.999
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-08",
+            "labels": {
+              "lifecycle": "refuter",
+              "uifa": "tester"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 16,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 1,
+              "y": -0.008
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-09",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 20,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.335,
+              "y": 0.942
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-10",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.157,
+              "y": -0.988
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-11",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.999,
+              "y": -0.051
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-12",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 12,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.998,
+              "y": 0.058
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-13",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.798,
+              "y": -0.602
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-14",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.632,
+              "y": 0.775
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-15",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.928,
+              "y": 0.373
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-16",
+            "labels": {
+              "lifecycle": "release-close",
+              "uifa": "devops"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 8,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.527,
+              "y": 0.85
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-17",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.012,
+              "y": -1
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-18",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.59,
+              "y": -0.807
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-19",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.297,
+              "y": -0.955
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-20",
+            "labels": {
+              "lifecycle": "planner",
+              "uifa": "product-lead"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 24,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.663,
+              "y": 0.749
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          }
+        ]
+      },
+      "runners": [
+        "unit-01",
+        "unit-02",
+        "unit-03",
+        "unit-04",
+        "unit-05",
+        "unit-06",
+        "unit-07",
+        "unit-08",
+        "unit-09",
+        "unit-10",
+        "unit-11",
+        "unit-12",
+        "unit-13",
+        "unit-14",
+        "unit-15",
+        "unit-16",
+        "unit-17",
+        "unit-18",
+        "unit-19",
+        "unit-20"
+      ],
+      "steps": [
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 60,
+            "y1": 0,
+            "x2": 60,
+            "y2": 36,
+            "thickness": 1,
+            "shape": 1
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 60,
+            "y1": 44,
+            "x2": 60,
+            "y2": 80,
+            "thickness": 1,
+            "shape": 2
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "objective",
+          "kind": "objective.set",
+          "selection": [],
+          "params": {
+            "x": 100,
+            "y": 40
+          }
+        }
+      ],
+      "limit": 2400,
+      "seeds": [1, 2, 3, 4, 5],
+      "scatter": 1,
+      "touch": 1,
+      "down": 5,
+      "hand": [
+        "aifg-a:222",
+        "aifg-a:112",
+        "aifg-a:131",
+        "aifg-a:134",
+        "aifg-a:127",
+        "aifg-a:129",
+        "aifg-a:254"
+      ],
+      "house": {
+        "cards": [
+          {
+            "at": 0,
+            "toolId": "aifg-a:222",
+            "kind": "path.find",
+            "params": {
+              "heuristic": 3
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:112",
+            "kind": "steer.blend",
+            "params": {
+              "arrive-weight": 1,
+              "slow-radius": 10,
+              "target-radius": 1,
+              "time-to-target": 0.25
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:131",
+            "kind": "steer.blend",
+            "params": {
+              "separation-weight": 1,
+              "threshold": 3,
+              "falloff": 2
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:134",
+            "kind": "steer.blend",
+            "params": {
+              "avoidance-weight": 2
+            }
+          }
+        ],
+        "figure": 16.64
+      },
+      "marks": [
+        {
+          "figure": 10.3,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1.1,
+                  "slow-radius": 20.6,
+                  "target-radius": 4,
+                  "time-to-target": 0.1865
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 2,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 1
+                }
+              }
+            ],
+            "figure": 10.183333333333334
+          }
+        },
+        {
+          "figure": 9.2,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 15.7,
+                  "target-radius": 4,
+                  "time-to-target": 0.1865
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 1,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 1.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:254",
+                "kind": "path.smooth",
+                "params": {
+                  "max-skip": 16
+                }
+              }
+            ],
+            "figure": 9.096666666666668
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-doors",
+      "goal": "reach",
+      "scene": {
+        "schema": "scene-v1",
+        "id": "two-doors",
+        "sceneType": "units-on-terrain",
+        "field": {
+          "width": 120,
+          "height": 80
+        },
+        "seed": 20261030,
+        "units": [
+          {
+            "id": "unit-01",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.732,
+              "y": -0.681
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-02",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.587,
+              "y": 0.81
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-03",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 16,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.991,
+              "y": -0.132
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-04",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.561,
+              "y": 0.828
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-05",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.914,
+              "y": -0.405
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-06",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.222,
+              "y": 0.975
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-07",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.048,
+              "y": 0.999
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-08",
+            "labels": {
+              "lifecycle": "refuter",
+              "uifa": "tester"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 16,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 1,
+              "y": -0.008
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-09",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 20,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.335,
+              "y": 0.942
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-10",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.157,
+              "y": -0.988
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-11",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.999,
+              "y": -0.051
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-12",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 12,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.998,
+              "y": 0.058
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-13",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.798,
+              "y": -0.602
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-14",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.632,
+              "y": 0.775
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-15",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.928,
+              "y": 0.373
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-16",
+            "labels": {
+              "lifecycle": "release-close",
+              "uifa": "devops"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 8,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.527,
+              "y": 0.85
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-17",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.012,
+              "y": -1
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-18",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.59,
+              "y": -0.807
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-19",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.297,
+              "y": -0.955
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-20",
+            "labels": {
+              "lifecycle": "planner",
+              "uifa": "product-lead"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 24,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.663,
+              "y": 0.749
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          }
+        ]
+      },
+      "runners": [
+        "unit-01",
+        "unit-02",
+        "unit-03",
+        "unit-04",
+        "unit-05",
+        "unit-06",
+        "unit-07",
+        "unit-08",
+        "unit-09",
+        "unit-10",
+        "unit-11",
+        "unit-12",
+        "unit-13",
+        "unit-14",
+        "unit-15",
+        "unit-16",
+        "unit-17",
+        "unit-18",
+        "unit-19",
+        "unit-20"
+      ],
+      "steps": [
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 60,
+            "y1": 0,
+            "x2": 60,
+            "y2": 14,
+            "thickness": 1,
+            "shape": 1
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 60,
+            "y1": 22,
+            "x2": 60,
+            "y2": 58,
+            "thickness": 1,
+            "shape": 2
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 60,
+            "y1": 66,
+            "x2": 60,
+            "y2": 80,
+            "thickness": 1,
+            "shape": 3
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "objective",
+          "kind": "objective.set",
+          "selection": [],
+          "params": {
+            "x": 100,
+            "y": 40
+          }
+        }
+      ],
+      "limit": 2400,
+      "seeds": [1, 2, 3, 4, 5],
+      "scatter": 1,
+      "touch": 1,
+      "down": 5,
+      "hand": [
+        "aifg-a:222",
+        "aifg-a:112",
+        "aifg-a:131",
+        "aifg-a:134",
+        "aifg-a:127",
+        "aifg-a:129",
+        "aifg-a:254",
+        "aifg-a:137",
+        "aifg-a:149",
+        "aifg-a:144"
+      ],
+      "house": {
+        "cards": [
+          {
+            "at": 0,
+            "toolId": "aifg-a:222",
+            "kind": "path.find",
+            "params": {
+              "heuristic": 3
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:112",
+            "kind": "steer.blend",
+            "params": {
+              "arrive-weight": 1,
+              "slow-radius": 10,
+              "target-radius": 1,
+              "time-to-target": 0.25
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:131",
+            "kind": "steer.blend",
+            "params": {
+              "separation-weight": 1,
+              "threshold": 3,
+              "falloff": 2
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:134",
+            "kind": "steer.blend",
+            "params": {
+              "avoidance-weight": 2
+            }
+          }
+        ],
+        "figure": 16.453333333333333
+      },
+      "marks": [
+        {
+          "figure": 11.4,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 30.4,
+                  "target-radius": 0.5,
+                  "time-to-target": 0.1865
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 2,
+                  "threshold": 3.35,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 1.25
+                }
+              }
+            ],
+            "figure": 11.270000000000001
+          }
+        },
+        {
+          "figure": 9.9,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 0.8,
+                  "slow-radius": 20.6,
+                  "target-radius": 2,
+                  "time-to-target": 0.245
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 2,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 0.5
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:254",
+                "kind": "path.smooth",
+                "params": {
+                  "max-skip": 32
+                }
+              }
+            ],
+            "figure": 9.78
+          }
+        }
+      ]
+    },
+    {
+      "id": "the-slalom",
+      "goal": "reach",
+      "scene": {
+        "schema": "scene-v1",
+        "id": "the-slalom",
+        "sceneType": "units-on-terrain",
+        "field": {
+          "width": 120,
+          "height": 80
+        },
+        "seed": 20261030,
+        "units": [
+          {
+            "id": "unit-01",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.732,
+              "y": -0.681
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-02",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.587,
+              "y": 0.81
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-03",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 16,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.991,
+              "y": -0.132
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-04",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.561,
+              "y": 0.828
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-05",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.914,
+              "y": -0.405
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-06",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.222,
+              "y": 0.975
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-07",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.048,
+              "y": 0.999
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-08",
+            "labels": {
+              "lifecycle": "refuter",
+              "uifa": "tester"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 16,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 1,
+              "y": -0.008
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-09",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 20,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.335,
+              "y": 0.942
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-10",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.157,
+              "y": -0.988
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-11",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.999,
+              "y": -0.051
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-12",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 12,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.998,
+              "y": 0.058
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-13",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.798,
+              "y": -0.602
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-14",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.632,
+              "y": 0.775
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-15",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.928,
+              "y": 0.373
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-16",
+            "labels": {
+              "lifecycle": "release-close",
+              "uifa": "devops"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 8,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.527,
+              "y": 0.85
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-17",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.012,
+              "y": -1
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-18",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.59,
+              "y": -0.807
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-19",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.297,
+              "y": -0.955
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-20",
+            "labels": {
+              "lifecycle": "planner",
+              "uifa": "product-lead"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 24,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.663,
+              "y": 0.749
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          }
+        ]
+      },
+      "runners": [
+        "unit-01",
+        "unit-02",
+        "unit-03",
+        "unit-04",
+        "unit-05",
+        "unit-06",
+        "unit-07",
+        "unit-08",
+        "unit-09",
+        "unit-10",
+        "unit-11",
+        "unit-12",
+        "unit-13",
+        "unit-14",
+        "unit-15",
+        "unit-16",
+        "unit-17",
+        "unit-18",
+        "unit-19",
+        "unit-20"
+      ],
+      "steps": [
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 40,
+            "y1": 0,
+            "x2": 40,
+            "y2": 52,
+            "thickness": 1,
+            "shape": 1
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 72,
+            "y1": 28,
+            "x2": 72,
+            "y2": 80,
+            "thickness": 1,
+            "shape": 2
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "objective",
+          "kind": "objective.set",
+          "selection": [],
+          "params": {
+            "x": 104,
+            "y": 40
+          }
+        }
+      ],
+      "limit": 2400,
+      "seeds": [1, 2, 3, 4, 5],
+      "scatter": 1,
+      "touch": 1,
+      "down": 5,
+      "hand": [
+        "aifg-a:222",
+        "aifg-a:112",
+        "aifg-a:131",
+        "aifg-a:134",
+        "aifg-a:127",
+        "aifg-a:129",
+        "aifg-a:254",
+        "aifg-a:137",
+        "aifg-a:149",
+        "aifg-a:144",
+        "aifg-a:110",
+        "aifg-a:125",
+        "aifg-a:118",
+        "aifg-a:145"
+      ],
+      "house": {
+        "cards": [
+          {
+            "at": 0,
+            "toolId": "aifg-a:222",
+            "kind": "path.find",
+            "params": {
+              "heuristic": 3
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:112",
+            "kind": "steer.blend",
+            "params": {
+              "arrive-weight": 1,
+              "slow-radius": 10,
+              "target-radius": 1,
+              "time-to-target": 0.25
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:131",
+            "kind": "steer.blend",
+            "params": {
+              "separation-weight": 1,
+              "threshold": 3,
+              "falloff": 2
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:134",
+            "kind": "steer.blend",
+            "params": {
+              "avoidance-weight": 2
+            }
+          }
+        ],
+        "figure": 21.003333333333337
+      },
+      "marks": [
+        {
+          "figure": 14.1,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1.3,
+                  "slow-radius": 20.6,
+                  "target-radius": 5,
+                  "time-to-target": 0.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 3.5,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 1.5
+                }
+              }
+            ],
+            "figure": 13.983333333333334
+          }
+        },
+        {
+          "figure": 13.6,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1.3,
+                  "slow-radius": 35.3,
+                  "target-radius": 3,
+                  "time-to-target": 0.1865
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 3.5,
+                  "threshold": 3.35,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 1
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:254",
+                "kind": "path.smooth",
+                "params": {
+                  "max-skip": 8
+                }
+              }
+            ],
+            "figure": 13.413333333333332
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-needles",
+      "goal": "reach",
+      "scene": {
+        "schema": "scene-v1",
+        "id": "two-needles",
+        "sceneType": "units-on-terrain",
+        "field": {
+          "width": 120,
+          "height": 80
+        },
+        "seed": 20261030,
+        "units": [
+          {
+            "id": "unit-01",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.732,
+              "y": -0.681
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-02",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.587,
+              "y": 0.81
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-03",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 16,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.991,
+              "y": -0.132
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-04",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.561,
+              "y": 0.828
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-05",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.914,
+              "y": -0.405
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-06",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.222,
+              "y": 0.975
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-07",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.048,
+              "y": 0.999
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-08",
+            "labels": {
+              "lifecycle": "refuter",
+              "uifa": "tester"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 16,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 1,
+              "y": -0.008
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-09",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 20,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.335,
+              "y": 0.942
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-10",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.157,
+              "y": -0.988
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-11",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.999,
+              "y": -0.051
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-12",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 12,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.998,
+              "y": 0.058
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-13",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.798,
+              "y": -0.602
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-14",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.632,
+              "y": 0.775
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-15",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 24,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.928,
+              "y": 0.373
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-16",
+            "labels": {
+              "lifecycle": "release-close",
+              "uifa": "devops"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 8,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.527,
+              "y": 0.85
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-17",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.012,
+              "y": -1
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-18",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.59,
+              "y": -0.807
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-19",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 20,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.297,
+              "y": -0.955
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-20",
+            "labels": {
+              "lifecycle": "planner",
+              "uifa": "product-lead"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 24,
+              "y": 46
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.663,
+              "y": 0.749
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          }
+        ]
+      },
+      "runners": [
+        "unit-01",
+        "unit-02",
+        "unit-03",
+        "unit-04",
+        "unit-05",
+        "unit-06",
+        "unit-07",
+        "unit-08",
+        "unit-09",
+        "unit-10",
+        "unit-11",
+        "unit-12",
+        "unit-13",
+        "unit-14",
+        "unit-15",
+        "unit-16",
+        "unit-17",
+        "unit-18",
+        "unit-19",
+        "unit-20"
+      ],
+      "steps": [
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 40,
+            "y1": 0,
+            "x2": 40,
+            "y2": 38.5,
+            "thickness": 1,
+            "shape": 1
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 40,
+            "y1": 41.5,
+            "x2": 40,
+            "y2": 80,
+            "thickness": 1,
+            "shape": 2
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 72,
+            "y1": 0,
+            "x2": 72,
+            "y2": 38.5,
+            "thickness": 1,
+            "shape": 3
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 72,
+            "y1": 41.5,
+            "x2": 72,
+            "y2": 80,
+            "thickness": 1,
+            "shape": 4
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "objective",
+          "kind": "objective.set",
+          "selection": [],
+          "params": {
+            "x": 97.5,
+            "y": 40
+          }
+        }
+      ],
+      "limit": 3000,
+      "seeds": [1, 2, 3, 4, 5],
+      "scatter": 1,
+      "touch": 1,
+      "down": 5,
+      "hand": [
+        "aifg-a:222",
+        "aifg-a:112",
+        "aifg-a:131",
+        "aifg-a:134",
+        "aifg-a:127",
+        "aifg-a:129",
+        "aifg-a:254",
+        "aifg-a:137",
+        "aifg-a:149",
+        "aifg-a:144",
+        "aifg-a:110",
+        "aifg-a:125",
+        "aifg-a:118",
+        "aifg-a:145",
+        "aifg-a:177"
+      ],
+      "house": {
+        "cards": [
+          {
+            "at": 0,
+            "toolId": "aifg-a:222",
+            "kind": "path.find",
+            "params": {
+              "heuristic": 3
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:112",
+            "kind": "steer.blend",
+            "params": {
+              "arrive-weight": 1,
+              "slow-radius": 10,
+              "target-radius": 1,
+              "time-to-target": 0.25
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:131",
+            "kind": "steer.blend",
+            "params": {
+              "separation-weight": 1,
+              "threshold": 3,
+              "falloff": 2
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:134",
+            "kind": "steer.blend",
+            "params": {
+              "avoidance-weight": 2
+            }
+          }
+        ],
+        "figure": null
+      },
+      "marks": [
+        {
+          "figure": 40.2,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 10,
+                  "target-radius": 1,
+                  "time-to-target": 0.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 1,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:177",
+                "kind": "formation.twoLevel",
+                "params": {
+                  "pattern": 2,
+                  "slot-spacing": 2,
+                  "anchor-speed": 2,
+                  "anchor-lag-limit": 5
+                }
+              }
+            ],
+            "figure": 40.029999999999994
+          }
+        },
+        {
+          "figure": 26.3,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 15.7,
+                  "target-radius": 1,
+                  "time-to-target": 0.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 2.5,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 1
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:177",
+                "kind": "formation.twoLevel",
+                "params": {
+                  "pattern": 1,
+                  "slot-spacing": 2,
+                  "anchor-speed": 5,
+                  "anchor-lag-limit": 5
+                }
+              },
+              {
+                "at": 330,
+                "toolId": "aifg-a:110",
+                "kind": "steer.blend",
+                "params": {
+                  "seek-weight": 1
+                }
+              }
+            ],
+            "figure": 26.166666666666668
+          }
+        }
+      ]
+    },
+    {
+      "id": "under-fire",
+      "goal": "reach",
+      "scene": {
+        "schema": "scene-v1",
+        "id": "under-fire",
+        "sceneType": "units-on-terrain",
+        "field": {
+          "width": 120,
+          "height": 80
+        },
+        "seed": 20261030,
+        "units": [
+          {
+            "id": "unit-01",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 30
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.732,
+              "y": -0.681
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-02",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 12,
+              "y": 30
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.587,
+              "y": 0.81
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-03",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 16,
+              "y": 30
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.991,
+              "y": -0.132
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-04",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 8,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.561,
+              "y": 0.828
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-05",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 12,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.914,
+              "y": -0.405
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-06",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 34
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.222,
+              "y": 0.975
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-07",
+            "labels": {
+              "lifecycle": "reviewer",
+              "uifa": "showrunner"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 8,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.048,
+              "y": 0.999
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-08",
+            "labels": {
+              "lifecycle": "refuter",
+              "uifa": "tester"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 12,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 1,
+              "y": -0.008
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-09",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 38
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.335,
+              "y": 0.942
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-10",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 8,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.157,
+              "y": -0.988
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-11",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 12,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.999,
+              "y": -0.051
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-12",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 16,
+              "y": 42
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.998,
+              "y": 0.058
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-13",
+            "labels": {
+              "lifecycle": "repairer",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 36,
+              "y": 6
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.798,
+              "y": -0.602
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-14",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 60,
+              "y": 6
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.632,
+              "y": 0.775
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-15",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 84,
+              "y": 6
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.928,
+              "y": 0.373
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-16",
+            "labels": {
+              "lifecycle": "release-close",
+              "uifa": "devops"
+            },
+            "unitClass": "support",
+            "position": {
+              "x": 36,
+              "y": 74
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.527,
+              "y": 0.85
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-17",
+            "labels": {
+              "lifecycle": "verifier",
+              "uifa": "tester"
+            },
+            "unitClass": "ranged",
+            "position": {
+              "x": 60,
+              "y": 74
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": 0.012,
+              "y": -1
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          },
+          {
+            "id": "unit-18",
+            "labels": {
+              "lifecycle": "executor",
+              "uifa": "engineer"
+            },
+            "unitClass": "close-combat",
+            "position": {
+              "x": 84,
+              "y": 74
+            },
+            "velocity": {
+              "x": 0,
+              "y": 0
+            },
+            "heading": {
+              "x": -0.59,
+              "y": -0.807
+            },
+            "maxSpeed": 16,
+            "maxAcceleration": 40,
+            "radius": 0.5
+          }
+        ]
+      },
+      "runners": [
+        "unit-01",
+        "unit-02",
+        "unit-03",
+        "unit-04",
+        "unit-05",
+        "unit-06",
+        "unit-07",
+        "unit-08",
+        "unit-09",
+        "unit-10",
+        "unit-11",
+        "unit-12"
+      ],
+      "steps": [
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 40,
+            "y1": 22,
+            "x2": 64,
+            "y2": 22,
+            "thickness": 1,
+            "shape": 1
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "wall",
+          "kind": "field.wall",
+          "selection": [],
+          "params": {
+            "x1": 56,
+            "y1": 58,
+            "x2": 80,
+            "y2": 58,
+            "thickness": 1,
+            "shape": 2
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "objective",
+          "kind": "objective.set",
+          "selection": [],
+          "params": {
+            "x": 104,
+            "y": 40
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:161",
+          "kind": "combat.fire",
+          "params": {
+            "bullet-speed": 54,
+            "range": 110,
+            "rate": 2,
+            "hit-radius": 0.4,
+            "knockout-hits": 0,
+            "damage": 24,
+            "crit-chance": 15,
+            "crit-multiplier": 2,
+            "target": 1
+          },
+          "selection": ["unit-13"]
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:161",
+          "kind": "combat.fire",
+          "params": {
+            "bullet-speed": 54,
+            "range": 110,
+            "rate": 2,
+            "hit-radius": 0.4,
+            "knockout-hits": 0,
+            "damage": 24,
+            "crit-chance": 15,
+            "crit-multiplier": 2,
+            "target": 3
+          },
+          "selection": ["unit-14"]
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:161",
+          "kind": "combat.fire",
+          "params": {
+            "bullet-speed": 54,
+            "range": 110,
+            "rate": 2,
+            "hit-radius": 0.4,
+            "knockout-hits": 0,
+            "damage": 24,
+            "crit-chance": 15,
+            "crit-multiplier": 2,
+            "target": 5
+          },
+          "selection": ["unit-15"]
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:161",
+          "kind": "combat.fire",
+          "params": {
+            "bullet-speed": 54,
+            "range": 110,
+            "rate": 2,
+            "hit-radius": 0.4,
+            "knockout-hits": 0,
+            "damage": 24,
+            "crit-chance": 15,
+            "crit-multiplier": 2,
+            "target": 7
+          },
+          "selection": ["unit-16"]
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:161",
+          "kind": "combat.fire",
+          "params": {
+            "bullet-speed": 54,
+            "range": 110,
+            "rate": 2,
+            "hit-radius": 0.4,
+            "knockout-hits": 0,
+            "damage": 24,
+            "crit-chance": 15,
+            "crit-multiplier": 2,
+            "target": 9
+          },
+          "selection": ["unit-17"]
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:161",
+          "kind": "combat.fire",
+          "params": {
+            "bullet-speed": 54,
+            "range": 110,
+            "rate": 2,
+            "hit-radius": 0.4,
+            "knockout-hits": 0,
+            "damage": 24,
+            "crit-chance": 15,
+            "crit-multiplier": 2,
+            "target": 11
+          },
+          "selection": ["unit-18"]
+        }
+      ],
+      "limit": 2400,
+      "seeds": [1, 2, 3, 4, 5],
+      "scatter": 1,
+      "touch": 1,
+      "down": 5,
+      "hand": [
+        "aifg-a:222",
+        "aifg-a:112",
+        "aifg-a:131",
+        "aifg-a:134",
+        "aifg-a:127",
+        "aifg-a:129",
+        "aifg-a:254",
+        "aifg-a:137",
+        "aifg-a:149",
+        "aifg-a:144",
+        "aifg-a:110",
+        "aifg-a:125",
+        "aifg-a:118",
+        "aifg-a:145",
+        "aifg-a:177",
+        "aifg-a:174"
+      ],
+      "house": {
+        "cards": [
+          {
+            "at": 0,
+            "toolId": "aifg-a:222",
+            "kind": "path.find",
+            "params": {
+              "heuristic": 3
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:112",
+            "kind": "steer.blend",
+            "params": {
+              "arrive-weight": 1,
+              "slow-radius": 10,
+              "target-radius": 1,
+              "time-to-target": 0.25
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:131",
+            "kind": "steer.blend",
+            "params": {
+              "separation-weight": 1,
+              "threshold": 3,
+              "falloff": 2
+            }
+          },
+          {
+            "at": 0,
+            "toolId": "aifg-a:134",
+            "kind": "steer.blend",
+            "params": {
+              "avoidance-weight": 2
+            }
+          }
+        ],
+        "figure": 40.68
+      },
+      "marks": [
+        {
+          "figure": 38,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 10,
+                  "target-radius": 1,
+                  "time-to-target": 0.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 1,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:174",
+                "kind": "formation.fixed",
+                "params": {
+                  "slot-spacing": 2
+                }
+              }
+            ],
+            "figure": 37.81666666666667
+          }
+        },
+        {
+          "figure": 13.1,
+          "proof": {
+            "cards": [
+              {
+                "at": 0,
+                "toolId": "aifg-a:222",
+                "kind": "path.find",
+                "params": {
+                  "heuristic": 3
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:112",
+                "kind": "steer.blend",
+                "params": {
+                  "arrive-weight": 1,
+                  "slow-radius": 10,
+                  "target-radius": 1,
+                  "time-to-target": 0.25
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:131",
+                "kind": "steer.blend",
+                "params": {
+                  "separation-weight": 1,
+                  "threshold": 3,
+                  "falloff": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:134",
+                "kind": "steer.blend",
+                "params": {
+                  "avoidance-weight": 2
+                }
+              },
+              {
+                "at": 0,
+                "toolId": "aifg-a:177",
+                "kind": "formation.twoLevel",
+                "params": {
+                  "pattern": 1,
+                  "slot-spacing": 1.25,
+                  "anchor-speed": 5,
+                  "anchor-lag-limit": 5
+                }
+              }
+            ],
+            "figure": 12.919999999999998
+          }
+        }
+      ]
+    }
+  ],
+  "roll": {
+    "id": "roll",
+    "goal": "reach",
+    "scene": {
+      "schema": "scene-v1",
+      "id": "roll",
+      "sceneType": "units-on-terrain",
+      "field": {
+        "width": 120,
+        "height": 80
+      },
+      "seed": 20261030,
+      "units": [
+        {
+          "id": "unit-01",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 8,
+            "y": 34
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.732,
+            "y": -0.681
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-02",
+          "labels": {
+            "lifecycle": "verifier",
+            "uifa": "tester"
+          },
+          "unitClass": "ranged",
+          "position": {
+            "x": 12,
+            "y": 34
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.587,
+            "y": 0.81
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-03",
+          "labels": {
+            "lifecycle": "reviewer",
+            "uifa": "showrunner"
+          },
+          "unitClass": "ranged",
+          "position": {
+            "x": 16,
+            "y": 34
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.991,
+            "y": -0.132
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-04",
+          "labels": {
+            "lifecycle": "verifier",
+            "uifa": "tester"
+          },
+          "unitClass": "ranged",
+          "position": {
+            "x": 20,
+            "y": 34
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.561,
+            "y": 0.828
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-05",
+          "labels": {
+            "lifecycle": "repairer",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 24,
+            "y": 34
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.914,
+            "y": -0.405
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-06",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 8,
+            "y": 38
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.222,
+            "y": 0.975
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-07",
+          "labels": {
+            "lifecycle": "reviewer",
+            "uifa": "showrunner"
+          },
+          "unitClass": "ranged",
+          "position": {
+            "x": 12,
+            "y": 38
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.048,
+            "y": 0.999
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-08",
+          "labels": {
+            "lifecycle": "refuter",
+            "uifa": "tester"
+          },
+          "unitClass": "support",
+          "position": {
+            "x": 16,
+            "y": 38
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 1,
+            "y": -0.008
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-09",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 20,
+            "y": 38
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.335,
+            "y": 0.942
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-10",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 24,
+            "y": 38
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 0.157,
+            "y": -0.988
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-11",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 8,
+            "y": 42
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.999,
+            "y": -0.051
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-12",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 12,
+            "y": 42
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 0.998,
+            "y": 0.058
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-13",
+          "labels": {
+            "lifecycle": "repairer",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 16,
+            "y": 42
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.798,
+            "y": -0.602
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-14",
+          "labels": {
+            "lifecycle": "verifier",
+            "uifa": "tester"
+          },
+          "unitClass": "ranged",
+          "position": {
+            "x": 20,
+            "y": 42
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 0.632,
+            "y": 0.775
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-15",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 24,
+            "y": 42
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 0.928,
+            "y": 0.373
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-16",
+          "labels": {
+            "lifecycle": "release-close",
+            "uifa": "devops"
+          },
+          "unitClass": "support",
+          "position": {
+            "x": 8,
+            "y": 46
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.527,
+            "y": 0.85
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-17",
+          "labels": {
+            "lifecycle": "verifier",
+            "uifa": "tester"
+          },
+          "unitClass": "ranged",
+          "position": {
+            "x": 12,
+            "y": 46
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 0.012,
+            "y": -1
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-18",
+          "labels": {
+            "lifecycle": "executor",
+            "uifa": "engineer"
+          },
+          "unitClass": "close-combat",
+          "position": {
+            "x": 16,
+            "y": 46
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": -0.59,
+            "y": -0.807
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-19",
+          "labels": {
+            "lifecycle": "reviewer",
+            "uifa": "showrunner"
+          },
+          "unitClass": "ranged",
+          "position": {
+            "x": 20,
+            "y": 46
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 0.297,
+            "y": -0.955
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        },
+        {
+          "id": "unit-20",
+          "labels": {
+            "lifecycle": "planner",
+            "uifa": "product-lead"
+          },
+          "unitClass": "support",
+          "position": {
+            "x": 24,
+            "y": 46
+          },
+          "velocity": {
+            "x": 0,
+            "y": 0
+          },
+          "heading": {
+            "x": 0.663,
+            "y": 0.749
+          },
+          "maxSpeed": 16,
+          "maxAcceleration": 40,
+          "radius": 0.5
+        }
+      ]
+    },
+    "runners": [
+      "unit-01",
+      "unit-02",
+      "unit-03",
+      "unit-04",
+      "unit-05",
+      "unit-06",
+      "unit-07",
+      "unit-08",
+      "unit-09",
+      "unit-10",
+      "unit-11",
+      "unit-12",
+      "unit-13",
+      "unit-14",
+      "unit-15",
+      "unit-16",
+      "unit-17",
+      "unit-18",
+      "unit-19",
+      "unit-20"
+    ],
+    "steps": [
+      {
+        "at": 0,
+        "toolId": "objective",
+        "kind": "objective.set",
+        "selection": [],
+        "params": {
+          "x": 104,
+          "y": 40
+        }
+      }
+    ],
+    "limit": 3000,
+    "seeds": [1, 2, 3, 4, 5],
+    "scatter": 1,
+    "touch": 1,
+    "down": 5,
+    "hand": [
+      "aifg-a:222",
+      "aifg-a:112",
+      "aifg-a:131",
+      "aifg-a:134",
+      "aifg-a:127",
+      "aifg-a:129",
+      "aifg-a:254",
+      "aifg-a:137",
+      "aifg-a:149",
+      "aifg-a:144",
+      "aifg-a:110",
+      "aifg-a:125",
+      "aifg-a:118",
+      "aifg-a:145",
+      "aifg-a:177",
+      "aifg-a:174"
+    ],
+    "house": {
+      "cards": [
+        {
+          "at": 0,
+          "toolId": "aifg-a:222",
+          "kind": "path.find",
+          "params": {
+            "heuristic": 3
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:112",
+          "kind": "steer.blend",
+          "params": {
+            "arrive-weight": 1,
+            "slow-radius": 10,
+            "target-radius": 1,
+            "time-to-target": 0.25
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:131",
+          "kind": "steer.blend",
+          "params": {
+            "separation-weight": 1,
+            "threshold": 3,
+            "falloff": 2
+          }
+        },
+        {
+          "at": 0,
+          "toolId": "aifg-a:134",
+          "kind": "steer.blend",
+          "params": {
+            "avoidance-weight": 2
+          }
+        }
+      ],
+      "figure": null
+    },
+    "marks": []
+  }
+}

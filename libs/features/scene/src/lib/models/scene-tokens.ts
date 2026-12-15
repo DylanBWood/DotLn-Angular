@@ -2,6 +2,14 @@ import { InjectionToken } from '@angular/core';
 
 import type { Composition, SceneDefinition } from '@dotln-angular/scene-engine';
 
+import type { Ladder } from '../courses/ladder';
+import type { AttemptRunner } from './attempt-runner';
+
+export const SceneAttemptRunnerToken = new InjectionToken<AttemptRunner>(
+  'dotln-angular.features.scene.attempt-runner',
+);
+export const SceneLadderToken = new InjectionToken<Ladder>('dotln-angular.features.scene.ladder');
+
 export interface SceneDemo {
   readonly definition: SceneDefinition;
   readonly composition: Composition;

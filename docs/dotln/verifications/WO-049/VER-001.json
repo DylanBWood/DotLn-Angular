@@ -1,0 +1,149 @@
+{
+  "schemaVersion": "phase-result-v1",
+  "kind": "verification",
+  "workOrderId": "WO-049",
+  "id": "VER-001",
+  "verdict": "pass",
+  "subject": {
+    "tree": "e779387d7ab199ecd3b83f7d70ff7a928e17ac2c",
+    "codeIdentity": "4d258eb419970f49bfd2f1c4799abea06df9d76686577b7e137f8c4da47b7f27"
+  },
+  "actor": {
+    "harness": "claude-code",
+    "harnessVersion": "2.1.346",
+    "model": "claude-opus-5-5",
+    "effort": "max",
+    "source": "claude-session-readback"
+  },
+  "cost": {
+    "entry": 106809,
+    "handoff": 58234169,
+    "source": "claude-transcript-message-usage"
+  },
+  "criteria": [
+    {
+      "id": "1",
+      "judgment": "met",
+      "evidence": [
+        "The verifier played the whole session in a fresh production build (main-JXJ75PCN.js, worker-L6GLRRI6.js) in a headless Chromium it launched: at 2080 by 1460 from 19:47 to 20:00 UTC on 2026-12-14, steps 1 to 3 again at 3840 by 1620 at 20:01, and the first course at 360, 768 and 1440 at 20:03. Every step completed.",
+        "First figure beaten: Open ground's house 12.89, by Separation weight from 1 to 2.5 (10.21), then 9.07 at 3.15. The curve under Seek's start on Two needles was highest at once (109.62), lowest sampled at 6.5 s (39.63) and level at the column's 40.03 from 19 s. Marks: Open ground 1, The door 1, Two needles 1 and 2, Under fire 1 to 3. Six workers, all worker-L6GLRRI6.js.",
+        "Rule 28: the board followed the drag within 103 to 299 ms with the pointer down, the field redrew at a held tick within 73 to 93 ms, play held 60 frames a second; nothing trailed, stood still or left the view. Rule 29: nothing clipped, overlapped or unreadable at 2080 by 1460 or 3840 by 1620; the 3840 letterbox is the field's kept proportion, which the operator saw in round one, recorded as an observation.",
+        "VER-001 carries the dated Walkthrough with 22 screenshots under docs/evidence/WO-049/walkthrough/ver-001/ and the statement in the verifier's words."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "2",
+      "judgment": "met",
+      "evidence": [
+        "The engine diff outside the three modules, their specs and public_api.ts printed nothing; git ls-files --others printed nothing for the engine and the fixtures; public_api.ts removes 0 lines; the fixtures diff outside the two new files printed nothing; the darwin scene-*.png baselines and sub-apps, catalog and study-messages specs are unchanged (exit 0).",
+        "Every base case remains: scene.facade.spec.ts 122 of 122, scene-demos.spec.ts 8 of 8, scene.visual.spec.ts 4 of 4; scene.spec.ts restates only the root's case, opens The Twenty at /scene?scene=the-twenty and returns from another page through the course page's link.",
+        "scene-engine 329 passed with 2 skips present at the base, scene 428, scene-data-access 44, check:fixtures passed, the uncached browser suite 233 passed, and the review gate's visual command passed. Controls 2a and 2b detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "3",
+      "judgment": "met",
+      "evidence": [
+        "scene-engine passed with attempt.spec.ts and course.spec.ts, including the case on Number.MAX_SAFE_INTEGER and the seed below it; attempt.ts counts seconds from tick 0, a touch once per meeting, and waits for standing runners only. Controls 3a to 3c detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "4",
+      "judgment": "met",
+      "evidence": [
+        "scene passed courses/ladder.spec.ts and courses/ladder-liveness.spec.ts (66 liveness cases); check:fixtures passed scene-courses.json under scene-courses-v1; tools/scene-fixtures.test.mjs passed 13. The page matched the file: The door's house 16.64, Two needles' house without a figure, Under fire's 40.68, Seek from 0 at 109.62 against 37.80 from 8. Controls 4a to 4d detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "5",
+      "judgment": "met",
+      "evidence": [
+        "The board followed a held drag in the production build and the browser listed six workers. The SceneAttemptRunnerToken, build-flag and page-simulation greps each exited 1 with no output, and the project.json diff exited 0.",
+        "The facade, ledger, runner and composites cases passed, as did the browser cases on held worker replies and on a failed worker. A worker script aborted, throwing, answering 404 or sending an error event, and a throwing Worker constructor, each left / on 12.89 over five starts with no error. Controls 5a to 5f detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "6",
+      "judgment": "met",
+      "evidence": [
+        "The door's add, remove and undo and Two needles' card out, column and Seek worked in the browser; the facade, mappers, composites and course-page cases passed, the seventh course among them; the tool and course-name grep over the ten paths printed nothing; test:tooling passed in the review gate's lint. Controls 6a and 6b detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "7",
+      "judgment": "met",
+      "evidence": [
+        "In the browser: play at 60.2 ticks a second stopping at the last tick, the playhead held at tick 240 while the knob turned, the paths drawn whole, the ghost raced and hidden by Race, and nothing played under reduced motion until Play. The facade, renderer and composites cases passed. Controls 7a to 7c detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "8",
+      "judgment": "met",
+      "evidence": [
+        "In the browser: the first mark on release, bests and marks kept through a reload with Confirming shown until judged, / reopening the last course, an unknown course falling back with a notice, scene and tool opening free play. scene-data-access passed 44 with course-store.spec.ts, and scene's commit, stored-best and cancelled-preview cases passed. Controls 8a to 8d detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "9",
+      "judgment": "met",
+      "evidence": [
+        "Roll opened /scene?roll=2024270271 (house 33.17), Roll again /scene?roll=1633965924 (21.95), and that address opened afresh gave the same title, house, start figures and tick-0 canvas. roll.spec.ts and course.spec.ts, Roll's five-start wait and the twenty roll records passed. F1 lies outside the rows. Controls 9a to 9d detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "10",
+      "judgment": "met",
+      "evidence": [
+        "No horizontal overflow at 360, 768, 1440, 2080 by 1460 and 3840 by 1620; the browser suite's width, focused-card, axe, curve-table, runner-text and keyboard cases passed, and the visual suite passed in the review gate with the baselines the evidence README lists. By keyboard a knob, the playhead, Play, a start and the ladder all answered. F2 lies outside the listed texts. Control 10 detected."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "11",
+      "judgment": "met",
+      "evidence": [
+        "design/comparisons.md records round one at about 2080 by 1460, 360 and 3840 by 1620 and every later pair; D005, D009 and D010 keep the picks and D013 records round four presented at 17:32:08 UTC and unanswered, with its pair. RunnerPathsLayout shipped as the last pick; ls on each removed candidate's files and grep for ConsoleLayout, TopClockLayout, SideDeckLayout and CharactersLayout printed nothing."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "12",
+      "judgment": "met",
+      "evidence": [
+        "This session's target gate, review selection, passed all eight commands at tree b0db18397e213377c928d39121da9264101ff111 (target-gate:dfe76e8e-ff6b-4b80-83dc-a6b8143ef828) with no base-checkout write, beside the executor's plain and review rows there. package.json and package-lock.json equal the base's. D016 records the preflight before the first full gate; controls.json holds both arms of every control of criteria 2 to 10. npm run test:docs runs after this record."
+      ],
+      "receipts": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "Roll seeds 9007199254740990 and 9007199254740991 open the same course because rolledCourse adds its first increment before narrowing the seed (WO-049-D018)."
+    },
+    {
+      "id": "F2",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "The board's failed-start line reads '13 stalled7 in formation' as text because its counts are spaced only by a CSS margin (WO-049-D019)."
+    }
+  ],
+  "unread": [
+    "The composites' components and styles, the paths painter, the runner list, the course layout, the stories, the message files, check-i18n.mjs, check-scene-fixtures.mjs beyond its seed rule, the test kits and the specs beyond the cases named in VER-001 were read through behaviour and cases, not line by line.",
+    "The pixels of the new visual baselines were not inspected; the visual suite judged them.",
+    "Round-one and round-two review reports were read at their findings and dispositions only; each round's separate criteria, design and consistency reports were not read.",
+    "Forged or unknown-version stored records were not planted in the browser, and no best was set on a rolled course across a reload.",
+    "The cost table named by the planning receipt's criterion 1 known issue was not regenerated."
+  ],
+  "report": "docs/verifications/WO-049/VER-001.md"
+}

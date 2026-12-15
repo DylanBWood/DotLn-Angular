@@ -1,27 +1,38 @@
 import { DOCUMENT } from '@angular/common';
-import { inject } from '@angular/core';
+import { DestroyRef, inject } from '@angular/core';
 
 import { provideCatalog } from '@dotln-angular/catalog';
-import { provideSceneDataAccess, readSceneExport } from '@dotln-angular/scene-data-access';
+import {
+  CourseStore,
+  provideSceneDataAccess,
+  readSceneExport,
+} from '@dotln-angular/scene-data-access';
 import type { SceneDefinition } from '@dotln-angular/scene-engine';
 
 import campExport from '../../testing/fixtures/scene-camp.composition.json';
 import camp from '../../testing/fixtures/scene-camp.json';
+import courses from '../../testing/fixtures/scene-courses.json';
 import gauntletExport from '../../testing/fixtures/scene-gauntlet.composition.json';
 import gauntlet from '../../testing/fixtures/scene-gauntlet.json';
 import numbersExport from '../../testing/fixtures/scene-numbers.composition.json';
 import numbers from '../../testing/fixtures/scene-numbers.json';
 import twenty from '../../testing/fixtures/scene-twenty.json';
 import { animationFrameDriver, SceneClock, SceneClockDriverToken } from '../clock/scene-clock';
+import { ladderOf } from '../courses/ladder';
 import { SceneFacade } from '../facades/scene.facade';
 import { SceneLayers } from '../facades/scene-layers';
+import { SceneTools } from '../facades/scene-tools';
 import {
+  SceneAttemptRunnerToken,
   SceneDefinitionToken,
   type SceneDemo,
   SceneDemosToken,
+  SceneLadderToken,
   SceneReducedMotionToken,
   SceneSeedSourceToken,
 } from '../models/scene-tokens';
+import { browserFallbackRunner } from '../workers/inline-attempt-runner';
+import { workerAttemptRunner } from '../workers/worker-attempt-runner';
 import {
   createCanvasRenderer,
   SceneRendererFactoryToken,
@@ -48,6 +59,20 @@ export function provideSceneFeature() {
   return [
     ...provideCatalog(),
     ...provideSceneDataAccess(),
+    { provide: SceneLadderToken, useFactory: () => ladderOf(courses) },
+    {
+      provide: SceneAttemptRunnerToken,
+      useFactory: () => {
+        if (typeof Worker === 'undefined') return browserFallbackRunner;
+        const runner = workerAttemptRunner(
+          Math.max(1, Math.min(6, (navigator.hardwareConcurrency || 2) - 1)),
+          undefined,
+          browserFallbackRunner,
+        );
+        inject(DestroyRef).onDestroy(() => runner.destroy?.());
+        return runner;
+      },
+    },
     { provide: SceneDefinitionToken, useValue: sceneTwenty },
     { provide: SceneDemosToken, useValue: sceneDemos },
     { provide: SceneClockDriverToken, useFactory: animationFrameDriver },
@@ -61,6 +86,8 @@ export function provideSceneFeature() {
     { provide: SceneSeedSourceToken, useValue: () => Math.floor(Math.random() * 2 ** 31) },
     SceneClock,
     SceneLayers,
+    SceneTools,
+    CourseStore,
     SceneFacade,
   ];
 }

@@ -1,0 +1,217 @@
+@let digits = '1.2-2';
+@let vm = model();
+<header>
+  <h3>{{ 'scene.courses.deck' | t }}</h3>
+  <button type="button" [disabled]="!vm.undo" (click)="undo.emit()">
+    {{ 'scene.courses.undo' | t }}
+  </button>
+  <button type="button" [disabled]="!vm.redo" (click)="redo.emit()">
+    {{ 'scene.courses.redo' | t }}
+  </button>
+  <details #hand>
+    <summary>{{ 'scene.courses.add' | t }}</summary>
+    <div class="hand">
+      @for (tool of vm.hand; track tool.id) {
+        <button type="button" (click)="added.emit(tool); hand.open = false">
+          {{ 'scene.courses.plus' | t: { name: tool.title } }}
+        </button>
+      }
+    </div>
+  </details>
+</header>
+<div class="cards">
+  @for (card of vm.deck; track $index; let i = $index) {
+    <section
+      [attr.data-card]="i"
+      [attr.aria-label]="'scene.courses.card' | t: { number: i + 1, title: card.title }"
+    >
+      @let ordinal = i + 1 | number: '2.0';
+      <div class="head">
+        <span class="index" translate="no">{{ ordinal }}</span>
+        <strong translate="no">{{ card.title }}</strong>
+        <button
+          type="button"
+          [disabled]="$first"
+          (click)="moved.emit({ index: i, direction: -1 })"
+          [attr.aria-label]="'scene.courses.earlier' | t: { title: card.title }"
+          [title]="'scene.courses.earlier' | t: { title: card.title }"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 10l5-5 5 5" /></svg>
+        </button>
+        <button
+          type="button"
+          [disabled]="$last"
+          (click)="moved.emit({ index: i, direction: 1 })"
+          [attr.aria-label]="'scene.courses.later' | t: { title: card.title }"
+          [title]="'scene.courses.later' | t: { title: card.title }"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" /></svg>
+        </button>
+        <button
+          type="button"
+          (click)="removed.emit(i)"
+          [title]="'scene.courses.remove' | t: { title: card.title }"
+          [attr.aria-label]="'scene.courses.remove' | t: { title: card.title }"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M4 12l8-8" /></svg>
+        </button>
+      </div>
+      @for (k of card.knobs; track k.name) {
+        @let name = labels[k.name]?.() ?? k.name;
+        <div class="row" [class.timing]="$last" [attr.data-knob]="k.name">
+          @let group = 'knob-' + i + '-' + k.name;
+          @if (k.numeric) {
+            <label translate="no" [for]="group">{{ name }}</label>
+            <input
+              type="number"
+              #number
+              [id]="group"
+              [min]="k.min"
+              [max]="k.max"
+              [step]="k.step"
+              [value]="k.value"
+              (focus)="focused.emit(k)"
+              (input)="previewCost(k, number)"
+              (change)="commitCost(k, number)"
+            />
+          } @else if (k.choices.length) {
+            <span translate="no" [id]="group">{{ name }}</span>
+            <div class="choices" role="radiogroup" translate="no" [attr.aria-labelledby]="group">
+              @for (option of k.choices; track option.value) {
+                <label>
+                  <input
+                    type="radio"
+                    #choice
+                    [name]="group"
+                    [value]="option.value"
+                    [checked]="k.value === option.value"
+                    (focus)="focused.emit(k)"
+                    (input)="preview.emit(edit(k, choice.value))"
+                    (change)="committed.emit(edit(k, choice.value))"
+                  />
+                  <span translate="no">{{ choices[option.name]?.() ?? option.name }}</span>
+                </label>
+              }
+            </div>
+          } @else {
+            <label translate="no" [for]="group">{{ name }}</label>
+            <input
+              type="range"
+              #slider
+              [id]="group"
+              [min]="k.min"
+              [max]="k.max"
+              [step]="k.step"
+              [value]="k.value"
+              [attr.aria-valuetext]="k.value"
+              (focus)="focused.emit(k)"
+              (input)="preview.emit(edit(k, slider.value))"
+              (change)="committed.emit(edit(k, slider.value))"
+            />
+          }
+          <output translate="no" [attr.for]="k.choices.length ? null : group">{{ k.value }}</output>
+          <button
+            type="button"
+            class="reset"
+            [disabled]="k.value === k.default"
+            (click)="committed.emit(edit(k, k.default.toString()))"
+            [title]="'scene.courses.default' | t: { name, value: k.default }"
+            [attr.aria-label]="'scene.courses.default' | t: { name, value: k.default }"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path d="M2 3v4h4M2.5 7a5.5 5.5 0 1 1 1 5" />
+            </svg>
+          </button>
+        </div>
+        @let curve = vm.curve;
+        @if (curve && curve.index === i && curve.name === k.name) {
+          <div class="curve" [attr.data-samples]="curve.ready">
+            <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+              <path class="guide" d="M0 2h100M0 15h100M0 27h100" />
+              @for (seg of curve.segments; track seg.from.value) {
+                <line
+                  [attr.x1]="seg.from.x"
+                  [attr.x2]="seg.to.x"
+                  [attr.y1]="seg.from.y"
+                  [attr.y2]="seg.to.y"
+                />
+              }
+              @for (p of curve.points; track p.value) {
+                @if (p.y !== null) {
+                  <circle
+                    [class.low]="p === curve.low"
+                    [attr.cx]="p.x"
+                    [attr.cy]="p.y"
+                    [attr.r]="p === curve.low ? 1.6 : 0.8"
+                  />
+                }
+              }
+              <line class="dot" [attr.x1]="curve.dot" [attr.x2]="curve.dot" y1="0" y2="30" />
+              <circle class="dot" [attr.cx]="curve.dot" cy="29" r="1.3" />
+            </svg>
+            <div class="reading">
+              @if (curve.ready < curve.points.length) {
+                <span>{{
+                  'scene.courses.samples' | t: { ready: curve.ready, total: curve.points.length }
+                }}</span>
+              } @else if (curve.flat) {
+                <span>{{
+                  'scene.courses.flat' | t: { figure: curve.low?.figure | number: digits }
+                }}</span>
+              } @else if (!curve.low) {
+                <span>{{ 'scene.courses.none' | t }}</span>
+              } @else {
+                <span>{{
+                  'scene.courses.lowest'
+                    | t: { figure: curve.low.figure | number: digits, value: curve.low.value }
+                }}</span>
+              }
+              <span>{{ 'scene.courses.gaps' | t: { count: curve.gaps } }}</span>
+            </div>
+            <dotln-visually-hidden>
+              <table>
+                <caption>
+                  {{
+                    'scene.courses.curve' | t: { name }
+                  }}
+                </caption>
+                <thead>
+                  <tr>
+                    <th>{{ 'scene.courses.value' | t }}</th>
+                    <th>{{ 'scene.courses.figure' | t }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of curve.points; track p.value) {
+                    <tr>
+                      <th translate="no">{{ p.value }}</th>
+                      <td>
+                        @if (p.figure === null || p.figure === undefined) {
+                          @if (p.figure === null) {
+                            {{ 'scene.courses.noneYet' | t }}
+                          } @else {
+                            {{ 'scene.courses.pending' | t }}
+                          }
+                        } @else {
+                          <span translate="no">{{ p.figure | number: digits }}</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </dotln-visually-hidden>
+          </div>
+        }
+      }
+    </section>
+  } @empty {
+    <p>{{ 'scene.courses.empty' | t }}</p>
+  }
+</div>
+<footer>
+  <button type="button" (click)="house.emit()">{{ 'scene.courses.houseDeck' | t }}</button>
+  <button type="button" [disabled]="!vm.entry.best" (click)="restore.emit()">
+    {{ 'scene.courses.bestDeck' | t }}
+  </button>
+</footer>

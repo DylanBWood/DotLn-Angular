@@ -7,6 +7,7 @@ import type {
 } from '@dotln-angular/scene-engine';
 
 import type { LabelOptions } from '../mappers/floating-labels/floating-labels';
+import type { Paths } from '../models/attempt-runner';
 import type { SceneLayerId } from '../models/scene-view-model';
 
 /** What is drawn faintly over a frame: a preview's arrows and a compared branch's units and streaks. */
@@ -29,6 +30,8 @@ export interface SceneRendererOptions {
   readonly styles: () => readonly SceneUnitStyle[];
   /** Whether motion effects draw: trails and ripples. Reduced motion turns them off. */
   readonly motion: () => boolean;
+  /** An attempt's whole paths with where each touch began and each runner went down, or none. */
+  readonly paths?: () => Paths | undefined;
   /** The search shaded on the field, or none. */
   readonly search?: () => SearchRecord | null;
   readonly layers?: () => ReadonlySet<SceneLayerId>;

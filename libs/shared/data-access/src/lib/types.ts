@@ -24,6 +24,8 @@ export interface PersistedStateConfig<State extends object> {
   readonly unreadable?: () => Partial<State>;
   /** State to merge when a write fails, for a store that must say so. */
   readonly unwritable?: () => Partial<State>;
+  /** Decline a stale write if another tab changed this key since our last read or write. */
+  readonly protectExternalChanges?: boolean;
   /** Writes only when this value changes, a restore aside; without it every change is written. */
   readonly writeOn?: (state: State) => unknown;
 }

@@ -1,0 +1,116 @@
+button,
+select {
+  background: var(--dotln-surface);
+  color: var(--dotln-ink);
+  font: inherit;
+  border: 1px solid var(--dotln-border-strong);
+  border-radius: 0.32rem;
+  cursor: pointer;
+  padding: 0.32em 0.64em;
+  min-block-size: 2em;
+}
+button:hover:enabled,
+select:hover {
+  background: var(--dotln-surface-hover);
+  border-color: var(--dotln-accent);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+:focus-visible {
+  outline: var(--dotln-focus);
+  outline-offset: 2px;
+}
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: 1.25em;
+  font-size: clamp(0.8rem, 0.61rem + 0.3vw, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  font-weight: 600;
+  min-height: 2.75em;
+}
+.play {
+  min-width: 6.7em;
+  background: var(--dotln-accent);
+  color: var(--dotln-canvas);
+  border-color: transparent;
+}
+.play:hover:enabled {
+  color: var(--dotln-accent);
+}
+svg {
+  width: 1em;
+  fill: currentColor;
+}
+.race[aria-pressed='true'] {
+  border-color: var(--dotln-accent);
+  color: var(--dotln-accent);
+}
+.race:before {
+  content: '';
+  width: 0.7em;
+  height: 0.7em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.race[aria-pressed='true']:before {
+  background: currentColor;
+}
+.dial {
+  min-width: 5.8em;
+  display: grid;
+}
+small {
+  color: var(--dotln-muted);
+}
+.rail {
+  position: relative;
+  display: grid;
+  text-align: end;
+  flex: 1;
+  min-width: 0;
+}
+input {
+  width: 100%;
+  min-width: 0;
+  cursor: pointer;
+  accent-color: var(--dotln-accent);
+  margin: 0;
+  height: 1.75em;
+}
+.rail:has(input:focus-visible) {
+  outline: var(--dotln-focus);
+  outline-offset: 2px;
+}
+input:focus-visible {
+  outline: none;
+}
+i {
+  position: absolute;
+  top: 1.4em;
+  height: 0.48em;
+  background: var(--dotln-field-objective);
+  width: 2px;
+}
+@media (width < 48rem) {
+  :host {
+    flex-wrap: wrap;
+    gap: 0.6em 0.35em;
+  }
+  .rail {
+    order: -1;
+    flex-basis: 100%;
+  }
+  .race {
+    margin-left: auto;
+  }
+}

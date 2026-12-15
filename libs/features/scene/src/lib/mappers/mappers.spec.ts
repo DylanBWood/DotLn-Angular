@@ -11,9 +11,13 @@ import { createSimulation, frameOf } from '@dotln-angular/scene-engine';
 import { emptyGeometry } from '@dotln-angular/scene-engine';
 import { createTestScene, createTestUnit } from '@dotln-angular/scene-engine/testing';
 
+import { loadRailTools } from '../../../testing/src/lib/rail-tools';
+import file from '../../testing/fixtures/scene-courses.json';
+import { ladderOf } from '../courses/ladder';
 import { MetricHistory } from '../facades/metric-history';
 import type { ComparisonId } from '../models/scene-view-model';
 import { coachStep } from './coach-step';
+import { cardOf, changed, deckOf, marksOf, samplesOf } from './course-mapper';
 import { mapGeometryRows, shapeParams } from './field-mapper';
 import {
   fieldRegions,
@@ -850,4 +854,65 @@ describe('the field mapper', () => {
     expect(readRoute([route('a', false)])?.id).toBe('a');
     expect(readRoute([])).toBeUndefined();
   });
+});
+
+it('matches inspector controls for every tool of every hand and changes just the named parameter', async () => {
+  const tools = await loadRailTools();
+  for (const course of ladderOf(file).courses)
+    for (const id of course.hand) {
+      const tool = tools.find((t) => t.id === id);
+      if (!tool) throw new Error(id);
+      const card = cardOf(tool);
+      const { knobs } = deckOf(course, tools, [card])[0];
+      const inspector = mapInspector({
+        tool,
+        params: card.params,
+        selectionCount: 20,
+        objectiveSet: true,
+        preview: null,
+        refusal: null,
+        slots: [],
+        slotsLive: false,
+        units: [],
+        styles: [],
+        routes: null,
+        transformLabel: (k) => k,
+        choiceLabel: (k) => k,
+      });
+      const specs = [...inspector.params, ...inspector.costs];
+      expect(knobs).toHaveLength(specs.length + 1);
+      for (const knob of knobs.slice(0, -1)) {
+        const param = specs.find((p) => p.name === knob.name);
+        expect(knob.numeric).toBe(inspector.costs.some((p) => p.name === knob.name));
+        expect(param).toMatchObject({
+          value: knob.default,
+          step: knob.step,
+          min: knob.min,
+          max: knob.max,
+          choices: knob.choices.map((c) => ({ value: c.value, label: c.name })),
+        });
+        const value = knob.value === knob.min ? knob.max : knob.min;
+        expect(changed([card], { ...knob, value })).toEqual([
+          { ...card, params: { ...card.params, [knob.name]: value } },
+        ]);
+        const samples = samplesOf(knob);
+        if (knob.choices.length) expect(samples).toEqual(knob.choices.map((c) => c.value));
+        else {
+          expect(samples[0]).toBe(knob.min);
+          expect(samples.at(-1)).toBe(knob.max);
+          for (const sample of samples) {
+            const step = (sample - knob.min) / knob.step;
+            expect(step).toBeCloseTo(Math.round(step));
+          }
+        }
+      }
+    }
+});
+
+it('requires a strictly better figure for the house and accepts equality on set marks', () => {
+  const first = ladderOf(file).courses[0];
+  const score = first.marks[0].figure;
+  expect(marksOf(first, score, score).map((m) => m.earned)).toEqual([false, true, false]);
+  expect(marksOf(first, score, null)[0].earned).toBe(true);
+  expect(marksOf(first, null, null)[0].earned).toBe(false);
 });

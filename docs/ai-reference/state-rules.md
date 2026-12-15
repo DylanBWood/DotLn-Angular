@@ -33,7 +33,10 @@ Use `withCallState` from the toolkit and the house `withCommand` wrapper.
 Use `withPersistedState({key, select, restore})`, backed by toolkit synchronization
 and an injected storage strategy. A store that must report a value it cannot read or
 write passes `unreadable` or `unwritable`, and one that writes only on an operator's
-act passes `writeOn`. Every key starts with `dotln-angular.`. Validate restored data,
+act passes `writeOn`. Use `protectExternalChanges` to compare stored bytes before
+writing when another tab can edit the record. A mismatch reports a write failure
+and leaves that edit in memory. Guard an unreadable record in `writeOn` when a
+new visit must preserve it. Every key starts with `dotln-angular.`. Validate restored data,
 select only UI state or what the operator chose to save, and retain in-memory defaults
 on invalid JSON, invalid panel ids or storage failures. Only `provideDotlnStorage()` may name the
 browser's persistent storage; no component, facade or store accesses it directly.

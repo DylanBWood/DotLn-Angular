@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A ladder of courses and the template for rolls",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "courses", "roll"],
+  "properties": {
+    "schema": { "const": "scene-courses-v1" },
+    "courses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "allOf": [
+          { "$ref": "#/$defs/course" },
+          {
+            "type": "object",
+            "properties": { "marks": { "type": "array", "minItems": 2, "maxItems": 2 } }
+          }
+        ]
+      }
+    },
+    "roll": {
+      "allOf": [
+        { "$ref": "#/$defs/course" },
+        { "type": "object", "properties": { "marks": { "type": "array", "maxItems": 0 } } }
+      ]
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "minLength": 1 },
+    "ids": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/id" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "score": { "type": "number", "minimum": 0 },
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["toolId", "kind", "params", "at"],
+        "properties": {
+          "toolId": { "$ref": "#/$defs/id" },
+          "kind": { "$ref": "#/$defs/id" },
+          "params": { "type": "object", "additionalProperties": { "type": "number" } },
+          "at": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cards", "figure"],
+      "properties": {
+        "cards": { "$ref": "#/$defs/cards" },
+        "figure": { "anyOf": [{ "$ref": "#/$defs/score" }, { "type": "null" }] }
+      }
+    },
+    "mark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["figure", "proof"],
+      "properties": {
+        "figure": { "$ref": "#/$defs/score" },
+        "proof": {
+          "allOf": [
+            { "$ref": "#/$defs/entry" },
+            { "type": "object", "properties": { "figure": { "$ref": "#/$defs/score" } } }
+          ]
+        }
+      }
+    },
+    "course": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "goal",
+        "scene",
+        "runners",
+        "steps",
+        "limit",
+        "seeds",
+        "scatter",
+        "touch",
+        "down",
+        "hand",
+        "house",
+        "marks"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "goal": { "const": "reach" },
+        "scene": { "$ref": "urn:dotln:scene-v1#/$defs/scene" },
+        "runners": { "$ref": "#/$defs/ids" },
+        "steps": { "type": "array", "items": { "$ref": "urn:dotln:scene-v1#/$defs/step" } },
+        "limit": { "type": "integer", "minimum": 1 },
+        "seeds": {
+          "type": "array",
+          "minItems": 5,
+          "maxItems": 5,
+          "uniqueItems": true,
+          "items": { "type": "integer" }
+        },
+        "scatter": { "$ref": "#/$defs/score" },
+        "touch": { "$ref": "#/$defs/score" },
+        "down": { "$ref": "#/$defs/score" },
+        "hand": { "$ref": "#/$defs/ids" },
+        "house": { "$ref": "#/$defs/entry" },
+        "marks": { "type": "array", "items": { "$ref": "#/$defs/mark" } }
+      }
+    }
+  }
+}

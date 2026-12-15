@@ -3,6 +3,11 @@ import { TestBed } from '@angular/core/testing';
 import { provideDotlnI18nTestKit } from '@dotln-angular/i18n/testing';
 
 import en from '../../../testing/src/lib/scene-en.json';
+import file from '../../testing/fixtures/scene-courses.json';
+import { ladderOf } from '../courses/ladder';
+import type { CourseView } from '../facades/course.facade';
+import { knobLabels } from '../facades/scene-labels';
+import { curveOf, type Knob, marksOf } from '../mappers/course-mapper';
 import type {
   GeometryRowView,
   InstrumentView,
@@ -10,8 +15,13 @@ import type {
   TransportView,
   UnitRowView,
 } from '../models/scene-view-model';
+import { AttemptTransport } from './attempt-transport/attempt-transport';
+import { CourseLadder } from './course-ladder/course-ladder';
+import { FigureBoard } from './figure-board/figure-board';
 import { GeometryList, type ShapeEdit } from './geometry-list/geometry-list';
 import { InstrumentStrip } from './instrument-strip/instrument-strip';
+import { KnobDeck } from './knob-deck/knob-deck';
+import { RunnerList } from './runner-list/runner-list';
 import { ToolLog } from './tool-log/tool-log';
 import { ToolboxRail } from './toolbox-rail/toolbox-rail';
 import { UnitInspector } from './unit-inspector/unit-inspector';
@@ -242,5 +252,282 @@ describe('the list of walls and obstacles', () => {
     radius.value = '2';
     radius.dispatchEvent(new Event('change'));
     expect(edits).toEqual([{ shape: 2, change: { name: 'radius', value: 2 } }]);
+  });
+});
+
+const course = ladderOf(file).courses[0];
+const knob: Knob = {
+  index: 0,
+  name: 'slow-radius',
+  numeric: false,
+  min: 1,
+  max: 50,
+  step: 0.49,
+  default: 10,
+  value: 10,
+  choices: [],
+};
+const model = {
+  course,
+  roll: null,
+  tick: 180,
+  seed: 2,
+  deck: [{ id: 'test', title: 'Arrive', knobs: [knob] }],
+  hand: [],
+  entries: [],
+  spark: '',
+  entry: { confirmed: 9, house: 12, marks: marksOf(course, 9, 12) },
+  field: {
+    length: 180,
+    result: {
+      tick: 60,
+      runners: [
+        { id: 'first', touches: 2, activity: 'arrived' },
+        { id: 'second', touches: 1, activity: 'down' },
+      ],
+    },
+    judgment: {
+      figure: 8.5,
+      covered: 2,
+      parts: [
+        { key: 'seconds', amount: 5, cost: 1 },
+        { key: 'touches', amount: 1, cost: 1 },
+        { key: 'down', amount: 0.5, cost: 5 },
+      ],
+    },
+    chips: course.seeds.map((seed) => ({ seed, figure: [8, 9][seed - 1] })),
+    failed: [],
+  },
+} as unknown as CourseView;
+
+function showSamples(values: (number | null)[]) {
+  const curve = curveOf(
+    knob,
+    values.map((figure, i) => ({ figure, value: 1 + i * 0.49 })),
+  );
+  return render(KnobDeck, { model: { ...model, curve } });
+}
+
+describe('course controls', () => {
+  it('shows a curve with two gaps, marks the lowest and counts gaps in the text', () => {
+    const { element } = showSamples([8, null, 7, 9, null, 10]);
+    expect(element.querySelectorAll('.curve circle.low')).toHaveLength(1);
+    expect(element.querySelectorAll('.curve line:not(.dot)')).toHaveLength(1);
+    expect(element.textContent).toContain('Lowest 7.00 at 1.98');
+    expect(element.textContent).toContain('Gaps 2');
+    expect(element.querySelectorAll('.curve tbody tr')).toHaveLength(6);
+  });
+
+  it('explains a curve with no figure at any sample', () => {
+    const { element } = showSamples([null, null, null]);
+    expect(element.querySelector('.reading')?.textContent).toContain(
+      'None of the sampled values gives a figure',
+    );
+    expect(element.querySelector('.low')).toBeNull();
+  });
+
+  it('names a level curve without implying anything beyond its samples', () => {
+    const { element } = showSamples([2, 2, 2]);
+    expect(element.querySelector('.reading')?.textContent).toContain(
+      'All sampled values give 2.00',
+    );
+  });
+
+  it('sends input before change and restores an off-step default by number', () => {
+    const { element, instance, fixture } = render(KnobDeck, { model });
+    const input = vi.fn(),
+      change = vi.fn();
+    instance.preview.subscribe(input);
+    instance.committed.subscribe(change);
+    const slider = element.querySelector('input');
+    if (!slider) throw new Error('Slider missing');
+    expect(element.querySelector('output')?.textContent).toBe('10');
+    slider.value = '1.49';
+    slider.dispatchEvent(new Event('input'));
+    expect(input).toHaveBeenCalledWith({ index: 0, name: knob.name, value: 1.49 });
+    expect(change).not.toHaveBeenCalled();
+    slider.dispatchEvent(new Event('change'));
+    expect(change).toHaveBeenCalledWith({ index: 0, name: knob.name, value: 1.49 });
+    fixture.componentRef.setInput('model', {
+      ...model,
+      deck: [{ ...model.deck[0], knobs: [{ ...knob, value: 1.49 }] }],
+    });
+    fixture.detectChanges();
+    expect(element.querySelector('output')?.textContent).toBe('1.49');
+    element.querySelector<HTMLButtonElement>('.reset')?.click();
+    expect(change).toHaveBeenLastCalledWith({ index: 0, name: knob.name, value: 10 });
+  });
+
+  it('keeps an unfamiliar knob visible while its previous score is on screen', () => {
+    const { element } = render(FigureBoard, {
+      model: {
+        ...model,
+        field: {
+          ...model.field,
+          behind: true,
+          edit: { index: 1, name: 'terrain-cost-multiplier', value: 2 },
+        },
+      },
+    });
+    expect(element.querySelector('.detail')?.textContent).toContain(
+      'Showing terrain-cost-multiplier at 2',
+    );
+  });
+
+  it('connects every supplied knob translation to a display label', () => {
+    render(KnobDeck, { model });
+    const labels = TestBed.runInInjectionContext(knobLabels);
+    expect(Object.fromEntries(Object.entries(labels).map(([key, read]) => [key, read()]))).toEqual(
+      en.scene.courses.knobs,
+    );
+  });
+
+  it('offers the inspector number control for a cost and rejects an invalid step', () => {
+    const cost = { ...knob, numeric: true, name: 'cost.assignment', min: 0, max: 10, step: 1 };
+    const { element, instance } = render(KnobDeck, {
+      model: { ...model, deck: [{ ...model.deck[0], knobs: [cost] }] },
+    });
+    const input = element.querySelector<HTMLInputElement>('input[type="number"]');
+    if (!input) throw new Error('Cost missing');
+    const preview = vi.fn(),
+      commit = vi.fn();
+    instance.preview.subscribe(preview);
+    instance.committed.subscribe(commit);
+    const cancel = vi.fn();
+    instance.cancelled.subscribe(cancel);
+    input.value = '3.5';
+    input.dispatchEvent(new Event('input'));
+    expect(preview).not.toHaveBeenCalled();
+    input.value = '4';
+    input.dispatchEvent(new Event('input'));
+    input.value = '4.5';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(commit).not.toHaveBeenCalled();
+    input.value = '4';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new Event('change'));
+    for (const changed of [preview, commit])
+      expect(changed).toHaveBeenCalledWith({ index: 0, name: cost.name, value: 4 });
+  });
+
+  it('treats named choices as one group with one selected default', () => {
+    const value = {
+      ...knob,
+      name: 'falloff',
+      value: 2,
+      choices: [
+        { name: 'linear', value: 1 },
+        { name: 'inverse square', value: 2 },
+      ],
+    };
+    const { element, instance } = render(KnobDeck, {
+      model: { ...model, deck: [{ ...model.deck[0], knobs: [value] }] },
+    });
+    const inputs = [
+      ...element.querySelectorAll<HTMLInputElement>('[role="radiogroup"] input[type="radio"]'),
+    ];
+    expect(inputs.map((i) => i.checked)).toEqual([false, true]);
+    expect(inputs[0].name).toBe(inputs[1].name);
+    const committed = vi.fn();
+    instance.committed.subscribe(committed);
+    inputs[0].click();
+    expect(committed).toHaveBeenCalledWith({ index: 0, name: 'falloff', value: 1 });
+  });
+
+  it('reads the figure, three parts, sample size and each seed figure', () => {
+    const { element, instance } = render(FigureBoard, { model });
+    expect(element.querySelector('[data-figure]')?.textContent).toContain('8.50');
+    expect(element.textContent).toContain('-0.50 vs best');
+    expect(element.textContent).toContain('2 / 5 starts');
+    expect([...element.querySelectorAll('[data-part]')].map((el) => el.textContent)).toEqual([
+      '5',
+      '1',
+      '0.5',
+    ]);
+    expect(
+      [...element.querySelectorAll('[data-start]')].map((el) => [
+        el.getAttribute('data-start'),
+        el.querySelector('.seed')?.textContent,
+        el.textContent?.slice(el.querySelector('.seed')?.textContent?.length).trim(),
+      ]),
+    ).toEqual([
+      ['1', 'Start 1', '8.00'],
+      ['2', 'Start 2', '9.00'],
+      ['3', 'Start 3', '…'],
+      ['4', 'Start 4', '…'],
+      ['5', 'Start 5', '…'],
+    ]);
+    const chosen = vi.fn();
+    instance.chosen.subscribe(chosen);
+    element.querySelector<HTMLButtonElement>('[data-start="2"]')?.click();
+    expect(chosen).toHaveBeenCalledWith(2);
+  });
+
+  it('already names a failed third seed and the blocked runners while two are waiting', () => {
+    const { element } = render(FigureBoard, {
+      model: {
+        ...model,
+        field: {
+          ...model.field,
+          judgment: { ...model.field?.judgment, figure: null, covered: 3 },
+          failed: [{ seed: 3, counts: { blocked: 20 } }],
+        },
+      },
+    });
+    expect(element.textContent).toContain('No figure');
+    expect(element.textContent).toContain('3 / 5 starts');
+    expect(element.textContent).toContain('Start 3');
+    expect(element.textContent).toContain('20 blocked');
+  });
+
+  it('spans held time and marks the shorter end', () => {
+    const { element, instance } = render(AttemptTransport, { model });
+    expect(element.textContent).toContain('End 1.00 s · tick 60');
+    const scrub = vi.fn();
+    instance.scrubbed.subscribe(scrub);
+    const range = element.querySelector('input');
+    if (!range) throw new Error('No playhead');
+    expect(range.max).toBe('180');
+    range.value = '80';
+    range.dispatchEvent(new Event('input'));
+    expect(scrub).toHaveBeenCalledWith(80);
+  });
+
+  it('lists touches and final activity for each runner', () => {
+    const { element } = render(RunnerList, { result: model.field?.result });
+    expect(
+      [...element.querySelectorAll('tbody tr')].map((row) =>
+        [...row.children].map((cell) => cell.textContent?.trim()),
+      ),
+    ).toEqual([
+      ['first', '2', 'arrived'],
+      ['second', '1', 'down'],
+    ]);
+  });
+
+  it('uses a distinct selection for a roll with the same id as a listed course', () => {
+    const entry = { ...model.entry, id: 'roll-17', name: 'scene.courses.names.roll' };
+    const { element } = render(CourseLadder, {
+      model: { ...model, roll: 17, course: { ...course, id: entry.id }, entries: [entry] },
+    });
+    expect(element.querySelector('[aria-current="page"]')).toBeNull();
+  });
+
+  it('shows all three marks, a saved claim and the confirmed best', () => {
+    const entries = ladderOf(file)
+      .courses.slice(0, 2)
+      .map((c, i) => ({
+        ...model.entry,
+        id: c.id,
+        name: 'scene.courses.names.' + c.id,
+        confirming: i === 0,
+        best: { figure: 6 },
+      }));
+    const { element } = render(CourseLadder, { model: { ...model, entries } });
+    expect(element.querySelectorAll('.marks [role="img"]')).toHaveLength(6);
+    expect(element.textContent).toContain('Confirming 6.00');
+    expect(element.textContent).toContain('9.00');
   });
 });

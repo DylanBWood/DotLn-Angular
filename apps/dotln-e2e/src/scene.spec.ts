@@ -16,7 +16,7 @@ const tool = (page: Page, id: string) => page.locator(`[data-tool-id="${id}"]`);
 const apply = (page: Page) => page.locator('[data-apply] button');
 const transport = (page: Page, name: string) => page.locator(`[data-transport="${name}"] button`);
 
-async function arrived(page: Page, path = '/scene') {
+async function arrived(page: Page, path = '/scene?scene=the-twenty') {
   await page.goto(path);
   await expect(tool(page, flock)).toBeVisible();
   await expect(units(page)).toHaveCount(20);
@@ -93,14 +93,15 @@ async function marquee(page: Page) {
   return box;
 }
 
-test('the root lands on the scene, with twenty units and no page errors', async ({ page }) => {
+test('the root opens the first course with no page errors', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
   await expect(page).toHaveURL(/\/scene$/);
   await expect(page).toHaveTitle('DotLn');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('The soldier scene');
-  await expect(units(page)).toHaveCount(20);
+  await expect(page.getByRole('heading', { name: 'Open ground' })).toBeVisible();
+  await expect(page.locator('[data-figure]')).toHaveText('12.89');
   await expect(page.locator('scene-canvas canvas')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -360,6 +361,8 @@ test('the scene survives a visit to another page', async ({ page }) => {
   const menu = page.getByRole('navigation', { name: 'Primary navigation' });
   await menu.getByRole('link', { name: 'Board', exact: true }).click();
   await menu.getByRole('link', { name: 'Scene', exact: true }).click();
+  await page.getByText('Free play', { exact: true }).click();
+  await page.getByRole('link', { name: 'The Twenty' }).click();
   await expect(page.locator('scene-tool-log ol li')).toHaveCount(1);
 });
 

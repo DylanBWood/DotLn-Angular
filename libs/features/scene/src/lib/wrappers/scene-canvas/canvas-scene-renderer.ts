@@ -21,6 +21,7 @@ import { paintErrands } from './errand-painter';
 import { type FieldView, fieldView, toScreen } from './field-view';
 import { paintLabels } from './label-painter';
 import { paintNeeds } from './needs-painter';
+import { paintPaths } from './paths-painter';
 import { type CampColours, paintProps } from './prop-painter';
 import { paintGhostShots, paintShots } from './shot-painter';
 import { paintVitals } from './vitals-painter';
@@ -202,7 +203,7 @@ export class CanvasSceneRenderer implements SceneRenderer {
   #height = 0;
   #ratio = 1;
   #lastFrame = -1;
-  #field: SceneFrame['field'] | null = null;
+  #field: object | null = null;
   #objective: Vec2 | null = null;
   #objectiveFrame = -rippleFrames;
 
@@ -232,12 +233,15 @@ export class CanvasSceneRenderer implements SceneRenderer {
   }
 
   draw(frame: SceneFrame, selection: readonly UnitId[], ghost: SceneGhost | null = null) {
-    if (this.#field !== frame.field || frame.frameNo < this.#lastFrame) {
+    // Structured cloning gives each recording part a fresh field object.
+    const paths = this.#options.paths?.();
+    const identity = paths ?? frame.field;
+    if (this.#field !== identity || frame.frameNo < this.#lastFrame) {
       this.#trails.clear();
       this.#objective = null;
       this.#objectiveFrame = -rippleFrames;
       this.#lastFrame = -1;
-      this.#field = frame.field;
+      this.#field = identity;
     }
     const view = fieldView(this.#width, this.#height, frame.field);
     this.#context.setTransform(this.#ratio, 0, 0, this.#ratio, 0, 0);
@@ -247,6 +251,8 @@ export class CanvasSceneRenderer implements SceneRenderer {
     const layers = this.#options.layers?.();
     if (layers?.has('errands')) paintErrands(this.#context, frame, view, this.#tokens);
     paintProps(this.#context, frame, view, this.#tokens);
+    const colours = this.#unitColours();
+    if (paths) paintPaths(this.#context, view, paths, this.#tokens, colours);
     this.#paintObjective(frame, view);
     this.#paintRoutes(frame, selection, view);
     this.#paintFormation(frame, view);
@@ -256,7 +262,6 @@ export class CanvasSceneRenderer implements SceneRenderer {
     }
     this.#paintTrails(frame, view);
     this.#paintRays(frame, view);
-    const colours = this.#unitColours();
     this.#paintUnits(frame, selection, view, colours);
     paintShots(this.#context, frame, view, colours, this.#tokens, this.#options.motion());
     this.#paintCollisions(frame, view);

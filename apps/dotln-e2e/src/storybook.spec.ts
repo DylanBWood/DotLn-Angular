@@ -29,6 +29,7 @@ const examples = [
   ['shell-app-layout--default', 'dotln-app-layout'],
   ['shell-sub-app-menu--default', 'dotln-sub-app-menu'],
   ['shell-sub-app-menu--with-tools', 'dotln-sub-app-menu'],
+  ['scene-courses--ladder', 'scene-course-page'],
   ['scene-page--twenty', 'scene-page'],
   ['scene-page--numbers', 'scene-page'],
   ['scene-page--camp', 'scene-page'],
@@ -149,4 +150,16 @@ test('unavailable and unsupported-version stories retain their explanations', as
   await page.goto(story('board-page--unsupported-version'));
   await expect(page.locator('dotln-unavailable')).toContainText('uifa-board-v99');
   await expect(page.getByRole('tab')).toHaveCount(0);
+});
+
+test('the courses story travels through the ladder and free play inside its frame', async ({
+  page,
+}) => {
+  await page.goto(story('scene-courses--ladder'));
+  await page.locator('[data-course="the-door"]').click();
+  await expect(page.locator('scene-course-page h2')).toHaveText('The door');
+  await page.locator('.free summary').click();
+  await page.getByRole('link', { name: 'The Twenty' }).click();
+  await expect(page.locator('scene-unit-list [data-unit-id]')).toHaveCount(20);
+  await expect(page).toHaveURL(story('scene-courses--ladder'));
 });

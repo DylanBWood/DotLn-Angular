@@ -1,0 +1,260 @@
+button {
+  background: var(--dotln-surface);
+  color: var(--dotln-ink);
+  font: inherit;
+  border: 1px solid var(--dotln-border-strong);
+  border-radius: 0.32rem;
+  cursor: pointer;
+  padding: 0.32em 0.64em;
+  min-block-size: 2em;
+}
+button:hover:enabled {
+  background: var(--dotln-surface-hover);
+  border-color: var(--dotln-accent);
+}
+button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+:focus-visible,
+.choices input:focus-visible + span {
+  outline: var(--dotln-focus);
+  outline-offset: 2px;
+}
+
+:host {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--dotln-surface);
+  font-size: clamp(0.85rem, 0.74rem + 0.16vw, 1rem);
+  font-variant-numeric: tabular-nums;
+}
+header,
+footer,
+.head,
+.reading {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+header,
+footer {
+  padding: 0.8em 1em;
+  flex-wrap: wrap;
+}
+footer {
+  border-block-start: 1px solid var(--dotln-border);
+  justify-content: end;
+}
+header {
+  position: relative;
+  border-block-end: 1px solid var(--dotln-border);
+}
+h3,
+strong {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: 1.08em;
+}
+h3 {
+  font-size: 1.2em;
+  letter-spacing: -0.03em;
+}
+summary {
+  color: var(--dotln-canvas);
+  background: var(--dotln-accent);
+  padding: 0.4em 0.75em;
+  font-weight: 650;
+  cursor: pointer;
+  border-radius: 0.36rem;
+}
+.hand {
+  position: absolute;
+  inset: 100% 0.8em auto auto;
+  padding: 0.65em;
+  border: 1px solid var(--dotln-border-strong);
+  border-radius: 0.45rem;
+  display: grid;
+  gap: 0.2em;
+  max-block-size: min(48dvh, 30rem);
+  overflow: auto;
+  background: var(--dotln-surface);
+  z-index: 4;
+}
+.hand button {
+  text-align: start;
+  border: 0;
+}
+.cards {
+  padding: 0 1em;
+  min-block-size: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+section {
+  padding: 0.55em 0 0.8em;
+  border-block-end: 1px solid var(--dotln-border);
+  scroll-margin-block: 1em;
+  min-inline-size: 0;
+}
+section:last-child {
+  border: 0;
+}
+.head {
+  min-block-size: 2.4em;
+  margin-block-end: 0.12em;
+}
+.index {
+  color: var(--dotln-accent);
+  font-size: 0.84em;
+  font-weight: 650;
+  margin-inline-end: 0.25em;
+}
+.head button,
+.reset {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  min-inline-size: 1.9em;
+  border-color: transparent;
+  color: var(--dotln-muted);
+  padding: 0.2em;
+}
+button svg {
+  inline-size: 1.04em;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(6.4em, 34%) minmax(3em, 1fr) 3.25em 1.9em;
+  gap: 0.5em;
+  min-block-size: 2.25em;
+  line-height: 1.16;
+}
+.row:focus-within {
+  color: var(--dotln-accent);
+}
+label {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.row > input {
+  width: 100%;
+  min-width: 0;
+  min-block-size: 1.8em;
+  margin: 0;
+  accent-color: var(--dotln-accent);
+  cursor: pointer;
+}
+.choices {
+  grid-row: 2;
+  grid-column: 1/-1;
+  display: flex;
+  gap: 0.25em;
+  flex-wrap: wrap;
+  padding-block: 0.2em;
+  font-size: 0.9em;
+}
+.choices label {
+  position: relative;
+  flex: 1;
+  white-space: nowrap;
+}
+.choices input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.choices span {
+  display: block;
+  text-align: center;
+  padding: 0.4em 0.35em;
+  border: 1px solid var(--dotln-border-strong);
+  border-radius: 0.32rem;
+}
+.choices input:checked + span {
+  color: var(--dotln-accent);
+  border-color: var(--dotln-accent);
+}
+.row:has(.choices) {
+  grid-template-columns: minmax(0, 1fr) 3.25em 1.9em;
+  gap: 0.15em 0.5em;
+}
+output {
+  text-align: end;
+  font-weight: 600;
+}
+.timing {
+  color: var(--dotln-muted);
+}
+.timing input {
+  accent-color: var(--dotln-field-rest);
+}
+.curve {
+  background: var(--dotln-canvas);
+  padding: 0.75em 1em 0.45em;
+  margin: 0.32em 0;
+  border-radius: 0.4rem;
+  overflow: hidden;
+}
+.curve svg {
+  display: block;
+  width: 100%;
+  height: clamp(4rem, 8vh, 7rem);
+  overflow: visible;
+}
+.curve circle {
+  fill: var(--dotln-accent);
+}
+.curve line,
+.curve path {
+  stroke: var(--dotln-accent);
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+}
+.curve .guide {
+  stroke: var(--dotln-border);
+  stroke-width: 1;
+}
+.curve .low {
+  fill: var(--dotln-field-objective);
+}
+.curve .dot {
+  stroke: var(--dotln-field-ink);
+  fill: var(--dotln-field-ink);
+}
+.reading {
+  justify-content: space-between;
+  margin-block-start: 0.6em;
+  color: var(--dotln-muted);
+  font-size: 0.9em;
+}
+.reading span:first-child {
+  color: var(--dotln-field-objective);
+}
+@media (width < 64rem) {
+  .cards {
+    overflow: visible;
+  }
+  .row {
+    min-block-size: 2.65em;
+  }
+  :is(button, input, summary) {
+    scroll-margin-block-start: min(63vw, 35dvh);
+  }
+}
+
+input {
+  scroll-margin-block-end: 10rem;
+}

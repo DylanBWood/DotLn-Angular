@@ -95,3 +95,30 @@ it('paints a different field at the same tick exactly as a fresh renderer would'
   make().draw(next, []);
   expect(switched).toEqual(paintLog);
 });
+
+it('draws the paths of a whole attempt with the frame at tick 0, marking contacts and falls', () => {
+  const line = vi.fn(),
+    arc = vi.fn();
+  const context = new Proxy({} as CanvasRenderingContext2D, {
+    get: (_, key) => (key === 'lineTo' ? line : key === 'arc' ? arc : vi.fn()),
+  });
+  const frame = frameOf(createSimulation(createTestScene([])));
+  const paths = {
+    lines: [{ id: 'runner', points: new Float32Array([4, 7, 10, 5, 39, 18]) }],
+    contacts: [{ x: 10, y: 5 }],
+    downs: [{ x: 39, y: 18 }],
+  };
+  const renderer = new CanvasSceneRenderer(document.createElement('canvas'), context, {
+    styles: () => [],
+    motion: () => false,
+    paths: () => paths,
+  });
+  renderer.resize(frame.field.width, frame.field.height, 1);
+  expect(frame.frameNo).toBe(0);
+  renderer.draw(frame, []);
+  expect(line).toHaveBeenCalledWith(10, 5);
+  expect(line).toHaveBeenCalledWith(39, 18);
+  expect(arc).toHaveBeenCalledWith(10, 5, 2, 0, 2 * Math.PI);
+  expect(line).toHaveBeenCalledWith(43, 22);
+  expect(line).toHaveBeenCalledWith(43, 14);
+});

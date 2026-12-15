@@ -1,0 +1,38 @@
+<details>
+  <summary>{{ 'scene.courses.runners' | t }}</summary>
+  <table>
+    <thead>
+      <tr>
+        <th>{{ 'scene.courses.runner' | t }}</th>
+        <th>{{ 'scene.courses.touch' | t }}</th>
+        <th>{{ 'scene.courses.status' | t }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (unit of result().runners; track unit.id) {
+        @let now = current().get(unit.id);
+        <tr translate="no" [attr.data-runner]="unit.id">
+          <th scope="row">
+            {{ unit.id }}
+            @if (now?.health; as health) {
+              <span data-unit-health>{{
+                'scene.units.health' | t: { current: health.current, maximum: health.maximum }
+              }}</span>
+            }
+            @for (hit of now?.contacts; track $index) {
+              <span data-hit [attr.data-critical]="hit.critical">
+                @if (hit.critical) {
+                  {{ 'scene.units.criticalHit' | t: { tick: hit.tick, amount: hit.amount } }}
+                } @else {
+                  {{ 'scene.units.ordinaryHit' | t: { tick: hit.tick, amount: hit.amount } }}
+                }
+              </span>
+            }
+          </th>
+          <td>{{ unit.touches }}</td>
+          <td>{{ activities[unit.activity]() }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</details>

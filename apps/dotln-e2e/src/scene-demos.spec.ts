@@ -14,7 +14,7 @@ test('Numbers shows critical contacts, health and three distinct placements over
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/scene');
+  await page.goto('/scene?scene=the-twenty');
   await chooseScene(page, 'Numbers');
   await stepFrames(page, 83);
   const recipient = page.locator('[data-unit-id="unit-05"]');
@@ -121,7 +121,7 @@ test('a bystander edited with a marked piece still reads Unmarked when selected 
 test('the shelf and URL open both demos and saved compositions stay with their scene', async ({
   page,
 }) => {
-  await page.goto('/scene');
+  await page.goto('/scene?scene=the-twenty');
   await importScene(page, [standingVolley]);
   await page.locator('[data-transport="save"] button').click();
   const saved = page.locator('scene-tool-log .saved li');
@@ -197,7 +197,7 @@ test('the open demo controls and damage text meet the board accessibility thresh
 test('Camp opens from the shelf and URL with a queue, a text reading and independent layers', async ({
   page,
 }) => {
-  await page.goto('/scene');
+  await page.goto('/scene?scene=the-twenty');
   await chooseScene(page, 'Camp');
   await stepFrames(page, 215);
   await expect(page.locator('[data-needs]')).toHaveCount(12);
