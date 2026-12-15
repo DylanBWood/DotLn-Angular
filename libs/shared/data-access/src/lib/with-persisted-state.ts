@@ -14,6 +14,7 @@ export function withPersistedState<State extends object>(options: PersistedState
       const storage = inject(StorageToken);
       let written = options.writeOn?.(getState(store) as State);
       let merging = false;
+      let previous: string | null | undefined;
 
       // State that comes from storage, or reports on it, is no reason to write to it.
       const merge = (state: Partial<State>) => {
@@ -42,6 +43,7 @@ export function withPersistedState<State extends object>(options: PersistedState
           } catch {
             /* Storage is optional: a failed read is an empty one. */
           }
+          previous = raw;
           if (raw == null) return;
 
           let state: Partial<State> | undefined;
@@ -61,7 +63,14 @@ export function withPersistedState<State extends object>(options: PersistedState
           if (options.writeOn && version === written) return;
           written = version;
           try {
-            storage?.setItem(key, JSON.stringify(options.select(state)));
+            if (options.protectExternalChanges && storage?.getItem(key) !== previous) {
+              const applied = options.unwritable?.();
+              if (applied) merge(applied);
+              return;
+            }
+            const next = JSON.stringify(options.select(state));
+            storage?.setItem(key, next);
+            if (options.protectExternalChanges) previous = next;
           } catch {
             /* Quota and privacy failures must not block in-memory state. */
             const applied = options.unwritable?.();
