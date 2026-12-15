@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { importScene, standingVolley, stepFrames } from './scene-range';
 
@@ -8,7 +8,7 @@ const flock = 'aifg-a:145';
 for (const width of [360, 768, 1440]) {
   test(`the scene at ${width}px, idle and with a tool chosen`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/scene');
+    await page.goto('/scene?scene=the-twenty');
     await expect(page.locator(`[data-tool-id="${flock}"]`)).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(`scene-${width}.png`);
@@ -22,7 +22,7 @@ for (const width of [360, 768, 1440]) {
 for (const width of [360, 1440]) {
   test(`a volley crosses the field at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/scene');
+    await page.goto('/scene?scene=the-twenty');
     await importScene(page, [standingVolley]);
     await stepFrames(page, 55);
     await expect(page.locator('scene-instrument-strip .frame')).toHaveText('Frame 55');
@@ -55,7 +55,7 @@ test('the retired unit’s activity and hit count are legible together at 360px'
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 900 });
-  await page.goto('/scene');
+  await page.goto('/scene?scene=the-twenty');
   await importScene(page, [
     {
       ...standingVolley,
@@ -68,4 +68,39 @@ test('the retired unit’s activity and hit count are legible together at 360px'
   await expect(row).toContainText('Hits taken 3');
   await page.evaluate(() => document.fonts.ready);
   await expect(row).toHaveScreenshot('scene-knockout-row-360.png');
+});
+
+async function visitCourse(page: Page, id: string, width = 1440) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/scene?course=' + id);
+  await expect(page.locator('[data-pending]')).toHaveAttribute('data-pending', '0', {
+    timeout: 15000,
+  });
+  await page.evaluate(() => document.fonts.ready);
+}
+for (const width of [360, 768, 1440]) {
+  test(`course open-ground at ${width}px`, async ({ page }) => {
+    await visitCourse(page, 'open-ground', width);
+    await expect(page).toHaveScreenshot(`scene-course-open-ground-${width}.png`);
+  });
+}
+
+test('course the-door at 1440px with the avoidance curve', async ({ page }) => {
+  await visitCourse(page, 'the-door');
+  await page.locator('[data-knob="avoidance-weight"] input').focus();
+  await expect(page.locator('[data-samples]')).toHaveAttribute('data-samples', '17', {
+    timeout: 20000,
+  });
+  await page.locator('.curve').evaluate((el) => {
+    el.closest('section')?.scrollIntoView({ block: 'end' });
+    window.scrollTo(0, 0);
+  });
+  await expect(page).toHaveScreenshot('scene-course-the-door-1440.png');
+});
+
+test('course under-fire at 1440px with the launchers firing', async ({ page }) => {
+  await visitCourse(page, 'under-fire');
+  await page.getByRole('slider', { name: 'Playhead' }).fill('120');
+  await expect(page.locator('canvas')).toHaveAccessibleName(/tick 120/);
+  await expect(page).toHaveScreenshot('scene-course-under-fire-1440.png');
 });
