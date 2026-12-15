@@ -1,0 +1,103 @@
+{
+  "schemaVersion": "phase-result-v1",
+  "kind": "final-review",
+  "workOrderId": "WO-040",
+  "id": "FINAL-001",
+  "verdict": "pass",
+  "subject": {
+    "tree": "c16f2fda03bbe70d66effdbdbc055824a14cfb15",
+    "codeIdentity": "4d258eb419970f49bfd2f1c4799abea06df9d76686577b7e137f8c4da47b7f27"
+  },
+  "actor": {
+    "harness": "codex-cli",
+    "harnessVersion": "0.177.4",
+    "model": "gpt-6.3-astra",
+    "effort": "max",
+    "source": "codex-session-readback"
+  },
+  "cost": {
+    "entry": 63466,
+    "handoff": 15175615,
+    "source": "codex-transcript-counter"
+  },
+  "criteria": [
+    {
+      "id": "1",
+      "judgment": "met",
+      "evidence": [
+        "VER-001 §Walkthrough records the random selection, all 35 function readings and the production walkthrough. The reviewer drew Actuator, Coordinated movement and Iterative targeting separately. The fresh production walkthrough had 298 entries, identical after removing timestamps, and no errors at the five sizes."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "2",
+      "judgment": "met",
+      "evidence": [
+        "The before and after shape audits reproduced byte for byte. Second-batch functions over four went from 104 to zero. The four builder counts moved from 9/5/5/5 to 3/2/3/3. Zero flat model keys and zero valueN placeholders remain. The control raised frameOf to four and the second parser matched all 28 judgments. See D013 and the dated correction beside the table."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "3",
+      "judgment": "met",
+      "evidence": [
+        "Replaying compare-dom.mjs against both compressed captures matched dom-diff.json apart from time. Among 7,523 frames only the predicted 133 text and 93 accessible label changes were present, with zero changed coordinates. Text, coordinate and cursor controls each exited 1. VER-001's uncached e2e and visual checks passed at this tree. Assertions are retained and the image diff against origin/main is empty."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "4",
+      "judgment": "met",
+      "evidence": [
+        "The first-batch time reports reproduced exactly, with 11 sites before and zero after. The three named projections use motionPoints and the four trims use rounded. All nine names have their id as the key. All four i18n copy tests passed and all 202 lines in the testing diff match the two catalogs after indentation."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "5",
+      "judgment": "met",
+      "evidence": [
+        "ChartLabelSize reads the SVG properties from the injected document's window. The chart-text mixin owns the breakpoint and both sizes. The component and narrow-wide-narrow browser tests cover placement. Both saved sweeps total 17,375 frames across 200 study and viewport pairs with zero clipped or overlapping frames."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "6",
+      "judgment": "met",
+      "evidence": [
+        "All 19 changed studyEip keys match states.json before and after. The seven studies were stepped in production. At steps 9 and 10 the paused verifier keeps 31 while the Work queue changes from holds 1 record to holds 2 records. No model message among 1,508 in the two catalogs begins with a placeholder. The state and queue assertions passed."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "7",
+      "judgment": "met",
+      "evidence": [
+        "The models section of catalog.md names both movement batches and the enterprise batch and confines the message nesting claim to movement. The standards-pass paragraph and catalog-rules.md agree with rule 31 on measured residue and shared builders."
+      ],
+      "receipts": []
+    },
+    {
+      "id": "8",
+      "judgment": "met",
+      "evidence": [
+        "D008 and VER-001 document preflight before the registered selections. The final review target selection passed all eight commands on the draft tree without changing the tracked files or HEAD. The three reviewed commits preserve that tree. The launchpad document check covers this candidate separately."
+      ],
+      "receipts": []
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "route": "follow-up",
+      "class": "escape",
+      "summary": "Corrected the four inaccurate explanations in the long-function table before filing. D016 settles VER-001 F3 and D013."
+    }
+  ],
+  "unread": [
+    "Only Chromium was exercised. No live screen reader, Firefox or WebKit session was run.",
+    "The forty unchanged stream modules were assessed through their builders, rendered outputs and tests. No module-by-module standards review was requested.",
+    "The original captures and large generated outputs were checked with the comparator, controls and source digests. Individual pixels of all frames were not inspected."
+  ],
+  "report": "docs/final-reviews/WO-040/FINAL-001.md"
+}
