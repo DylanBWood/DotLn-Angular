@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import test from 'node:test';
 import {
   checkBundledSceneExports,
+  checkCourses,
   checkSceneFixtures,
   sceneFindings,
   sceneFixtureDirectory,
@@ -131,3 +132,51 @@ for (const [id, other] of [
     );
   });
 }
+
+test('a seventh course passes without a second registry', () => {
+  const copy = loadFixture('scene-courses.json');
+  const { from, id: base } = loadFixture('../seventh-course.json');
+  let id = base;
+  while ([...copy.courses, copy.roll].some((c) => c.id === id)) id += '-extra';
+  const source = copy.courses[from];
+  copy.courses.push({ ...source, id, scene: { ...source.scene, id } });
+  assert.equal(copy.courses.at(-1).id, id);
+  assert.doesNotThrow(() => checkCourses(copy));
+});
+
+test('the ladder and roll enforce the roster, hand, marks and complete catalog cards', () => {
+  const reject = (change, pattern) => {
+    const doc = loadFixture('scene-courses.json');
+    change(doc.courses[0], doc.roll, doc.courses[1]);
+    assert.throws(() => checkCourses(doc), pattern);
+  };
+  reject((c, _, other) => {
+    c.id = other.id;
+  }, /duplicate course/);
+  reject((c) => {
+    c.seeds[1] = c.seeds[0] + 2 ** 32;
+  }, /repeated start state/);
+  reject((c) => c.runners.push('absent'), /unknown runner/);
+  reject((_, roll) => roll.hand.push('not-a-tool'), /unknown rail tool/);
+  reject((c) => c.marks.pop(), /marks/);
+  reject((c, roll) => roll.marks.push(c.marks[0]), /marks/);
+  reject(
+    (c, _, door) => c.marks[0].proof.cards.push({ ...door.house.cards[0], toolId: 'aifg-a:127' }),
+    /aifg-a:127 outside the hand/,
+  );
+  reject((_, roll) => {
+    roll.house.cards[0].kind = 'wrong';
+  }, /wrong kind/);
+  reject((c) => {
+    c.house.cards[0].at = c.limit + 1;
+  }, /past the limit/);
+  reject((c) => {
+    delete c.marks[1].proof.cards[0].params.heuristic;
+  }, /parameter/);
+  reject((c) => {
+    c.house.cards[0].params.extra = 0;
+  }, /parameter/);
+  reject((c) => {
+    c.house.cards[0].params.heuristic = 4;
+  }, /heuristic/);
+});
